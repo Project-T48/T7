@@ -1,0 +1,235 @@
+/*
+ *
+ */
+package com.projectt48.T7.api;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonParser;
+import com.projectt48.T6.enums.enumWs;
+import com.projectt48.T6.model.modelCompilNormalWsCall;
+import com.projectt48.T6.model.modelGroup;
+import com.projectt48.T6.model.modelInfoWs;
+import com.projectt48.T6.model.modelKeyPrivateUser;
+import com.projectt48.T6.model.modelMessageWs;
+import com.projectt48.T6.model.modelPrivateKeyWs;
+import com.projectt48.T6.model.modelRegisteredGroupsWs;
+import com.projectt48.T6.model.modelRemovedUserForGroupWs;
+import com.projectt48.T6.model.modelReportedWsResponse;
+import com.projectt48.T6.model.modelRequestGroupUserWs;
+import com.projectt48.T6.model.modelUserUpdate;
+import com.projectt48.T7.interfaces.sessionStorage;
+import com.projectt48.T7.interfaces.streamListener;
+import com.projectt48.T7.interfaces.wsConnection;
+import com.projectt48.T7.part.encryption;
+import org.jspecify.annotations.Nullable;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Le flux temps réel : une connexion WebSocket, chiffrée, typée.
+ *
+ * <h2>Ce que l'application n'a pas à savoir</h2>
+ * Le serveur envoie un tableau de deux éléments — un entête {@code modelInfoWs} qui porte le
+ * drapeau, et une charge sérialisée —, le tout chiffré. Dans l'autre sens, un
+ * {@code modelCompilNormalWsCall} porte le drapeau, le modèle et la clé fonctionnelle qui autorise
+ * l'envoi. Rien de cela ne remonte : l'application implémente {@link streamListener} et reçoit des
+ * modèles.
+ *
+ * <h2>Ce qui autorise un envoi</h2>
+ * Le serveur ne se fie pas au drapeau seul : chaque type d'envoi est gardé par une clé
+ * fonctionnelle, reçue dans la clé privée de session à l'ouverture. C'est pourquoi {@link #send}
+ * demande cette clé — la donner au hasard fait rejeter le message en silence côté serveur.
+ */
+public final class stream {
+
+    /** L'en-tête qui porte le jeton de session pendant le handshake. */
+    public static final String HEADER_TOKEN = "token";
+
+    private final String wsBaseUrl;
+    private final sessionStorage session;
+    private final wsConnection network;
+    private final Gson gson = new Gson();
+
+    private wsConnection.@Nullable session connection;
+
+    public stream(String wsBaseUrl, sessionStorage session, wsConnection network) {
+        this.wsBaseUrl = checkAddress(wsBaseUrl);
+        this.session = session;
+        this.network = network;
+    }
+
+    /**
+     * Ouvre le flux pour un utilisateur.
+     *
+     * @param idUser   le compte, tel que le serveur l'a attribué
+     * @param deviceId l'identifiant d'installation — le serveur ferme les autres connexions du même
+     *                 appareil, un utilisateur n'ayant qu'un flux par installation
+     * @param version  la version de l'application, transmise au serveur
+     */
+    public void connect(String idUser, String deviceId, String version, streamListener listener) {
+        final String token = session.sessionToken();
+        if (token == null || token.isBlank()) {
+            listener.onError(new IllegalStateException(
+                    "Aucune session ouverte : le flux exige un jeton, obtenu par accounts().login()."));
+            return;
+        }
+
+        final String url = wsBaseUrl + "ws/" + idUser + "/" + deviceId + "/" + version;
+        final Map<String, String> headers = new LinkedHashMap<>();
+        headers.put(HEADER_TOKEN, token);
+
+        this.connection = network.open(url, headers, new wsConnection.listener() {
+
+            @Override
+            public void onOpen() {
+                listener.onOpen();
+            }
+
+            @Override
+            public void onMessage(String encryptedMessage) {
+                dispatch(encryptedMessage, listener);
+            }
+
+            @Override
+            public void onClose(int code, String reason) {
+                connection = null;
+                listener.onClose(code, reason);
+            }
+
+            @Override
+            public void onError(Throwable cause) {
+                listener.onError(cause);
+            }
+        });
+    }
+
+    /**
+     * Envoie un message au serveur.
+     *
+     * @param flag      ce que le message demande
+     * @param model     le modèle transporté, sérialisé par T7 ; {@code null} si le drapeau se suffit
+     * @param actionKey la clé fonctionnelle qui autorise cet envoi, tirée de la clé privée de session
+     * @return faux si le flux n'est pas ouvert
+     */
+    public boolean send(enumWs flag, @Nullable Object model, @Nullable String actionKey) {
+        final wsConnection.session open = this.connection;
+        if (open == null || !open.isOpen()) return false;
+
+        final modelCompilNormalWsCall call = new modelCompilNormalWsCall();
+        call.setFlag(flag);
+        call.setModel(model != null ? gson.toJson(model) : null);
+        call.setSpecialKey(actionKey);
+
+        return open.send(encryption.encrypt(gson.toJson(call)));
+    }
+
+    /**
+     * Ferme le flux. Le jeton de session reste valide : fermer un flux n'est pas se déconnecter.
+     */
+    public void close() {
+        final wsConnection.session open = this.connection;
+        if (open != null) {
+            open.close(1000, "close requested");
+            this.connection = null;
+        }
+    }
+
+    /**
+     * @return vrai si le flux est ouvert
+     */
+    public boolean isOpen() {
+        final wsConnection.session open = this.connection;
+        return open != null && open.isOpen();
+    }
+
+    // =====================================================================
+    // Réception
+    // =====================================================================
+
+    /**
+     * Déchiffre, lit l'entête, et remet à l'application le modèle qui correspond au drapeau.
+     */
+    private void dispatch(String encryptedMessage, streamListener listener) {
+        final modelInfoWs header;
+        final String payload;
+        try {
+            final String plain = encryption.decrypt(encryptedMessage);
+            if (plain == null) {
+                listener.onError(new IllegalStateException("Message illisible : déchiffrement impossible."));
+                return;
+            }
+
+            final JsonArray array = JsonParser.parseString(plain).getAsJsonArray();
+            if (array.isEmpty()) {
+                listener.onError(new IllegalStateException("Message vide."));
+                return;
+            }
+            header = gson.fromJson(array.get(0).getAsString(), modelInfoWs.class);
+            payload = array.size() > 1 ? array.get(1).getAsString() : null;
+
+        } catch (Exception e) {
+            listener.onError(e);
+            return;
+        }
+
+        if (header == null || header.getFlag() == null) {
+            listener.onError(new IllegalStateException("Message sans drapeau."));
+            return;
+        }
+
+        try {
+            switch (header.getFlag()) {
+                case registeredPrivateKeyWs -> {
+                    final modelPrivateKeyWs envelope = gson.fromJson(payload, modelPrivateKeyWs.class);
+                    final modelKeyPrivateUser key = envelope != null ? envelope.getPrivateKey() : null;
+                    if (key != null) listener.onPrivateKey(key);
+                    else listener.onUnknownEvent(header.getFlag(), header, payload);
+                }
+                case notificationMessageWs, notificationUpdateMessageWs, notificationPointMessageAddWs,
+                     presCallMessageWs, removePresCallMessageWs ->
+                        listener.onMessage(header.getFlag(), gson.fromJson(payload, modelMessageWs.class));
+                case notificationNewGroupWs ->
+                        listener.onNewGroup(gson.fromJson(payload, modelGroup.class));
+                case registeredGroupsAndKeysWs ->
+                        listener.onRegisteredGroups(gson.fromJson(payload, modelRegisteredGroupsWs.class));
+                // trois drapeaux pour un même événement : déconnexion demandée, chute de connexion,
+                // ou retrait explicite d'un groupe
+                case notificationDisconnectToGroups, normalExitWs, failureExitWs ->
+                        listener.onUserRemoved(gson.fromJson(payload, modelRemovedUserForGroupWs.class));
+                // seul message dont la charge voyage dans l'entête, et non à côté
+                case registeredUserWs -> {
+                    if (header.getUsersWs() != null) listener.onRegisteredUsers(header.getUsersWs());
+                    else listener.onUnknownEvent(header.getFlag(), header, payload);
+                }
+                case notificationReportWs ->
+                        listener.onReport(gson.fromJson(payload, modelReportedWsResponse.class));
+                case notificationUpdateUser ->
+                        listener.onUserUpdate(gson.fromJson(payload, modelUserUpdate.class));
+                case notificationActionSpecialGroupWs ->
+                        listener.onPrivateGroupAction(gson.fromJson(payload, modelRequestGroupUserWs.class));
+                default -> listener.onUnknownEvent(header.getFlag(), header, payload);
+            }
+        } catch (Exception e) {
+            // une charge mal formée ne doit pas tuer le flux : on la signale et on continue d'écouter
+            listener.onError(e);
+        }
+    }
+
+    /**
+     * Refuse une adresse en clair, pour la même raison que le transport HTTP : la charge chiffrée
+     * transporte sa propre clé, c'est TLS qui la protège.
+     */
+    private static String checkAddress(@Nullable String url) {
+        if (url == null || url.isBlank()) {
+            throw new IllegalArgumentException("Une adresse de serveur est requise.");
+        }
+        if (!url.startsWith("wss://")) {
+            throw new IllegalArgumentException(
+                    "Adresse refusée : T7 exige wss://. La charge chiffrée transporte sa propre clé, "
+                            + "c'est TLS qui la protège — " + url);
+        }
+        return url.endsWith("/") ? url : url + "/";
+    }
+}

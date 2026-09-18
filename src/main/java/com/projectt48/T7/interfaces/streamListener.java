@@ -1,0 +1,109 @@
+/*
+ *
+ */
+package com.projectt48.T7.interfaces;
+
+import com.projectt48.T6.enums.enumWs;
+import com.projectt48.T6.model.modelGroup;
+import com.projectt48.T6.model.modelInfoWs;
+import com.projectt48.T6.model.modelKeyPrivateUser;
+import com.projectt48.T6.model.modelMessageWs;
+import com.projectt48.T6.model.modelRegisteredGroupsWs;
+import com.projectt48.T6.model.modelRemovedUserForGroupWs;
+import com.projectt48.T6.model.modelReportedWsResponse;
+import com.projectt48.T6.model.modelRequestGroupUserWs;
+import com.projectt48.T6.model.modelUserUpdate;
+import com.projectt48.T6.model.modelUserWs;
+import org.jspecify.annotations.Nullable;
+
+import java.util.List;
+
+/**
+ * Ce que l'application veut savoir du flux temps réel.
+ *
+ * <p>Toutes les méthodes ont un corps vide : une application n'implémente que les événements qui la
+ * concernent. Un écran de conversation n'écoute que les messages ; un service de notification
+ * n'écoute que ce qui arrive quand l'application est en arrière-plan.
+ *
+ * <p><strong>Ces méthodes sont appelées depuis le thread du transport</strong>, jamais depuis celui
+ * de l'interface. C'est délibéré : T7 ne connaît pas la notion de « thread d'affichage », qui
+ * n'existe ni de la même façon ni sous le même nom selon l'hôte. À l'application de rebasculer où
+ * il faut — {@code runOnUiThread} sur Android, {@code UI.access} sous Vaadin.
+ */
+public interface streamListener {
+
+    /** La connexion est établie et le serveur a répondu. */
+    default void onOpen() {
+    }
+
+    /**
+     * La clé privée de session, premier message envoyé par le serveur après l'ouverture. Elle
+     * porte les clés fonctionnelles qui autorisent les envois suivants.
+     */
+    default void onPrivateKey(modelKeyPrivateUser key) {
+    }
+
+    /**
+     * Un message est arrivé dans un groupe.
+     *
+     * <p>Six drapeaux aboutissent ici — un message ordinaire, sa modification, un point ajouté ou
+     * retiré, un appel en cours ou terminé. Le drapeau est donné parce qu'il change ce que
+     * l'application en fait, et parce qu'il n'est retrouvable nulle part dans la charge.
+     */
+    default void onMessage(enumWs flag, modelMessageWs message) {
+    }
+
+    /** Un groupe a été créé. */
+    default void onNewGroup(modelGroup groupe) {
+    }
+
+    /** Les groupes et leurs clés, après une demande d'inscription. */
+    default void onRegisteredGroups(modelRegisteredGroupsWs groups) {
+    }
+
+    /**
+     * Un utilisateur s'est retiré de groupes, ou en a été retiré — déconnexion ordinaire, chute de
+     * connexion, ou retrait explicite. Les trois arrivent ici.
+     */
+    default void onUserRemoved(modelRemovedUserForGroupWs retrait) {
+    }
+
+    /**
+     * Des profils publics viennent d'être transmis, en réponse à une demande d'inscription.
+     *
+     * <p>Ce message est le seul dont la charge voyage dans l'entête plutôt qu'à côté : le serveur
+     * la range dans {@code usersWs}. T7 la sort de là pour que l'application n'ait pas à connaître
+     * cette exception.
+     */
+    default void onRegisteredUsers(List<modelUserWs> users) {
+    }
+
+    /** Un signalement concerne l'utilisateur connecté. */
+    default void onReport(modelReportedWsResponse signalement) {
+    }
+
+    /** Un profil a changé. */
+    default void onUserUpdate(modelUserUpdate miseAJour) {
+    }
+
+    /** Une demande d'action sur un groupe privé — invitation, bannissement. */
+    default void onPrivateGroupAction(modelRequestGroupUserWs demande) {
+    }
+
+    /**
+     * Un événement dont T7 n'a pas de forme typée, ou qu'il n'a pas su lire.
+     *
+     * <p>Rien n'est perdu en silence : l'entête et la charge brute sont remontées telles quelles,
+     * pour que l'application puisse tracer ce qu'elle a reçu plutôt que de découvrir un trou.
+     */
+    default void onUnknownEvent(enumWs flag, modelInfoWs header, @Nullable String payload) {
+    }
+
+    /** La connexion s'est fermée. */
+    default void onClose(int code, String reason) {
+    }
+
+    /** Une erreur de transport, ou une charge illisible. */
+    default void onError(Throwable cause) {
+    }
+}

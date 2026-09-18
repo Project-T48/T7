@@ -1,0 +1,116 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.projectt48</groupId>
+    <artifactId>T7</artifactId>
+    <version>0.0.1</version>
+    <packaging>jar</packaging>
+    <name>T7</name>
+    <description>API cliente de HiF : ce qu'une application appelle, sans rien savoir de son hôte.</description>
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+        <!-- Java 21 comme le core : c'est le plancher des bibliothèques maison. -->
+        <java.version>21</java.version>
+        <maven.compiler.release>${java.version}</maven.compiler.release>
+        <maven.compiler.source>${java.version}</maven.compiler.source>
+        <maven.compiler.target>${java.version}</maven.compiler.target>
+        <release.urlComplex>hope-2::https://maven.project-t48.com/repository/projectt48-release
+        </release.urlComplex>
+        <snapshot.urlComplex>hope-1::https://maven.project-t48.com/repository/projectt48-snapshot
+        </snapshot.urlComplex>
+        <release.url>https://maven.project-t48.com/repository/projectt48-release</release.url>
+        <snapshot.url>https://maven.project-t48.com/repository/projectt48-snapshot</snapshot.url>
+        <plugin.compiler.version>3.13.0</plugin.compiler.version>
+        <plugin.deploy.version>3.1.2</plugin.deploy.version>
+        <projectt48.t6.version>0.0.1</projectt48.t6.version>
+        <projectt48.globalEncryptVector.version>1.4.1</projectt48.globalEncryptVector.version>
+        <projectt48.globalEncryptCore.version>1.5.1</projectt48.globalEncryptCore.version>
+        <gson.version>2.11.0</gson.version>
+        <jspecify.version>1.0.0</jspecify.version>
+    </properties>
+
+    <distributionManagement>
+        <repository>
+            <id>ReleaseWrite</id>
+            <name>release-hope</name>
+            <url>${release.url}</url>
+        </repository>
+        <snapshotRepository>
+            <id>SnapshotWrite</id>
+            <name>snapshot-hope</name>
+            <url>${snapshot.url}</url>
+        </snapshotRepository>
+    </distributionManagement>
+
+    <repositories>
+        <repository>
+            <id>allRead</id>
+            <url>${release.url}</url>
+            <releases>
+                <enabled>true</enabled>
+            </releases>
+            <snapshots>
+                <enabled>false</enabled>
+            </snapshots>
+        </repository>
+    </repositories>
+
+    <build>
+        <finalName>${project.artifactId}</finalName>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>${plugin.compiler.version}</version>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-deploy-plugin</artifactId>
+                <version>${plugin.deploy.version}</version>
+                <configuration>
+                    <altDeploymentRepository>${release.urlComplex}</altDeploymentRepository>
+                    <altSnapshotDeploymentRepository>${snapshot.urlComplex}</altSnapshotDeploymentRepository>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+    <dependencies>
+        <!-- Le contrat d'échange. T7 ne redéfinit aucun modèle : il les transporte. -->
+        <dependency>
+            <groupId>com.projectt48</groupId>
+            <artifactId>T6</artifactId>
+            <version>${projectt48.t6.version}</version>
+        </dependency>
+
+        <!-- Le chiffrement des charges, identique des deux côtés du fil. -->
+        <dependency>
+            <groupId>com.projectt48</groupId>
+            <artifactId>globalEncrypt-vector</artifactId>
+            <version>${projectt48.globalEncryptVector.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.projectt48</groupId>
+            <artifactId>globalEncrypt-core</artifactId>
+            <version>${projectt48.globalEncryptCore.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.google.code.gson</groupId>
+            <artifactId>gson</artifactId>
+            <version>${gson.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.jspecify</groupId>
+            <artifactId>jspecify</artifactId>
+            <version>${jspecify.version}</version>
+        </dependency>
+    </dependencies>
+
+</project>

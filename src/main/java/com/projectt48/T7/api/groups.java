@@ -1,0 +1,181 @@
+/*
+ *
+ */
+package com.projectt48.T7.api;
+
+import com.projectt48.T6.enums.enumRefActionGroupSuivi;
+import com.projectt48.T6.enums.enumTypeGroup;
+import com.projectt48.T6.model.modelExtraGroupUser;
+import com.projectt48.T6.model.modelGroup;
+import com.projectt48.T6.model.modelRequestGroup;
+import com.projectt48.T7.part.reader;
+import com.projectt48.T7.part.transport;
+import com.projectt48.T7.records.serverResponse;
+import com.projectt48.T7.records.followedGroups;
+import com.projectt48.T7.records.result;
+import org.jspecify.annotations.Nullable;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Les groupes : les créer, les trouver, s'y inscrire, en sortir.
+ *
+ * <p>Le vocabulaire du serveur mérite une traduction. Un « groupe suivi » est un groupe auquel un
+ * utilisateur est rattaché ; l'inscription et le bannissement passent par le même point d'entrée,
+ * distingués par un {@link enumRefActionGroupSuivi}. C'est pourquoi {@link #join} et
+ * {@link #ban} existent séparément ici : le même appel serveur, mais deux intentions qu'il vaut
+ * mieux ne pas confondre à l'écriture.
+ */
+public final class groups {
+
+    private final transport transport;
+
+    public groups(transport transport) {
+        this.transport = transport;
+    }
+
+    /**
+     * Crée un groupe.
+     *
+     * @param idGroup identifiant choisi par le client — c'est encore le cas ici, contrairement aux
+     *                comptes dont l'identifiant vient désormais du serveur
+     */
+    public result<String> create(String idGroup, String idUser, String name, String description,
+                                  enumTypeGroup type, @Nullable String img, @Nullable String tags,
+                                  long date) {
+        final Map<String, String> parameters = new LinkedHashMap<>();
+        parameters.put("idGroup", idGroup);
+        parameters.put("idUser", idUser);
+        parameters.put("name", name);
+        parameters.put("descriptif", description);
+        parameters.put("status", type.name());
+        parameters.put("img", img);
+        parameters.put("tags", tags);
+        parameters.put("date", String.valueOf(date));
+
+        return returnCode(transport.call("insertGroup", parameters));
+    }
+
+    /**
+     * @return vrai si un groupe porte déjà ce nom — les noms sont uniques côté serveur
+     */
+    public result<Boolean> nameTaken(String name) {
+        final serverResponse response = transport.call("selectGroupExist", Map.of("name", name));
+        if (!response.successful()) return result.failure(response.reason());
+        return result.success(reader.bool(response.data(), "Exist", "value"));
+    }
+
+    /**
+     * Les groupes publics, par tranches.
+     *
+     * @param idGroupesDejaRecus les identifiants déjà affichés, pour que le serveur envoie la suite
+     */
+    public result<List<modelGroup>> list(@Nullable String alreadyReceivedGroupIds) {
+        final serverResponse response = transport.call("selectListGroups",
+                Map.of("extraIdGroup", alreadyReceivedGroupIds != null ? alreadyReceivedGroupIds : ""));
+        if (!response.successful()) return result.failure(response.reason());
+        return result.success(reader.list(response.data(), "NameGroup", modelGroup.class));
+    }
+
+    /**
+     * Les groupes les plus fréquentés.
+     *
+     * @param nombre combien en recevoir
+     */
+    public result<List<modelGroup>> mostFollowed(int count) {
+        final serverResponse response = transport.call("selectCommonGroup",
+                Map.of("nbGroupRecept", String.valueOf(count)));
+        if (!response.successful()) return result.failure(response.reason());
+        return result.success(reader.list(response.data(), "NameGroup", modelGroup.class));
+    }
+
+    /**
+     * Les groupes auxquels un utilisateur est rattaché.
+     */
+    public result<followedGroups> followedBy(String idUser) {
+        final serverResponse response = transport.call("selectGroupSuivi",
+                Map.of("idUserRequest", idUser));
+        if (!response.successful()) return result.failure(response.reason());
+        return result.success(new followedGroups(
+                reader.list(response.data(), "GroupRequest", modelGroup.class),
+                reader.list(response.data(), "RequestSuivi", modelRequestGroup.class)));
+    }
+
+    /**
+     * Inscrit un utilisateur dans un groupe, ou demande son inscription si le groupe est privé.
+     */
+    public result<String> join(String idGroup, String idUserJoined, String idUserRequester, long date) {
+        return membershipAction(idGroup, idUserJoined, idUserRequester, enumRefActionGroupSuivi.suivi, date);
+    }
+
+    /**
+     * Bannit un utilisateur d'un groupe.
+     */
+    public result<String> ban(String idGroup, String idUserBanned, String idUserRequester, long date) {
+        return membershipAction(idGroup, idUserBanned, idUserRequester, enumRefActionGroupSuivi.banned, date);
+    }
+
+    /**
+     * Le même point d'entrée sert toutes les actions de rattachement : c'est le drapeau qui décide.
+     */
+    public result<String> membershipAction(String idGroup, String idUserTarget, String idUserRequester,
+                                        enumRefActionGroupSuivi action, long date) {
+        final Map<String, String> parameters = new LinkedHashMap<>();
+        parameters.put("idGroup", idGroup);
+        parameters.put("idUserInserted", idUserTarget);
+        parameters.put("idUserRequestOrder", idUserRequester);
+        parameters.put("request", action.name());
+        parameters.put("date", String.valueOf(date));
+
+        return returnCode(transport.call("insertOrUpdateGroupSuivi", parameters));
+    }
+
+    /**
+     * Retire un utilisateur d'un groupe — départ volontaire.
+     */
+    public result<String> leave(String idGroup, String idUser, long date) {
+        final Map<String, String> parameters = new LinkedHashMap<>();
+        parameters.put("idGroup", idGroup);
+        parameters.put("idUserRequest", idUser);
+        parameters.put("date", String.valueOf(date));
+
+        return returnCode(transport.call("removeGroupSuivi", parameters));
+    }
+
+    /**
+     * Combien d'utilisateurs sont rattachés à un groupe.
+     */
+    public result<Integer> memberCount(String idGroup) {
+        final serverResponse response = transport.call("selectNbUserGroupSuivi", Map.of("idGroup", idGroup));
+        if (!response.successful()) return result.failure(response.reason());
+        return result.success(reader.integer(response.data(), "nbResponse", "nb", 0));
+    }
+
+    /**
+     * Le statut d'un utilisateur dans un groupe — suivi, banni, en attente.
+     */
+    public result<modelExtraGroupUser> membershipStatus(String idGroup, String idUser) {
+        final Map<String, String> parameters = new LinkedHashMap<>();
+        parameters.put("idGroup", idGroup);
+        parameters.put("idUser", idUser);
+
+        final serverResponse response = transport.call("selectUserSuiviGroupSuivi", parameters);
+        if (!response.successful()) return result.failure(response.reason());
+
+        final modelExtraGroupUser status =
+                reader.first(response.data(), "StatusResponse", modelExtraGroupUser.class);
+        return status != null ? result.success(status) : result.failure(serverResponse.REASON_UNREADABLE);
+    }
+
+    /**
+     * Les écritures rendent un code de retour plutôt qu'un modèle : le serveur dit ce qu'il a fait,
+     * pas ce qu'il a créé.
+     */
+    private result<String> returnCode(serverResponse response) {
+        if (!response.successful()) return result.failure(response.reason());
+        final String code = reader.text(response.data(), "Code_Return", "reussite");
+        return result.success(code != null ? code : "ok");
+    }
+}
