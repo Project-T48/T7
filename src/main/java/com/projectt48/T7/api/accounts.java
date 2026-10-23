@@ -93,7 +93,10 @@ public final class accounts {
             return result.failure(decision != null ? decision : serverResponse.REASON_UNREADABLE);
         }
 
-        session.sessionToken(text(user, "token"));
+        final String token = text(user, "token");
+        // une connexion acceptée sans jeton ne donnerait aucune session : mieux vaut le dire
+        if (token == null || token.isBlank()) return result.failure(serverResponse.REASON_UNREADABLE);
+        session.sessionToken(token);
         final String deviceToken = text(user, "deviceToken");
         if (deviceToken != null) session.deviceToken(deviceToken);
 

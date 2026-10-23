@@ -9,6 +9,8 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.WebSocket;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -32,17 +34,32 @@ public final class wsConnectionJdk implements wsConnection {
         final WebSocket.Builder builder = client.newWebSocketBuilder();
         headers.forEach(builder::header);
 
-        final WebSocket socket = builder
-                .buildAsync(URI.create(url), new jdkListener(listener))
-                .join();
+        final WebSocket socket;
+        try {
+            socket = builder
+                    .buildAsync(URI.create(url), new jdkListener(listener))
+                    .join();
+        } catch (CompletionException e) {
+            // la cause (refus du handshake, hôte injoignable) est ce que l'appelant veut lire
+            throw new IllegalStateException("Connexion WebSocket impossible : " + e.getCause(), e.getCause());
+        }
 
         return new session() {
             private final AtomicBoolean open = new AtomicBoolean(true);
+            private final Object sendLock = new Object();
+            private CompletableFuture<?> lastSend = CompletableFuture.completedFuture(null);
 
+            /**
+             * Le JDK refuse un second {@code sendText} tant que le premier n'est pas terminé
+             * ({@code IllegalStateException: Send pending}) : les envois sont chaînés.
+             */
             @Override
             public boolean send(String message) {
                 if (!open.get() || socket.isOutputClosed()) return false;
-                socket.sendText(message, true);
+                synchronized (sendLock) {
+                    lastSend = lastSend.handle((ignored, failure) -> null)
+                            .thenCompose(ignored -> socket.sendText(message, true));
+                }
                 return true;
             }
 
