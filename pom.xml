@@ -27,9 +27,17 @@
         <plugin.compiler.version>3.13.0</plugin.compiler.version>
         <plugin.deploy.version>3.1.2</plugin.deploy.version>
         <projectt48.t6.version>0.0.1</projectt48.t6.version>
-        <projectt48.globalEncryptVector.version>1.4.1</projectt48.globalEncryptVector.version>
-        <projectt48.globalEncryptCore.version>1.5.1</projectt48.globalEncryptCore.version>
-        <gson.version>2.11.0</gson.version>
+        <projectt48.globalEncryptVector.version>1.9.0</projectt48.globalEncryptVector.version>
+        <projectt48.globalEncryptCore.version>2.2.0</projectt48.globalEncryptCore.version>
+        <projectt48.modelUnify.version>3.0.2</projectt48.modelUnify.version>
+        <!-- Les versions de ces bibliothèques suivent celles de vector 1.9.0 : il les déclare en
+             `provided`, c'est à l'hôte — donc à T7 — de les fournir. -->
+        <snakeyaml.version>2.6</snakeyaml.version>
+        <spring-security.version>6.5.1</spring-security.version>
+        <bouncycastle.version>1.84</bouncycastle.version>
+        <commons-compress.version>1.27.1</commons-compress.version>
+        <jakarta.annotation.version>3.0.0</jakarta.annotation.version>
+        <gson.version>2.14.0</gson.version>
         <jspecify.version>1.0.0</jspecify.version>
     </properties>
 
@@ -98,6 +106,58 @@
             <groupId>com.projectt48</groupId>
             <artifactId>globalEncrypt-core</artifactId>
             <version>${projectt48.globalEncryptCore.version}</version>
+        </dependency>
+
+        <!-- Ce que core 2.2.0 et vector 1.9.0 exigent de leur hôte (scope `provided` chez eux, donc
+             non transitif). Sans ces lignes, le module-path de T7 ne se résout pas, et une
+             application cliente perd ces classes à l'exécution. L'application Android écarte
+             Spring Security, que seul le hachage de vector utilise et que T7 n'appelle pas. -->
+        <dependency>
+            <groupId>com.projectt48</groupId>
+            <artifactId>modelUnify</artifactId>
+            <version>${projectt48.modelUnify.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.yaml</groupId>
+            <artifactId>snakeyaml</artifactId>
+            <version>${snakeyaml.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcprov-jdk18on</artifactId>
+            <version>${bouncycastle.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcpkix-jdk18on</artifactId>
+            <version>${bouncycastle.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-compress</artifactId>
+            <version>${commons-compress.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>jakarta.annotation</groupId>
+            <artifactId>jakarta.annotation-api</artifactId>
+            <version>${jakarta.annotation.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-core</artifactId>
+            <version>${spring-security.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-crypto</artifactId>
+            <version>${spring-security.version}</version>
         </dependency>
 
         <dependency>
