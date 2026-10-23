@@ -63,7 +63,12 @@ public final class reader {
     public static @Nullable String text(@Nullable String data, String key, String field) {
         final JsonObject object = firstObject(data, key);
         if (object == null || !object.has(field) || object.get(field).isJsonNull()) return null;
-        return object.get(field).getAsString();
+        try {
+            return object.get(field).getAsString();
+        } catch (RuntimeException e) {
+            // un tableau ou un objet là où l'on attend un texte : illisible, donc absent
+            return null;
+        }
     }
 
     /**
@@ -71,8 +76,12 @@ public final class reader {
      */
     public static boolean bool(@Nullable String data, String key, String field) {
         final JsonObject object = firstObject(data, key);
-        return object != null && object.has(field) && !object.get(field).isJsonNull()
-                && object.get(field).getAsBoolean();
+        if (object == null || !object.has(field) || object.get(field).isJsonNull()) return false;
+        try {
+            return object.get(field).getAsBoolean();
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     /**

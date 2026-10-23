@@ -24,6 +24,8 @@ import com.projectt48.T7.interfaces.wsConnection;
 import com.projectt48.T7.part.encryption;
 import org.jspecify.annotations.Nullable;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -52,7 +54,10 @@ public final class stream {
     private final wsConnection network;
     private final Gson gson = new Gson();
 
-    private wsConnection.@Nullable session connection;
+    private volatile wsConnection.@Nullable session connection;
+
+    /** Numéro de la dernière ouverture : une fermeture tardive de l'ancien flux ne touche pas le nouveau. */
+    private int generation;
 
     public stream(String wsBaseUrl, sessionStorage session, wsConnection network) {
         this.wsBaseUrl = checkAddress(wsBaseUrl);
@@ -68,7 +73,7 @@ public final class stream {
      *                 appareil, un utilisateur n'ayant qu'un flux par installation
      * @param version  la version de l'application, transmise au serveur
      */
-    public void connect(String idUser, String deviceId, String version, streamListener listener) {
+    public synchronized void connect(String idUser, String deviceId, String version, streamListener listener) {
         final String token = session.sessionToken();
         if (token == null || token.isBlank()) {
             listener.onError(new IllegalStateException(
@@ -76,33 +81,53 @@ public final class stream {
             return;
         }
 
-        final String url = wsBaseUrl + "ws/" + idUser + "/" + deviceId + "/" + version;
+        // un seul flux par instance : l'ancien est fermé plutôt qu'oublié ouvert
+        close();
+
+        final String url = wsBaseUrl + "ws/" + segment(idUser) + "/" + segment(deviceId) + "/" + segment(version);
         final Map<String, String> headers = new LinkedHashMap<>();
         headers.put(HEADER_TOKEN, token);
 
-        this.connection = network.open(url, headers, new wsConnection.listener() {
+        final int mine = ++generation;
+        try {
+            this.connection = network.open(url, headers, new wsConnection.listener() {
 
-            @Override
-            public void onOpen() {
-                listener.onOpen();
-            }
+                @Override
+                public void onOpen() {
+                    listener.onOpen();
+                }
 
-            @Override
-            public void onMessage(String encryptedMessage) {
-                dispatch(encryptedMessage, listener);
-            }
+                @Override
+                public void onMessage(String encryptedMessage) {
+                    dispatch(encryptedMessage, listener);
+                }
 
-            @Override
-            public void onClose(int code, String reason) {
-                connection = null;
-                listener.onClose(code, reason);
-            }
+                @Override
+                public void onClose(int code, String reason) {
+                    release(mine);
+                    listener.onClose(code, reason);
+                }
 
-            @Override
-            public void onError(Throwable cause) {
-                listener.onError(cause);
-            }
-        });
+                @Override
+                public void onError(Throwable cause) {
+                    // une erreur de transport ferme la socket : le flux n'est plus ouvert
+                    release(mine);
+                    listener.onError(cause);
+                }
+            });
+        } catch (RuntimeException e) {
+            listener.onError(e);
+        }
+    }
+
+    /** Oublie la connexion, si c'est encore celle de cette ouverture. */
+    private synchronized void release(int owner) {
+        if (generation == owner) connection = null;
+    }
+
+    /** Un élément de chemin : un identifiant ne doit pas pouvoir y ajouter de barre oblique. */
+    private static String segment(String value) {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8).replace("+", "%20");
     }
 
     /**
@@ -128,11 +153,11 @@ public final class stream {
     /**
      * Ferme le flux. Le jeton de session reste valide : fermer un flux n'est pas se déconnecter.
      */
-    public void close() {
+    public synchronized void close() {
         final wsConnection.session open = this.connection;
         if (open != null) {
-            open.close(1000, "close requested");
             this.connection = null;
+            open.close(1000, "close requested");
         }
     }
 
@@ -179,6 +204,12 @@ public final class stream {
             return;
         }
 
+        // une charge absente donnerait un modèle null à l'application : on la lui remet comme événement brut
+        if (payload == null && needsPayload(header.getFlag())) {
+            listener.onUnknownEvent(header.getFlag(), header, null);
+            return;
+        }
+
         try {
             switch (header.getFlag()) {
                 case registeredPrivateKeyWs -> {
@@ -215,6 +246,17 @@ public final class stream {
             // une charge mal formée ne doit pas tuer le flux : on la signale et on continue d'écouter
             listener.onError(e);
         }
+    }
+
+    /** Les drapeaux dont le modèle voyage à côté de l'entête, et que l'application attend non nul. */
+    private static boolean needsPayload(enumWs flag) {
+        return switch (flag) {
+            case notificationMessageWs, notificationUpdateMessageWs, notificationPointMessageAddWs,
+                 presCallMessageWs, removePresCallMessageWs, notificationNewGroupWs,
+                 registeredGroupsAndKeysWs, notificationDisconnectToGroups, normalExitWs, failureExitWs,
+                 notificationReportWs, notificationUpdateUser, notificationActionSpecialGroupWs -> true;
+            default -> false;
+        };
     }
 
     /**

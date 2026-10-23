@@ -55,7 +55,13 @@ public final class encryption {
      */
     public static @Nullable String decrypt(@Nullable String payload) {
         if (payload == null || payload.isEmpty()) return null;
-        final String plain = globalEncrypt.decryptData(payload);
-        return plain.isEmpty() ? null : plain;
+        try {
+            final String plain = globalEncrypt.decryptData(payload);
+            return plain == null || plain.isEmpty() ? null : plain;
+        } catch (RuntimeException e) {
+            // une charge altérée ou d'un autre format : vector peut lever au lieu de rendre une
+            // chaîne vide, et la frontière promet null dans les deux cas
+            return null;
+        }
     }
 }
