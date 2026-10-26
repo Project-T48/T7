@@ -108,9 +108,15 @@ public final class users {
     /**
      * Modifie un champ du profil.
      *
-     * <p>Seuls trois champs sont modifiables, et {@link enumRefUserUpdate} les énumère : le serveur
+     * <p>Seuls quatre champs sont modifiables, et {@link enumRefUserUpdate} les énumère : le serveur
      * refuse tout autre nom. Passer par l'énumération plutôt que par une chaîne évite d'écrire un
      * appel qui sera rejeté à l'exécution.
+     *
+     * <p>La valeur part telle quelle. Pour {@link enumRefUserUpdate#photo} c'est le chemin, relatif au
+     * serveur de ressources, d'un fichier <em>déjà déposé</em> par l'utilisateur lui-même, sous
+     * {@code RessourceUser/<idUser>/} ; le serveur en vérifie la forme (pas de remontée
+     * d'arborescence, pas d'adresse absolue, pas d'autre compte) et répond {@code valueRefused} s'il
+     * la refuse. Le code rendu vaut {@code true} quand la modification est enregistrée.
      */
     public result<String> updateProfile(String idUser, enumRefUserUpdate field, String value) {
         final Map<String, String> parameters = new LinkedHashMap<>();
