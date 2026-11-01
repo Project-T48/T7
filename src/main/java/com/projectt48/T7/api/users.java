@@ -105,18 +105,44 @@ public final class users {
         return result.success(reader.integer(response.data(), "PointsUser", "points", 0));
     }
 
+    /** The answer of {@link #updateProfile} when the change is recorded. */
+    public static final String UPDATE_ACCEPTED = "true";
+
     /**
-     * Modifie un champ du profil.
+     * The answer of {@link #updateProfile} when the photo is not an address of a file of the caller
+     * (an absolute address, another account, a climb out of the folder...). Asking again gives the
+     * same answer.
+     */
+    public static final String UPDATE_VALUE_REFUSED = "valueRefused";
+
+    /**
+     * The answer of {@link #updateProfile} when the photo address is well formed but nothing is stored
+     * there: the file has to be uploaded first (see {@link resources}).
+     */
+    public static final String UPDATE_FILE_NOT_FOUND = "fileNotFound";
+
+    /**
+     * Changes one field of the profile.
      *
-     * <p>Seuls quatre champs sont modifiables, et {@link enumRefUserUpdate} les énumère : le serveur
-     * refuse tout autre nom. Passer par l'énumération plutôt que par une chaîne évite d'écrire un
-     * appel qui sera rejeté à l'exécution.
+     * <p>Only the fields of {@link enumRefUserUpdate} can be changed; the server refuses any other
+     * name, and the enumeration avoids writing a call that would be rejected at run time.
      *
-     * <p>La valeur part telle quelle. Pour {@link enumRefUserUpdate#photo} c'est le chemin, relatif au
-     * serveur de ressources, d'un fichier <em>déjà déposé</em> par l'utilisateur lui-même, sous
-     * {@code RessourceUser/<idUser>/} ; le serveur en vérifie la forme (pas de remontée
-     * d'arborescence, pas d'adresse absolue, pas d'autre compte) et répond {@code valueRefused} s'il
-     * la refuse. Le code rendu vaut {@code true} quand la modification est enregistrée.
+     * <p>The value is sent as it is. For {@link enumRefUserUpdate#photo} it is <strong>the path
+     * returned by the upload</strong> ({@code RessourceUser/<idUser>/...}, see
+     * {@link resources#classifyUpload}) of a file the user has already uploaded to HiF's resource
+     * server. The server checks its shape (no climb out of the folder, no absolute address, no other
+     * account) and that the file is stored.
+     *
+     * <p>The value of a successful result is the code the server answers:
+     * <ul>
+     *   <li>{@link #UPDATE_ACCEPTED} ({@code "true"}): recorded;</li>
+     *   <li>{@link #UPDATE_VALUE_REFUSED}: the photo address is not a file of the caller;</li>
+     *   <li>{@link #UPDATE_FILE_NOT_FOUND}: well-formed address, but no file is stored there: upload
+     *       first;</li>
+     *   <li>{@code userNoExist}, {@code refNoExist}: unknown account, unknown field.</li>
+     * </ul>
+     * Only the first one is a change; the others are answers, not failures, so the result is still
+     * {@link result#successful() successful}: compare the value.
      */
     public result<String> updateProfile(String idUser, enumRefUserUpdate field, String value) {
         final Map<String, String> parameters = new LinkedHashMap<>();

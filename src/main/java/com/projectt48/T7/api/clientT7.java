@@ -36,6 +36,7 @@ public final class clientT7 {
     private final users users;
     private final reports reports;
     private final server server;
+    private final resources resources;
 
     /**
      * Client bâti sur le transport du JDK — le choix par défaut pour un hôte qui n'a pas de
@@ -64,6 +65,7 @@ public final class clientT7 {
         this.users = new users(this.transport);
         this.reports = new reports(this.transport);
         this.server = new server(this.transport);
+        this.resources = new resources(baseUrl);
     }
 
     /**
@@ -113,6 +115,16 @@ public final class clientT7 {
      */
     public server server() {
         return server;
+    }
+
+    /**
+     * The files of the resource server (profile photo, group background, message media, default
+     * images): their addresses, the naming rule and the meaning of an upload answer. Pure, it does
+     * not send anything: the host uploads and downloads with its own HTTP client, on the same base
+     * address as every other call of this client.
+     */
+    public resources resources() {
+        return resources;
     }
 
     /**

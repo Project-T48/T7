@@ -5,7 +5,7 @@
 
     <groupId>com.projectt48</groupId>
     <artifactId>T7</artifactId>
-    <version>0.0.4</version>
+    <version>0.0.5</version>
     <packaging>jar</packaging>
     <name>T7</name>
     <description>API cliente de HiF : ce qu'une application appelle, sans rien savoir de son hôte.</description>
@@ -179,6 +179,15 @@
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-api</artifactId>
             <version>${slf4j.version}</version>
+        </dependency>
+
+        <!-- The tests of the pure parts (naming rule, addresses, classification of an answer). Same
+             JUnit as T8 and HiF. Nothing in them touches the network. -->
+        <dependency>
+            <groupId>junit</groupId>
+            <artifactId>junit</artifactId>
+            <version>4.13.2</version>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 
