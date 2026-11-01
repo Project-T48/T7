@@ -3,6 +3,7 @@
  */
 package com.projectt48.T7.api;
 
+import com.projectt48.T6.enums.enumRefReturnDelete;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T7.part.reader;
 import com.projectt48.T7.part.transport;
@@ -65,6 +66,32 @@ public final class messages {
         parameters.put("date", String.valueOf(date));
 
         return returnCode(transport.call("updateMessage", parameters));
+    }
+
+    /**
+     * Deletes a message of the caller, and the files its media stored on the server.
+     *
+     * <p>HiF takes the author from the session: only the author can delete a message, and the
+     * caller never names a user. The message record, its edit history and its media rows are removed,
+     * then the folder {@code RessourceUser/<author>/ressources_Group_<idGroup>/media_message_<idMessage>/}
+     * is purged. Votes already given are kept: points once earned are not taken back.
+     *
+     * <p>Like everything that writes, this does not tell the other members. They keep the message on
+     * screen until they reload the group, and a read of one of its media then answers 404
+     * (see {@code resources.classify}). A client that wants the others to drop it at once has to say so
+     * on the real-time stream; HiF has no such announcement for a deletion.
+     *
+     * @return {@link enumRefReturnDelete#ok} when it was deleted, {@link enumRefReturnDelete#notFound}
+     *         when there was nothing to delete for this caller (no such message, or not theirs: the
+     *         server does not say which); a failure for a missing session, a refused or unreachable
+     *         call (reason {@code http-429}: too many deletions, retry later)
+     */
+    public result<enumRefReturnDelete> delete(String idGroup, String idMessage) {
+        final Map<String, String> parameters = new LinkedHashMap<>();
+        parameters.put("idGroup", idGroup);
+        parameters.put("idMessage", idMessage);
+
+        return deleteCode(transport.call("deleteMessage", parameters));
     }
 
     /**
@@ -141,6 +168,22 @@ public final class messages {
             }
         }
         return result.success(messages);
+    }
+
+    /**
+     * The answer of a deletion: the state says whether the call went through, {@code Code_Return}
+     * what the server did. A code that is not one of {@link enumRefReturnDelete} is a newer server's
+     * word, not a success to guess at.
+     */
+    static result<enumRefReturnDelete> deleteCode(serverResponse response) {
+        if (!response.successful()) return result.failure(response.reason());
+        final @Nullable String code = reader.text(response.data(), "Code_Return", "reussite");
+        if (code == null) return result.failure(serverResponse.REASON_UNREADABLE);
+        try {
+            return result.success(enumRefReturnDelete.valueOf(code));
+        } catch (IllegalArgumentException unknown) {
+            return result.failure(serverResponse.REASON_UNREADABLE);
+        }
     }
 
     /**

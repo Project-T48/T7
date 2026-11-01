@@ -4,6 +4,7 @@
 package com.projectt48.T7.api;
 
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
+import com.projectt48.T6.enums.enumRefReturnDelete;
 import com.projectt48.T6.enums.enumTypeGroup;
 import com.projectt48.T6.model.modelExtraGroupUser;
 import com.projectt48.T6.model.modelGroup;
@@ -142,6 +143,29 @@ public final class groups {
         parameters.put("date", String.valueOf(date));
 
         return returnCode(transport.call("removeGroupSuivi", parameters));
+    }
+
+    /**
+     * Deletes a group of the caller, with what belongs to it, and purges the files stored for it.
+     *
+     * <p>Only the creator can: HiF takes the user from the session. This is not {@link #leave}, which
+     * only leaves the group. The group, its members' links, its messages (with their edit history and
+     * media rows), its tags and the members' real-time keys are removed in one transaction; then the
+     * folders {@code ressources_Group_<idGroup>/} of every user are purged in the background, so the
+     * files may outlive the answer by a moment. Votes given for its messages are kept (points earned
+     * are not taken back), and so are the reports about it.
+     *
+     * <p>The other members are not told. They keep the group until they reload; their reads of its
+     * messages then find nothing and the reads of its files answer 404, which a client must not
+     * retry. A client that wants the members to drop the group at once must announce it itself.
+     *
+     * @return {@link enumRefReturnDelete#ok} when it was deleted, {@link enumRefReturnDelete#notFound}
+     *         when there was nothing to delete for this caller (no such group, or not theirs: the
+     *         server does not say which); a failure for a missing session, a refused or unreachable
+     *         call (reason {@code http-429}: too many deletions, retry later)
+     */
+    public result<enumRefReturnDelete> delete(String idGroup) {
+        return messages.deleteCode(transport.call("deleteGroup", Map.of("idGroup", idGroup)));
     }
 
     /**
