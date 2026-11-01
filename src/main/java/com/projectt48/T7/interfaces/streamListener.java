@@ -4,6 +4,7 @@
 package com.projectt48.T7.interfaces;
 
 import com.projectt48.T6.enums.enumWs;
+import com.projectt48.T6.model.modelDeletedWs;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelInfoWs;
 import com.projectt48.T6.model.modelKeyPrivateUser;
@@ -91,10 +92,35 @@ public interface streamListener {
     }
 
     /**
+     * A message was deleted by its author (the {@code deleteMessage} route), possibly from another of
+     * this account's devices.
+     *
+     * <p>The application drops the message from its memory and from the screen of that group; there is
+     * nothing to show in its place. The event carries identifiers and the moment of the deletion, never
+     * the content. A member who was not connected when it was sent does not receive it: the message is
+     * absent after the next reload. The files of the message now answer 404.
+     */
+    default void onMessageDeleted(modelDeletedWs deleted) {
+    }
+
+    /**
+     * A group was deleted by its creator (the {@code deleteGroup} route), possibly from another of
+     * this account's devices. {@code deleted.getIdMessage()} is {@code null}.
+     *
+     * <p>The application drops the group and everything it holds (messages, keys, counters) and leaves
+     * its screen if it is open. Same delivery rules as {@link #onMessageDeleted}.
+     */
+    default void onGroupDeleted(modelDeletedWs deleted) {
+    }
+
+    /**
      * Un événement dont T7 n'a pas de forme typée, ou qu'il n'a pas su lire.
      *
      * <p>Rien n'est perdu en silence : l'entête et la charge brute sont remontées telles quelles,
      * pour que l'application puisse tracer ce qu'elle a reçu plutôt que de découvrir un trou.
+     *
+     * <p>{@code flag} est {@code null} quand le serveur a envoyé un drapeau que cette version ne
+     * connaît pas (un événement plus récent que T6) : ce n'est pas une erreur, le flux continue.
      */
     default void onUnknownEvent(enumWs flag, modelInfoWs header, @Nullable String payload) {
     }

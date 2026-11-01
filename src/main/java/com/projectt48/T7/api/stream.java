@@ -5,9 +5,12 @@ package com.projectt48.T7.api;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.projectt48.T6.enums.enumWs;
 import com.projectt48.T6.model.modelCompilNormalWsCall;
+import com.projectt48.T6.model.modelDeletedWs;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelInfoWs;
 import com.projectt48.T6.model.modelKeyPrivateUser;
@@ -177,25 +180,48 @@ public final class stream {
      * Déchiffre, lit l'entête, et remet à l'application le modèle qui correspond au drapeau.
      */
     private void dispatch(String encryptedMessage, streamListener listener) {
+        final String plain;
+        try {
+            plain = encryption.decrypt(encryptedMessage);
+        } catch (Exception e) {
+            listener.onError(e);
+            return;
+        }
+        if (plain == null) {
+            listener.onError(new IllegalStateException("Message illisible : déchiffrement impossible."));
+            return;
+        }
+        dispatchDecrypted(plain, listener);
+    }
+
+    /**
+     * La suite de {@link #dispatch} une fois le message déchiffré : séparée pour pouvoir être
+     * éprouvée sans chiffrement.
+     */
+    void dispatchDecrypted(String plain, streamListener listener) {
         final modelInfoWs header;
         final String payload;
+        final boolean unknownFlag;
         try {
-            final String plain = encryption.decrypt(encryptedMessage);
-            if (plain == null) {
-                listener.onError(new IllegalStateException("Message illisible : déchiffrement impossible."));
-                return;
-            }
-
             final JsonArray array = JsonParser.parseString(plain).getAsJsonArray();
             if (array.isEmpty()) {
                 listener.onError(new IllegalStateException("Message vide."));
                 return;
             }
-            header = gson.fromJson(array.get(0).getAsString(), modelInfoWs.class);
+            final String headerJson = array.get(0).getAsString();
+            header = gson.fromJson(headerJson, modelInfoWs.class);
             payload = array.size() > 1 ? array.get(1).getAsString() : null;
+            unknownFlag = header != null && header.getFlag() == null && namesAFlag(headerJson);
 
         } catch (Exception e) {
             listener.onError(e);
+            return;
+        }
+
+        // un drapeau que ce T6 ne connaît pas : un événement plus récent que cette version, que le
+        // flux ne doit pas confondre avec un message corrompu
+        if (unknownFlag) {
+            listener.onUnknownEvent(null, header, payload);
             return;
         }
 
@@ -240,6 +266,16 @@ public final class stream {
                         listener.onUserUpdate(gson.fromJson(payload, modelUserUpdate.class));
                 case notificationActionSpecialGroupWs ->
                         listener.onPrivateGroupAction(gson.fromJson(payload, modelRequestGroupUserWs.class));
+                case notificationDeleteMessageWs, notificationDeleteGroupWs -> {
+                    final modelDeletedWs deleted = gson.fromJson(payload, modelDeletedWs.class);
+                    if (deleted == null || deleted.getIdGroup() == null) {
+                        listener.onUnknownEvent(header.getFlag(), header, payload);
+                    } else if (header.getFlag() == enumWs.notificationDeleteMessageWs) {
+                        listener.onMessageDeleted(deleted);
+                    } else {
+                        listener.onGroupDeleted(deleted);
+                    }
+                }
                 default -> listener.onUnknownEvent(header.getFlag(), header, payload);
             }
         } catch (Exception e) {
@@ -254,9 +290,19 @@ public final class stream {
             case notificationMessageWs, notificationUpdateMessageWs, notificationPointMessageAddWs,
                  presCallMessageWs, removePresCallMessageWs, notificationNewGroupWs,
                  registeredGroupsAndKeysWs, notificationDisconnectToGroups, normalExitWs, failureExitWs,
-                 notificationReportWs, notificationUpdateUser, notificationActionSpecialGroupWs -> true;
+                 notificationReportWs, notificationUpdateUser, notificationActionSpecialGroupWs,
+                 notificationDeleteMessageWs, notificationDeleteGroupWs -> true;
             default -> false;
         };
+    }
+
+    /** Vrai si l'entête brut nomme un drapeau, que ce T6 le connaisse ou non. */
+    private boolean namesAFlag(String headerJson) {
+        final JsonElement parsed = JsonParser.parseString(headerJson);
+        if (!parsed.isJsonObject()) return false;
+        final JsonObject object = parsed.getAsJsonObject();
+        final JsonElement flag = object.get("flag");
+        return flag != null && flag.isJsonPrimitive() && !flag.getAsString().isBlank();
     }
 
     /**

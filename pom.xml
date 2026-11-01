@@ -5,7 +5,7 @@
 
     <groupId>com.projectt48</groupId>
     <artifactId>T7</artifactId>
-    <version>0.0.7</version>
+    <version>0.0.8</version>
     <packaging>jar</packaging>
     <name>T7</name>
     <description>API cliente de HiF : ce qu'une application appelle, sans rien savoir de son hôte.</description>
@@ -26,7 +26,7 @@
         <snapshot.url>https://maven.project-t48.com/repository/projectt48-snapshot</snapshot.url>
         <plugin.compiler.version>3.13.0</plugin.compiler.version>
         <plugin.deploy.version>3.1.2</plugin.deploy.version>
-        <projectt48.t6.version>0.0.4</projectt48.t6.version>
+        <projectt48.t6.version>0.0.5</projectt48.t6.version>
         <projectt48.globalEncryptVector.version>1.9.0</projectt48.globalEncryptVector.version>
         <projectt48.globalEncryptCore.version>2.2.0</projectt48.globalEncryptCore.version>
         <projectt48.modelUnify.version>3.0.2</projectt48.modelUnify.version>
