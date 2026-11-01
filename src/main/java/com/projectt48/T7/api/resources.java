@@ -49,7 +49,11 @@ import java.util.regex.Pattern;
  * members), and always by their author. <strong>So a 404 on message media can mean "not a member of
  * this group" and not "deleted"</strong>: show a placeholder, do not retry in a loop, and do not
  * conclude that the file is gone. A server error ({@code 5xx}) is a real failure to try again later.
- * A user can remove one of their own files with {@code DELETE} on {@link #deleteUrl}.
+ * A user can remove one of their own files with {@code DELETE} on {@link #deleteUrl}. To remove a
+ * whole message or group, do not delete its files one by one: {@code messages.delete} and
+ * {@code groups.delete} delete the record on the server and purge its files there (the media folder of
+ * a message; the group folder of every member). A read of a purged file then answers 404, which is
+ * not a failure to retry.
  *
  * <p>An upload is a {@code multipart/form-data} {@code POST} to {@link #uploadUrl()} with two parts,
  * {@code dir} (text) and {@code file} (the file, whose submitted name is the sanitised name), the
