@@ -7,6 +7,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.projectt48.T7.part.transport;
+import com.projectt48.T7.records.deleteOutcome;
+import com.projectt48.T7.records.deleteResult;
 import com.projectt48.T7.records.resourceLocation;
 import com.projectt48.T7.records.uploadOutcome;
 import com.projectt48.T7.records.uploadResult;
@@ -35,8 +37,19 @@ import java.util.regex.Pattern;
  *       ({@link #messageMediaDir}, {@link #userFilePath}...). The server never renames: a name it
  *       dislikes is a 400. A client that announces a path to other users must announce the path it
  *       sent, which is what {@link #userFilePath} computes from the same sanitised parts;</li>
- *   <li>the meaning of an answer ({@link #classifyUpload}).</li>
+ *   <li>the meaning of an answer ({@link #classifyUpload}, {@link #classifyDelete}).</li>
  * </ul>
+ *
+ * <h2>Who can read what (HiF 0.x, owner's decision)</h2>
+ * A read of a user file answers {@code 404} for a file that is missing <em>and</em> for a file the
+ * reader may not see, so that a path does not reveal whether it exists. The profile folder
+ * ({@value #PROFILE_DIR}) is readable by every signed-in user; the media of a message
+ * ({@link #messageMediaDir}) and the background of a group ({@link #groupBackgroundDir}) only by the
+ * accounts that can read the group (a public group: everyone; a protected or private one: its
+ * members), and always by their author. <strong>So a 404 on message media can mean "not a member of
+ * this group" and not "deleted"</strong>: show a placeholder, do not retry in a loop, and do not
+ * conclude that the file is gone. A server error ({@code 5xx}) is a real failure to try again later.
+ * A user can remove one of their own files with {@code DELETE} on {@link #deleteUrl}.
  *
  * <p>An upload is a {@code multipart/form-data} {@code POST} to {@link #uploadUrl()} with two parts,
  * {@code dir} (text) and {@code file} (the file, whose submitted name is the sanitised name), the
@@ -222,6 +235,18 @@ public final class resources {
                         .append(Character.toUpperCase(Character.forDigit(c & 0xF, 16)));
             }
         }
+    }
+
+    /**
+     * The address a {@code DELETE} is sent to for one of the caller's own files: the same address as
+     * {@link #userFileUrl}, with the {@value #TOKEN_HEADER} header. The server deletes one file at a
+     * time (never a folder), only the caller's own, and removes the folders it leaves empty.
+     *
+     * @param path the recorded path {@code RessourceUser/<idUser>/<dir>/<name>}
+     * @return the address, or {@code null} when the path names no user file
+     */
+    public @Nullable String deleteUrl(@Nullable String path) {
+        return userFileUrl(path);
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -461,6 +486,33 @@ public final class resources {
             return new uploadResult(uploadOutcome.RETRY_LATER, status, delay(retryAfter), null, -1);
         }
         return new uploadResult(uploadOutcome.FAIL, status, 0, null, -1);
+    }
+
+    /**
+     * Classifies the answer of a {@code DELETE} on {@link #deleteUrl}.
+     *
+     * <ul>
+     *   <li>204 (or any other 2xx): {@link deleteOutcome#DELETED};</li>
+     *   <li>404: {@link deleteOutcome#NOT_FOUND}: no such file for this user, a folder, a malformed
+     *       path or another user's file (the server answers the same for all four);</li>
+     *   <li>401: {@link deleteOutcome#LOGIN_AGAIN};</li>
+     *   <li>429, and every 5xx, and {@code status <= 0} (no answer): {@link deleteOutcome#RETRY_LATER}
+     *       (a delete is idempotent, so repeating it is safe);</li>
+     *   <li>403 and every other answer: {@link deleteOutcome#FAIL}.</li>
+     * </ul>
+     *
+     * @param status     the HTTP status, {@code 0} (or less) when the request got no answer
+     * @param retryAfter the value of the {@code Retry-After} header, or {@code null}
+     */
+    public static deleteResult classifyDelete(int status, @Nullable String retryAfter) {
+        if (status <= 0) return deleteResult.networkError();
+        if (status >= 200 && status < 300) return new deleteResult(deleteOutcome.DELETED, status, 0);
+        if (status == 404) return new deleteResult(deleteOutcome.NOT_FOUND, status, 0);
+        if (status == 401) return new deleteResult(deleteOutcome.LOGIN_AGAIN, status, 0);
+        if (status == 429 || (status >= 500 && status < 600)) {
+            return new deleteResult(deleteOutcome.RETRY_LATER, status, delay(retryAfter));
+        }
+        return new deleteResult(deleteOutcome.FAIL, status, 0);
     }
 
     /** The delay of a {@code Retry-After} in seconds, {@code 0} when absent or not a number of seconds. */

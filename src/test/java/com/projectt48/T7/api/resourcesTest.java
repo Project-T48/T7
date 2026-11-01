@@ -12,6 +12,8 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import com.projectt48.T7.interfaces.sessionStorage;
+import com.projectt48.T7.records.deleteOutcome;
+import com.projectt48.T7.records.deleteResult;
 import com.projectt48.T7.records.resourceLocation;
 import com.projectt48.T7.records.uploadOutcome;
 import com.projectt48.T7.records.uploadResult;
@@ -526,6 +528,71 @@ public class resourcesTest {
     public void whatIsNotAnAnswerOfTheContractIsPermanent() {
         for (int status : new int[]{100, 301, 302, 304, 307, 308, 600, 999}) {
             assertEquals(String.valueOf(status), uploadOutcome.FAIL, classify(status).outcome());
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // deleting a file
+    // ---------------------------------------------------------------------------------------------
+
+    @Test
+    public void aDeleteGoesToTheAddressOfTheFile() {
+        assertEquals(hif.userFileUrl(USER_PATH), hif.deleteUrl(USER_PATH));
+        assertEquals("https://hif.example.com/" + USER_PATH, hif.deleteUrl("/" + USER_PATH));
+        assertNull(hif.deleteUrl(null));
+        assertNull(hif.deleteUrl(""));
+        // a default image is not a user file: nothing to delete
+        assertNull(hif.deleteUrl("RessourceDefaultT8/media_image-404.png"));
+        // never leaves the base, never climbs
+        assertEquals("https://hif.example.com/RessourceUser/u1/b.jpg", hif.deleteUrl("RessourceUser/u1/../b.jpg"));
+    }
+
+    @Test
+    public void deletedMeansGone() {
+        for (int status : new int[]{200, 204}) {
+            final deleteResult result = resources.classifyDelete(status, null);
+            assertEquals(deleteOutcome.DELETED, result.outcome());
+            assertTrue(result.gone());
+        }
+    }
+
+    @Test
+    public void notFoundIsGoneToo() {
+        final deleteResult result = resources.classifyDelete(404, null);
+        assertEquals(deleteOutcome.NOT_FOUND, result.outcome());
+        assertEquals(404, result.status());
+        assertTrue(result.gone());
+    }
+
+    @Test
+    public void aDeleteWithoutASessionMeansLoginAgain() {
+        final deleteResult result = resources.classifyDelete(401, null);
+        assertEquals(deleteOutcome.LOGIN_AGAIN, result.outcome());
+        assertFalse(result.gone());
+    }
+
+    @Test
+    public void aDeleteIsRetriedOnTooManyRequestsServerErrorsAndSilence() {
+        assertEquals(deleteOutcome.RETRY_LATER, resources.classifyDelete(429, "30").outcome());
+        assertEquals(30, resources.classifyDelete(429, "30").retryAfterSeconds());
+        assertEquals(3600, resources.classifyDelete(429, "999999").retryAfterSeconds());
+        assertEquals(0, resources.classifyDelete(429, "Wed, 21 Oct 2026 07:28:00 GMT").retryAfterSeconds());
+        for (int status : new int[]{500, 502, 503, 507, 0, -1}) {
+            final deleteResult result = resources.classifyDelete(status, null);
+            assertEquals(String.valueOf(status), deleteOutcome.RETRY_LATER, result.outcome());
+            assertFalse(result.gone());
+        }
+        assertEquals(deleteOutcome.RETRY_LATER, deleteResult.networkError().outcome());
+        assertEquals(0, deleteResult.networkError().status());
+    }
+
+    @Test
+    public void aForbiddenOrUnknownDeleteAnswerIsPermanent() {
+        for (int status : new int[]{400, 403, 405, 409, 413, 301, 304, 100, 600}) {
+            final deleteResult result = resources.classifyDelete(status, "30");
+            assertEquals(String.valueOf(status), deleteOutcome.FAIL, result.outcome());
+            assertEquals(0, result.retryAfterSeconds());
+            assertFalse(result.gone());
         }
     }
 }
