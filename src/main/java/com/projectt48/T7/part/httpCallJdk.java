@@ -5,6 +5,7 @@ package com.projectt48.T7.part;
 
 import com.projectt48.T7.interfaces.httpCall;
 
+import java.io.UnsupportedEncodingException;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -64,9 +65,21 @@ public final class httpCallJdk implements httpCall {
     private static String encodeForm(Map<String, String> form) {
         final StringJoiner body = new StringJoiner("&");
         for (Map.Entry<String, String> field : form.entrySet()) {
-            body.add(URLEncoder.encode(field.getKey(), StandardCharsets.UTF_8)
-                    + "=" + URLEncoder.encode(field.getValue(), StandardCharsets.UTF_8));
+            body.add(urlEncode(field.getKey()) + "=" + urlEncode(field.getValue()));
         }
         return body.toString();
+    }
+
+    /**
+     * Encodage URL en UTF-8. La forme {@code encode(String, String)}, et non {@code encode(String, Charset)} :
+     * cette dernière est API 33 côté Android. UTF-8 est garanti sur toute plateforme, l'exception
+     * vérifiée ne se produit donc pas.
+     */
+    private static String urlEncode(String value) {
+        try {
+            return URLEncoder.encode(value, StandardCharsets.UTF_8.name());
+        } catch (UnsupportedEncodingException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }

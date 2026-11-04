@@ -27,6 +27,7 @@ import com.projectt48.T7.interfaces.wsConnection;
 import com.projectt48.T7.part.encryption;
 import org.jspecify.annotations.Nullable;
 
+import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
@@ -130,7 +131,20 @@ public final class stream {
 
     /** Un élément de chemin : un identifiant ne doit pas pouvoir y ajouter de barre oblique. */
     private static String segment(String value) {
-        return URLEncoder.encode(value, StandardCharsets.UTF_8).replace("+", "%20");
+        return urlEncode(value).replace("+", "%20");
+    }
+
+    /**
+     * Encodage URL en UTF-8. La forme {@code encode(String, String)}, et non {@code encode(String, Charset)} :
+     * cette dernière est API 33 côté Android. UTF-8 est garanti sur toute plateforme, l'exception
+     * vérifiée ne se produit donc pas.
+     */
+    private static String urlEncode(String value) {
+        try {
+            return URLEncoder.encode(value, StandardCharsets.UTF_8.name());
+        } catch (UnsupportedEncodingException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /**
