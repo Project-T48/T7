@@ -34,6 +34,29 @@ public interface httpCall {
     httpResponse post(String url, Map<String, String> headers, Map<String, String> form);
 
     /**
+     * Envoie une requête dont le corps est du JSON (ou n'en a pas) et lit la réponse : ce que parle T10-rest
+     * (connexion, session, déconnexion), dont les corps et les réponses ne sont pas le formulaire chiffré de
+     * {@link #post}. Le corps part en clair dans la requête : la confidentialité tient à TLS seul, et l'adresse en
+     * {@code https://} est exigée par l'appelant.
+     *
+     * <p>Les mêmes règles que {@link #post} : utilisable depuis plusieurs threads, jamais d'exception pour un
+     * réseau coupé ({@link httpResponse#networkError()}). Un refus du serveur (4xx, 5xx) rend son code et son
+     * corps ({@code application/problem+json}) comme une réponse ordinaire.
+     *
+     * <p>Par défaut, un hôte qui ne l'a pas écrite le dit franchement plutôt que de rendre un faux réseau
+     * coupé : la connexion par T10-rest n'a de sens que sur un transport qui sait envoyer du JSON.
+     *
+     * @param method   {@code GET} ou {@code POST}
+     * @param url      l'adresse complète
+     * @param headers  les en-têtes à poser, {@code Authorization} compris
+     * @param jsonBody le corps JSON, ou {@code null} pour une requête sans corps
+     */
+    default httpResponse request(String method, String url, Map<String, String> headers, @Nullable String jsonBody) {
+        throw new UnsupportedOperationException("Ce transport HTTP ne sait pas envoyer de JSON : "
+                + "la connexion par T10-rest demande httpCall.request");
+    }
+
+    /**
      * Ce que rend un appel : un code et un corps, ou l'échec du réseau.
      *
      * @param code  le code HTTP, ou {@code 0} si la requête n'a pas abouti

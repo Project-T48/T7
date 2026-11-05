@@ -117,7 +117,7 @@ public final class transport {
      * Refuse une adresse en clair. Le chiffrement de la charge ne remplace pas TLS ici : la clé
      * symétrique voyage avec elle, donc une adresse non chiffrée expose tout.
      */
-    private static String checkAddress(@Nullable String url) {
+    public static String checkAddress(@Nullable String url) {
         if (url == null || url.isBlank()) {
             throw new IllegalArgumentException("Une adresse de server est requise.");
         }

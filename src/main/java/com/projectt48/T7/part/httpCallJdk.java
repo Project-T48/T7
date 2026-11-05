@@ -4,6 +4,7 @@
 package com.projectt48.T7.part;
 
 import com.projectt48.T7.interfaces.httpCall;
+import org.jspecify.annotations.Nullable;
 
 import java.io.UnsupportedEncodingException;
 import java.net.URI;
@@ -55,6 +56,31 @@ public final class httpCallJdk implements httpCall {
 
         } catch (InterruptedException e) {
             // on ne mange pas une interruption : le thread appelant doit pouvoir s'arrêter
+            Thread.currentThread().interrupt();
+            return httpResponse.networkError();
+        } catch (Exception e) {
+            return httpResponse.networkError();
+        }
+    }
+
+    @Override
+    public httpResponse request(String method, String url, Map<String, String> headers, @Nullable String jsonBody) {
+        try {
+            final HttpRequest.Builder request = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .timeout(readTimeout)
+                    .header("Accept", "application/json, application/problem+json");
+            if (jsonBody != null) request.header("Content-Type", "application/json");
+            headers.forEach(request::header);
+            request.method(method, jsonBody == null
+                    ? HttpRequest.BodyPublishers.noBody()
+                    : HttpRequest.BodyPublishers.ofString(jsonBody, StandardCharsets.UTF_8));
+
+            final HttpResponse<String> response =
+                    client.send(request.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            return new httpResponse(response.statusCode(), response.body());
+
+        } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return httpResponse.networkError();
         } catch (Exception e) {
