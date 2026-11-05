@@ -72,8 +72,10 @@ public final class accounts {
      * Ouvre une session.
      *
      * <p>Le serveur répond une décision, pas un simple oui/non : {@code otp} demande un second
-     * facteur, {@code locked} et {@code blocked} disent d'attendre, {@code invalid} refuse. Le
-     * jeton n'est rangé que sur {@code ok}.
+     * facteur, {@code locked} et {@code blocked} disent d'attendre, {@code invalid} refuse,
+     * {@code arrivalRequired} dit qu'une étape due au compte (mot de passe à remplacer, clés de secours...)
+     * se fait d'abord dans un navigateur. Le jeton de session n'est rangé que sur {@code ok} ; le jeton
+     * d'appareil, lui, l'est dès que le serveur en rend un.
      */
     public result<modelUserExtra> login(String email, String password) {
         final Map<String, String> parameters = new LinkedHashMap<>();
@@ -87,9 +89,14 @@ public final class accounts {
         final JsonObject user = firstObject(response.data(), "User");
         if (user == null) return result.failure(serverResponse.REASON_UNREADABLE);
 
+        // Le jeton d'appareil est gardé même quand la connexion est refusée pour une étape due
+        // (arrivalRequired) : T10 reconnaîtra l'appareil au retour, et ne redemandera pas le second facteur.
+        final String deviceToken = text(user, "deviceToken");
+        if (deviceToken != null) session.deviceToken(deviceToken);
+
         final String decision = text(user, "auth");
         if (!"ok".equals(decision)) {
-            // otp, locked, blocked, invalid, loginDisabled, systemDisabled : la décision est le motif
+            // otp, locked, blocked, invalid, loginDisabled, systemDisabled, arrivalRequired : la décision est le motif
             return result.failure(decision != null ? decision : serverResponse.REASON_UNREADABLE);
         }
 
@@ -97,8 +104,6 @@ public final class accounts {
         // une connexion acceptée sans jeton ne donnerait aucune session : mieux vaut le dire
         if (token == null || token.isBlank()) return result.failure(serverResponse.REASON_UNREADABLE);
         session.sessionToken(token);
-        final String deviceToken = text(user, "deviceToken");
-        if (deviceToken != null) session.deviceToken(deviceToken);
 
         final String profile = text(user, "model");
         if (profile == null) return result.failure("profileMissing");
