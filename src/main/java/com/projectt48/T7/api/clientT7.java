@@ -37,6 +37,7 @@ public final class clientT7 {
     private final reports reports;
     private final server server;
     private final resources resources;
+    private final identity identity;
 
     /**
      * Client bâti sur le transport du JDK — le choix par défaut pour un hôte qui n'a pas de
@@ -66,6 +67,7 @@ public final class clientT7 {
         this.reports = new reports(this.transport);
         this.server = new server(this.transport);
         this.resources = new resources(baseUrl);
+        this.identity = new identity(this.transport, session);
     }
 
     /**
@@ -125,6 +127,11 @@ public final class clientT7 {
      */
     public resources resources() {
         return resources;
+    }
+
+    /** L'identité par serveur maître : documents gardés, ticket d'entrée, entrée sur un secondaire. */
+    public identity identity() {
+        return identity;
     }
 
     /**
