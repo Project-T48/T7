@@ -132,4 +132,13 @@ public interface streamListener {
     /** Une erreur de transport, ou une charge illisible. */
     default void onError(Throwable cause) {
     }
+
+    /**
+     * Le flux ne peut pas s'ouvrir parce que la session est perdue pour de bon : le serveur l'a refusée et le
+     * jeton de renouvellement manquait ou a été refusé. Il n'y a rien à retenter — l'utilisateur doit se
+     * reconnecter. (Une session refusée que T7 a pu rouvrir arrive, elle, par {@link #onError} : la tentative
+     * suivante passera avec la nouvelle session.)
+     */
+    default void onSessionLost() {
+    }
 }

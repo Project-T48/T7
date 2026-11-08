@@ -59,7 +59,7 @@ public final class clientT7 {
     public clientT7(String baseUrl, sessionStorage session, httpCall network, wsConnection wsNetwork) {
         this.transport = new transport(baseUrl, session, network);
         this.accounts = new accounts(this.transport, session);
-        this.stream = new stream(wsAddress(baseUrl), session, wsNetwork);
+        this.stream = new stream(wsAddress(baseUrl), session, wsNetwork, this.transport);
         this.groups = new groups(this.transport);
         this.messages = new messages(this.transport);
         this.users = new users(this.transport);

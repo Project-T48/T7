@@ -9,6 +9,7 @@ import com.google.gson.JsonParser;
 import com.projectt48.T6.model.modelUserExtra;
 import com.projectt48.T7.interfaces.sessionStorage;
 import com.projectt48.T7.part.transport;
+import com.projectt48.T7.records.renewalOutcome;
 import com.projectt48.T7.records.serverResponse;
 import com.projectt48.T7.records.result;
 import org.jspecify.annotations.Nullable;
@@ -104,6 +105,8 @@ public final class accounts {
         // une connexion acceptée sans jeton ne donnerait aucune session : mieux vaut le dire
         if (token == null || token.isBlank()) return result.failure(serverResponse.REASON_UNREADABLE);
         session.sessionToken(token);
+        // absent d'un serveur qui n'en émet pas : l'ancien jeton, d'un autre compte peut-être, ne doit pas rester
+        session.renewalToken(text(user, "renewalToken"));
 
         final String profile = text(user, "model");
         if (profile == null) return result.failure("profileMissing");
@@ -111,14 +114,48 @@ public final class accounts {
     }
 
     /**
-     * Ferme la session localement.
+     * Ferme la session localement : jeton de session et jeton de renouvellement sont effacés. Rien ne part sur le
+     * réseau — l'appel est permis depuis le fil d'affichage. Pour que le serveur oublie aussi le jeton de
+     * renouvellement (sinon une copie volée resterait valable jusqu'à son échéance), l'hôte lit les deux jetons
+     * <em>avant</em> cet appel et les passe ensuite à {@link #revoke}, hors du fil d'affichage.
      *
      * <p>Le jeton d'appareil est conservé : il ne prouve pas une session, il désigne un appareil
      * déjà vu — le supprimer imposerait une vérification supplémentaire au prochain retour.
      */
     public void logout() {
         session.sessionToken(null);
+        session.renewalToken(null);
     }
+
+    /**
+     * Demande au serveur d'oublier une session et son jeton de renouvellement (toute sa famille). Les jetons sont
+     * donnés et non lus dans le stockage : la déconnexion locale l'a souvent déjà vidé. Appel réseau, à faire hors
+     * du fil d'affichage, et sur le client du serveur qui a émis ces jetons — jamais sur celui d'un autre.
+     *
+     * @return succès si le serveur a répondu ; un échec n'empêche pas la déconnexion locale déjà faite
+     */
+    public result<Boolean> revoke(@Nullable String sessionToken, @Nullable String renewalToken) {
+        if ((sessionToken == null || sessionToken.isBlank()) && (renewalToken == null || renewalToken.isBlank())) {
+            return result.success(false);
+        }
+        final Map<String, String> parameters = new LinkedHashMap<>();
+        parameters.put("renewalToken", renewalToken);
+        final serverResponse response = transport.callWithToken(ROUTE_REVOKE, parameters, sessionToken);
+        return response.successful() ? result.success(true) : result.failure(response.reason());
+    }
+
+    /**
+     * Rouvre la session que le serveur vient de refuser à un appel fait hors de T7 (un envoi de fichier, une image
+     * chargée par l'hôte avec le jeton de session). Les appels de T7 le font d'eux-mêmes.
+     *
+     * @param rejectedToken le jeton que le serveur a refusé
+     */
+    public renewalOutcome renew(@Nullable String rejectedToken) {
+        return transport.renew(rejectedToken);
+    }
+
+    /** Le point d'entrée qui révoque une session et la famille de son jeton de renouvellement. */
+    public static final String ROUTE_REVOKE = "revokeSession";
 
     /**
      * @return vrai si une adresse est déjà inscrite sur ce serveur

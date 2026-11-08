@@ -48,4 +48,23 @@ public interface sessionStorage {
      * Enregistre le jeton d'appareil rendu par le serveur.
      */
     void deviceToken(@Nullable String token);
+
+    /**
+     * Le jeton de renouvellement : remis à la connexion, il rouvre une session que le serveur a perdue
+     * (redémarrage) ou laissée expirer, sans redemander le mot de passe. Il change à chaque emploi et le
+     * serveur le révoque à la déconnexion. C'est le plus durable des trois secrets : à ranger chiffré.
+     *
+     * <p>Par défaut, un hôte qui ne le range pas n'en a jamais : une session perdue le reste, comme avant.
+     *
+     * @return le jeton de renouvellement, ou {@code null}
+     */
+    default @Nullable String renewalToken() {
+        return null;
+    }
+
+    /**
+     * Enregistre le jeton de renouvellement ; {@code null} efface.
+     */
+    default void renewalToken(@Nullable String token) {
+    }
 }

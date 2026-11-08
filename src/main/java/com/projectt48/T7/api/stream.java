@@ -25,6 +25,8 @@ import com.projectt48.T7.interfaces.sessionStorage;
 import com.projectt48.T7.interfaces.streamListener;
 import com.projectt48.T7.interfaces.wsConnection;
 import com.projectt48.T7.part.encryption;
+import com.projectt48.T7.part.transport;
+import com.projectt48.T7.records.renewalOutcome;
 import org.jspecify.annotations.Nullable;
 
 import java.io.UnsupportedEncodingException;
@@ -63,10 +65,22 @@ public final class stream {
     /** Numéro de la dernière ouverture : une fermeture tardive de l'ancien flux ne touche pas le nouveau. */
     private int generation;
 
+    /** Ce qui rouvre une session refusée ; {@code null} pour un flux bâti sans transport (tests). */
+    private final @Nullable transport renewal;
+
     public stream(String wsBaseUrl, sessionStorage session, wsConnection network) {
+        this(wsBaseUrl, session, network, null);
+    }
+
+    /**
+     * @param renewal le transport du même client : c'est lui qui rouvre une session que le serveur a perdue, avant
+     *                l'ouverture ou après un handshake refusé
+     */
+    public stream(String wsBaseUrl, sessionStorage session, wsConnection network, @Nullable transport renewal) {
         this.wsBaseUrl = checkAddress(wsBaseUrl);
         this.session = session;
         this.network = network;
+        this.renewal = renewal;
     }
 
     /**
@@ -78,12 +92,26 @@ public final class stream {
      * @param version  la version de l'application, transmise au serveur
      */
     public synchronized void connect(String idUser, String deviceId, String version, streamListener listener) {
-        final String token = session.sessionToken();
+        String token = session.sessionToken();
+        if ((token == null || token.isBlank()) && renewal != null) {
+            // une session perdue plus tôt (un appel a reçu 401 sans pouvoir la rouvrir) : on essaie maintenant
+            final renewalOutcome outcome = renewal.renew(null);
+            if (outcome == renewalOutcome.REFUSED) {
+                listener.onSessionLost();
+                return;
+            }
+            if (outcome == renewalOutcome.UNAVAILABLE) {
+                listener.onError(new IllegalStateException("Session à rouvrir : le serveur n'a pas répondu."));
+                return;
+            }
+            token = session.sessionToken();
+        }
         if (token == null || token.isBlank()) {
             listener.onError(new IllegalStateException(
                     "Aucune session ouverte : le flux exige un jeton, obtenu par accounts().login()."));
             return;
         }
+        final String presented = token;
 
         // un seul flux par instance : l'ancien est fermé plutôt qu'oublié ouvert
         close();
@@ -109,6 +137,13 @@ public final class stream {
                 @Override
                 public void onClose(int code, String reason) {
                     release(mine);
+                    if (closedForSession(code, reason)) {
+                        switch (renewAfterRefusal(presented)) {
+                            case RENEWED, UNAVAILABLE -> listener.onClose(CLOSE_RETRY, REASON_RENEWED);
+                            default -> listener.onSessionLost();
+                        }
+                        return;
+                    }
                     listener.onClose(code, reason);
                 }
 
@@ -116,12 +151,54 @@ public final class stream {
                 public void onError(Throwable cause) {
                     // une erreur de transport ferme la socket : le flux n'est plus ouvert
                     release(mine);
+                    if (sessionRefused(cause, presented)) {
+                        listener.onSessionLost();
+                        return;
+                    }
                     listener.onError(cause);
                 }
             });
         } catch (RuntimeException e) {
             listener.onError(e);
         }
+    }
+
+    /**
+     * Vrai si le handshake a été refusé faute de session et que la session n'a pas pu être rouverte : la perte
+     * est alors définitive. Une session rouverte (ou que le serveur n'a pas pu juger) rend faux : l'erreur suit
+     * son cours, et la tentative suivante de l'hôte passera avec le jeton neuf.
+     */
+    private boolean sessionRefused(Throwable cause, String presented) {
+        if (!(cause instanceof wsConnection.refused refused) || refused.status() != 401) return false;
+        final renewalOutcome outcome = renewAfterRefusal(presented);
+        return outcome == renewalOutcome.REFUSED || outcome == renewalOutcome.NONE;
+    }
+
+    private renewalOutcome renewAfterRefusal(String presented) {
+        if (renewal == null) {
+            session.sessionToken(null);
+            return renewalOutcome.NONE;
+        }
+        return renewal.renew(presented);
+    }
+
+    /**
+     * Le motif de fermeture de HiF quand la session du flux n'est pas (ou plus) valable : HiF accepte toujours le
+     * handshake, puis ferme aussitôt — 1000 pour un jeton inconnu à l'ouverture (après un redémarrage), 1008 quand
+     * la session expire ou est révoquée en cours de route.
+     */
+    static final String REASON_OPEN_FAIL = "openFail";
+
+    /**
+     * Le code que T7 rend à l'hôte quand il a rouvert la session après une telle fermeture : 1013, « réessayer plus
+     * tard ». Un hôte qui relance sur les fermetures passagères relance donc, avec le jeton neuf.
+     */
+    public static final int CLOSE_RETRY = 1013;
+    /** Le motif qui accompagne {@link #CLOSE_RETRY} dans ce cas. */
+    public static final String REASON_RENEWED = "sessionRenewed";
+
+    private static boolean closedForSession(int code, @Nullable String reason) {
+        return (code == 1000 || code == 1008) && REASON_OPEN_FAIL.equals(reason);
     }
 
     /** Oublie la connexion, si c'est encore celle de cette ouverture. */

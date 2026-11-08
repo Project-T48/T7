@@ -7,11 +7,13 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.projectt48.T7.interfaces.httpCall;
 import com.projectt48.T7.interfaces.sessionStorage;
+import com.projectt48.T7.records.renewalOutcome;
 import com.projectt48.T7.records.serverResponse;
 import org.jspecify.annotations.Nullable;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.UnaryOperator;
 
 /**
  * Le seul endroit de T7 qui parle au serveur.
@@ -36,10 +38,22 @@ public final class transport {
     private final sessionStorage session;
     private final httpCall network;
 
+    /** Le chiffrement de la charge : celui de vector en production ; l'identité dans un essai, où vector ne rend rien. */
+    private final UnaryOperator<String> encrypt;
+    private final UnaryOperator<String> decrypt;
+
     public transport(String baseUrl, sessionStorage session, httpCall network) {
+        this(baseUrl, session, network, encryption::encrypt, encryption::decrypt);
+    }
+
+    /** Pour les essais seulement : la charge passe en clair, ce qui laisse lire les réponses écrites d'avance. */
+    transport(String baseUrl, sessionStorage session, httpCall network,
+              UnaryOperator<String> encrypt, UnaryOperator<String> decrypt) {
         this.baseUrl = checkAddress(baseUrl);
         this.session = session;
         this.network = network;
+        this.encrypt = encrypt;
+        this.decrypt = decrypt;
     }
 
     /**
@@ -49,34 +63,133 @@ public final class transport {
      * @param parametres les paramètres en clair ; chacun est chiffré avant l'envoi
      */
     public serverResponse call(String chemin, Map<String, String> parameters) {
+        final String token = session.sessionToken();
+        final httpCall.httpResponse response = exchange(chemin, parameters, token);
+        if (response.code() != 401) return read(response);
+
+        // Le serveur ne reconnaît plus la session (redémarrage, expiration) : on la rouvre avec le jeton de
+        // renouvellement, puis on rejoue l'appel une fois. Le rejouer est sans risque : un 401 vient du filtre
+        // du serveur, avant que la requête ne soit exécutée.
+        return switch (renew(token)) {
+            case RENEWED -> {
+                final httpCall.httpResponse again = exchange(chemin, parameters, session.sessionToken());
+                if (again.code() != 401) yield read(again);
+                session.sessionToken(null);
+                yield serverResponse.failure(serverResponse.REASON_SESSION);
+            }
+            // la session est perdue, mais le serveur n'a pas pu dire si elle se rouvre : ce n'est pas encore
+            // une déconnexion, le prochain appel réessaiera
+            case UNAVAILABLE -> serverResponse.failure(serverResponse.REASON_NETWORK);
+            case REFUSED, NONE -> serverResponse.failure(serverResponse.REASON_SESSION);
+        };
+    }
+
+    /**
+     * Appelle un point d'entrée avec un jeton donné, sans renouvellement : une seule requête, telle quelle.
+     * Sert à révoquer une session dont le stockage a déjà été vidé ({@code accounts.revoke}).
+     */
+    public serverResponse callWithToken(String chemin, Map<String, String> parameters, @Nullable String token) {
+        return read(exchange(chemin, parameters, token));
+    }
+
+    /**
+     * Rouvre la session que le serveur vient de refuser, avec le jeton de renouvellement.
+     *
+     * <p><strong>Une seule rouverture à la fois</strong> : quand la session tombe, tous les appels en vol
+     * reçoivent leur 401 ensemble. Le premier renouvelle ; les suivants, en attente sur ce verrou, trouvent un
+     * jeton de session différent de celui qui leur a été refusé et repartent avec. Sans cela, le second
+     * présenterait un jeton de renouvellement déjà employé, que le serveur prend pour un vol : il révoque
+     * alors la famille entière, et l'utilisateur est déconnecté de cet appareil.
+     *
+     * <p>Le jeton de session refusé est effacé dans tous les cas ; le jeton de renouvellement ne l'est que sur
+     * un refus explicite du serveur ({@value #REASON_RENEWAL_REFUSED}) — une panne ou un réseau coupé le garde
+     * pour la prochaine fois.
+     *
+     * @param rejectedToken le jeton de session que le serveur a refusé ({@code null} si l'appel n'en portait pas)
+     */
+    public synchronized renewalOutcome renew(@Nullable String rejectedToken) {
+        final String current = session.sessionToken();
+        if (current != null && !current.isBlank() && !current.equals(rejectedToken)) {
+            return renewalOutcome.RENEWED;
+        }
+        session.sessionToken(null);
+
+        final String renewalToken = session.renewalToken();
+        if (renewalToken == null || renewalToken.isBlank()) return renewalOutcome.NONE;
+
+        final Map<String, String> parameters = new LinkedHashMap<>();
+        parameters.put("renewalToken", renewalToken);
+        parameters.put("deviceToken", session.deviceToken());
+        final serverResponse response = read(exchange(ROUTE_RENEW, parameters, null));
+        if (!response.successful()) {
+            if (REASON_RENEWAL_REFUSED.equals(response.reason())) {
+                session.renewalToken(null);
+                return renewalOutcome.REFUSED;
+            }
+            return renewalOutcome.UNAVAILABLE;
+        }
+
+        final renewedSession renewed = renewedSession.read(response.data());
+        if (renewed == null) return renewalOutcome.UNAVAILABLE;
+        // le nouveau jeton de renouvellement d'abord : l'ancien est déjà consommé côté serveur
+        session.renewalToken(renewed.renewalToken());
+        session.sessionToken(renewed.token());
+        return renewalOutcome.RENEWED;
+    }
+
+    /** Le point d'entrée qui rouvre une session. */
+    public static final String ROUTE_RENEW = "renewSession";
+    /** Le motif du serveur quand il refuse un jeton de renouvellement (inconnu, périmé, déjà employé, révoqué). */
+    public static final String REASON_RENEWAL_REFUSED = "renewalRefused";
+
+    /** Ce que rend {@code renewSession} : la nouvelle session et le jeton qui la rouvrira la prochaine fois. */
+    private record renewedSession(String token, String renewalToken) {
+        static @Nullable renewedSession read(@Nullable String data) {
+            if (data == null) return null;
+            try {
+                final var sessions = JsonParser.parseString(data).getAsJsonObject().getAsJsonArray("Session");
+                if (sessions == null || sessions.isEmpty()) return null;
+                final JsonObject first = sessions.get(0).getAsJsonObject();
+                final String token = first.has("token") && !first.get("token").isJsonNull()
+                        ? first.get("token").getAsString() : null;
+                final String renewal = first.has("renewalToken") && !first.get("renewalToken").isJsonNull()
+                        ? first.get("renewalToken").getAsString() : null;
+                if (token == null || token.isBlank() || renewal == null || renewal.isBlank()) return null;
+                return new renewedSession(token, renewal);
+            } catch (RuntimeException unreadable) {
+                return null;
+            }
+        }
+    }
+
+    /** Une requête : paramètres chiffrés un à un, jeton de session en en-tête s'il y en a un. */
+    private httpCall.httpResponse exchange(String chemin, Map<String, String> parameters, @Nullable String token) {
         final Map<String, String> form = new LinkedHashMap<>();
         for (Map.Entry<String, String> parametre : parameters.entrySet()) {
             if (parametre.getValue() == null) continue;
-            form.put(parametre.getKey(), encryption.encrypt(parametre.getValue()));
+            form.put(parametre.getKey(), encrypt.apply(parametre.getValue()));
         }
 
         final Map<String, String> headers = new LinkedHashMap<>();
-        final String token = session.sessionToken();
         if (token != null && !token.isBlank()) {
             headers.put(HEADER_TOKEN, token);
         }
+        return network.post(baseUrl + chemin, headers, form);
+    }
 
-        final httpCall.httpResponse response = network.post(baseUrl + chemin, headers, form);
-
+    /** Lit une réponse : réseau, session, code HTTP, puis enveloppe déchiffrée. */
+    private serverResponse read(httpCall.httpResponse response) {
         if (response.networkDown()) {
             return serverResponse.failure(serverResponse.REASON_NETWORK);
         }
         if (response.code() == 401) {
-            // le serveur ne reconnaît plus la session : on l'efface plutôt que de la représenter
-            // à chaque appel suivant
-            session.sessionToken(null);
             return serverResponse.failure(serverResponse.REASON_SESSION);
         }
         if (!response.successful() || response.body() == null) {
             return serverResponse.failure("http-" + response.code());
         }
 
-        final String plain = encryption.decrypt(response.body());
+        final String plain = decrypt.apply(response.body());
         if (plain == null) {
             return serverResponse.failure(serverResponse.REASON_UNREADABLE);
         }

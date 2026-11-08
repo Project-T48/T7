@@ -55,6 +55,27 @@ public interface wsConnection {
      * un texte fragmenté, c'est à lui de le rassembler avant d'appeler {@link #surMessage}. Un
      * fragment déchiffré isolément ne donnerait rien.
      */
+    /**
+     * Ce que l'hôte passe à {@link listener#onError} quand le serveur a répondu au handshake par un code HTTP au
+     * lieu d'ouvrir la connexion — OkHttp le donne dans la réponse de {@code onFailure}. Un 401 dit que la session
+     * n'est plus connue du serveur (redémarré, expirée) : T7 la rouvre avec le jeton de renouvellement avant que
+     * l'hôte ne retente. Un hôte qui ne le distingue pas passe l'erreur brute : la reconnexion se fera, mais
+     * sans renouvellement, contre une session morte.
+     */
+    final class refused extends RuntimeException {
+        private final int status;
+
+        public refused(int status) {
+            super("handshake refusé : HTTP " + status);
+            this.status = status;
+        }
+
+        /** Le code HTTP de la réponse au handshake. */
+        public int status() {
+            return status;
+        }
+    }
+
     interface listener {
 
         void onOpen();
