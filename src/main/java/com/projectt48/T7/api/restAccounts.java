@@ -127,7 +127,7 @@ public final class restAccounts {
 
         final httpCall.httpResponse response = send("GET", "session", bearer(token), null);
         final loginStep failure = failureOf(response);
-        if (failure != null) return result.failure(failure.failure());
+        if (failure != null) return result.failure(reasonOf(failure));
 
         final JsonObject answer = object(response.body());
         final String idUser = answer != null ? text(answer, "idUser") : null;
@@ -165,7 +165,7 @@ public final class restAccounts {
     public result<List<String>> backupKeys(String pendingId) {
         final httpCall.httpResponse response = post("orders/keys", pending(pendingId));
         final loginStep failure = failureOf(response);
-        if (failure != null) return result.failure(failure.failure());
+        if (failure != null) return result.failure(reasonOf(failure));
         final JsonObject answer = object(response.body());
         if (answer == null || !answer.has("keys") || !answer.get("keys").isJsonArray()) {
             return result.failure(serverResponse.REASON_UNREADABLE);
@@ -178,7 +178,7 @@ public final class restAccounts {
     /** Dit à T10 que la personne a noté ses clés de secours. */
     public result<Boolean> keysNoted(String pendingId) {
         final loginStep failure = failureOf(post("orders/keys/noted", pending(pendingId)));
-        return failure != null ? result.failure(failure.failure()) : result.success(true);
+        return failure != null ? result.failure(reasonOf(failure)) : result.success(true);
     }
 
     /**
@@ -192,7 +192,7 @@ public final class restAccounts {
         body.addProperty("format", format);
         final httpCall.httpResponse response = post("orders/export", body);
         final loginStep failure = failureOf(response);
-        if (failure != null) return result.failure(failure.failure());
+        if (failure != null) return result.failure(reasonOf(failure));
         final JsonObject answer = object(response.body());
         final String content = answer != null ? text(answer, "content") : null;
         return content != null ? result.success(content) : result.failure(serverResponse.REASON_UNREADABLE);
@@ -214,7 +214,7 @@ public final class restAccounts {
         final JsonObject body = pending(pendingId);
         body.addProperty("order", order);
         final loginStep failure = failureOf(post("orders/withdraw", body));
-        return failure != null ? result.failure(failure.failure()) : result.success(true);
+        return failure != null ? result.failure(reasonOf(failure)) : result.success(true);
     }
 
     /** Les ordres sont passés : T10 rend l'état suivant ({@code OPEN} le plus souvent). */
@@ -375,6 +375,11 @@ public final class restAccounts {
         // un code périmé n'est pas un échec de la personne : le code de 10 minutes est à recommencer
         if ("pendingExpired".equals(reason)) return loginStep.of(loginStep.Kind.EXPIRED);
         return loginStep.failed(reason);
+    }
+
+    /** Le motif d'un échec rendu par {@link #failureOf} ; un identifiant en attente périmé n'a pas de motif à lui. */
+    private static String reasonOf(loginStep failure) {
+        return failure.failure() != null ? failure.failure() : "pendingExpired";
     }
 
     /** Le motif, dans les mots de {@code accounts.login}, d'un code de problème de T10-rest. */

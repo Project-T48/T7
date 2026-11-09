@@ -422,6 +422,12 @@ public class restAccountsTest {
     }
 
     @Test
+    public void anExpiredPendingIdIsAReasonToo() {
+        network.answer(410, problem("PENDING_EXPIRED", 410));
+        assertEquals("pendingExpired", accounts.backupKeys("pend-3").reason());
+    }
+
+    @Test
     public void anExportGivesItsContent() {
         network.answer(200, "{\"format\":\"JSON\",\"content\":\"{\\\"a\\\":1}\"}");
         final result<String> export = accounts.export("pend-3", "JSON");
