@@ -147,8 +147,17 @@ public final class restAccounts {
         // un appareil déconnecté ne doit pas pouvoir rouvrir la session : T10 révoque, l'appareil oublie
         final String renewal = session.renewalToken();
         if (renewal != null && renewal.startsWith(transport.REST_RENEWAL_PREFIX)) session.renewalToken(null);
-        if (token == null || token.isBlank()) return true;
+        return revoke(token);
+    }
 
+    /**
+     * Ferme chez T10 une session dont le stockage a déjà été vidé (déconnexion locale faite d'abord, depuis le fil
+     * d'affichage) : T10 révoque avec elle son jeton de renouvellement. Appel réseau.
+     *
+     * @return vrai si T10 a fermé la session ou ne la connaissait plus
+     */
+    public boolean revoke(@Nullable String token) {
+        if (token == null || token.isBlank()) return true;
         final httpCall.httpResponse response = send("POST", "logout", bearer(token), null);
         // 204 ; 401 : T10 ne la connaissait plus, elle est donc déjà fermée
         return response.code() == 204 || response.code() == 401 || response.successful();

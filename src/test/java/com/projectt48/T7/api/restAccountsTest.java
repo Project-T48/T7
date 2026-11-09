@@ -521,6 +521,15 @@ public class restAccountsTest {
     }
 
     @Test
+    public void aSessionAlreadyClearedLocallyIsClosedAtT10WithItsToken() {
+        network.answer(204, null);
+        assertTrue(accounts.revoke("t10s_old"));
+        assertEquals("Bearer t10s_old", network.sent.get(0).headers().get("Authorization"));
+        assertTrue(accounts.revoke(null));
+        assertEquals(1, network.sent.size());
+    }
+
+    @Test
     public void aHostWithoutJsonSupportSaysSo() {
         final httpCall oldHost = (url, headers, form) -> httpCall.httpResponse.networkError();
         assertThrows(UnsupportedOperationException.class, () -> oldHost.request("GET", BASE, Map.of(), null));
