@@ -1,0 +1,37 @@
+package com.projectt48.T7.api;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonParseException;
+import com.projectt48.T6.enums.enumAlertType;
+import com.projectt48.T6.model.modelAlert;
+import com.projectt48.T6.model.modelCircleChange;
+import com.projectt48.T6.model.modelKeyPrivateUser;
+
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Lit les alertes du canal des alertes ({@code alertWs}) : une alerte n'est lue que si sa signature est celle que donne
+ * la clé de son type parmi les clés privées du compte. Une alerte mal signée, d'un autre type ou sans clé ne rend rien.
+ */
+public final class alerts {
+
+    private static final Gson GSON = new Gson();
+
+    private alerts() {
+    }
+
+    /** Vrai si l'alerte est signée avec la clé de son type. */
+    public static boolean verified(@Nullable modelAlert alert, @Nullable modelKeyPrivateUser keys) {
+        return alert != null && keys != null && alert.type() != null && alert.verifiedWith(keys.alertKey(alert.type()));
+    }
+
+    /** Le corps d'une alerte {@code circleChange} vérifiée, {@code null} sinon. */
+    public static @Nullable modelCircleChange circleChange(@Nullable modelAlert alert, @Nullable modelKeyPrivateUser keys) {
+        if (alert == null || alert.type() != enumAlertType.circleChange || !verified(alert, keys)) return null;
+        try {
+            return GSON.fromJson(alert.body(), modelCircleChange.class);
+        } catch (JsonParseException e) {
+            return null;
+        }
+    }
+}

@@ -100,6 +100,31 @@ public class streamDispatchTest {
     }
 
     @Test
+    public void anAlertReachesTheApplicationAsTheSignedRecord() {
+        final java.util.List<com.projectt48.T6.model.modelAlert> received = new ArrayList<>();
+        final streamListener alertsOnly = new streamListener() {
+            @Override
+            public void onAlert(com.projectt48.T6.model.modelAlert alert) {
+                received.add(alert);
+            }
+        };
+        final com.projectt48.T6.model.modelAlert sent = com.projectt48.T6.model.modelAlert.signed("k",
+                com.projectt48.T6.enums.enumAlertType.rightsChange, "a1", 5L, "");
+        stream.dispatchDecrypted(frame(header("alertWs"), GSON.toJson(sent)), alertsOnly);
+
+        assertEquals(1, received.size());
+        assertEquals(sent, received.get(0));
+    }
+
+    @Test
+    public void anAlertWithoutItsKindIsAnUnknownEvent() {
+        stream.dispatchDecrypted(frame(header("alertWs"), "{\"id\":\"a1\"}"), listener);
+        stream.dispatchDecrypted(frame(header("alertWs"), null), listener);
+
+        assertEquals(List.of("unknown", "unknown"), calls);
+    }
+
+    @Test
     public void aDeletedMessageReachesTheApplicationWithItsIdentifiers() {
         stream.dispatchDecrypted(frame(header("notificationDeleteMessageWs"), deletedPayload("g1", "m1")), listener);
 

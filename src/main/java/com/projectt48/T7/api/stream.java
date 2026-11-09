@@ -3,6 +3,9 @@
  */
 package com.projectt48.T7.api;
 
+import com.projectt48.T6.enums.enumAlertType;
+import com.projectt48.T6.model.modelAlertSubscription;
+import com.projectt48.T6.model.modelAlert;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -232,6 +235,16 @@ public final class stream {
      * @param actionKey la clé fonctionnelle qui autorise cet envoi, tirée de la clé privée de session
      * @return faux si le flux n'est pas ouvert
      */
+    /**
+     * Reçoit de nouveau, ou décline, un type d'alerte faible ; la demande est signée avec la clé de ce type. Le serveur
+     * ignore la demande pour un type fort.
+     */
+    public boolean alertSubscription(enumAlertType type, boolean receive, @Nullable modelKeyPrivateUser keys) {
+        final String key = keys != null ? keys.alertKey(type) : null;
+        if (type == null || key == null) return false;
+        return send(enumWs.alertSubscriptionWs, new modelAlertSubscription(type, receive), key);
+    }
+
     public boolean send(enumWs flag, @Nullable Object model, @Nullable String actionKey) {
         final wsConnection.session open = this.connection;
         if (open == null || !open.isOpen()) return false;
@@ -367,6 +380,11 @@ public final class stream {
                         listener.onGroupDeleted(deleted);
                     }
                 }
+                case alertWs -> {
+                    final modelAlert alert = gson.fromJson(payload, modelAlert.class);
+                    if (alert == null || alert.type() == null) listener.onUnknownEvent(header.getFlag(), header, payload);
+                    else listener.onAlert(alert);
+                }
                 default -> listener.onUnknownEvent(header.getFlag(), header, payload);
             }
         } catch (Exception e) {
@@ -382,7 +400,7 @@ public final class stream {
                  presCallMessageWs, removePresCallMessageWs, notificationNewGroupWs,
                  registeredGroupsAndKeysWs, notificationDisconnectToGroups, normalExitWs, failureExitWs,
                  notificationReportWs, notificationUpdateUser, notificationActionSpecialGroupWs,
-                 notificationDeleteMessageWs, notificationDeleteGroupWs -> true;
+                 notificationDeleteMessageWs, notificationDeleteGroupWs, alertWs -> true;
             default -> false;
         };
     }

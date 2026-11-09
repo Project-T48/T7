@@ -3,6 +3,7 @@
  */
 package com.projectt48.T7.interfaces;
 
+import com.projectt48.T6.model.modelAlert;
 import com.projectt48.T6.enums.enumWs;
 import com.projectt48.T6.model.modelDeletedWs;
 import com.projectt48.T6.model.modelGroup;
@@ -123,6 +124,13 @@ public interface streamListener {
      * connaît pas (un événement plus récent que T6) : ce n'est pas une erreur, le flux continue.
      */
     default void onUnknownEvent(enumWs flag, modelInfoWs header, @Nullable String payload) {
+    }
+
+    /**
+     * Une alerte du canal des alertes, telle qu'elle est arrivée : sa signature n'est pas encore vérifiée. L'application
+     * la vérifie avec la clé de son type ({@code alerts.verified}) avant d'agir.
+     */
+    default void onAlert(modelAlert alert) {
     }
 
     /** La connexion s'est fermée. */
