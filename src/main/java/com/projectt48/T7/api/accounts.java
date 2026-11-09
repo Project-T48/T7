@@ -158,6 +158,24 @@ public final class accounts {
     public static final String ROUTE_REVOKE = "revokeSession";
 
     /**
+     * Le profil T8 du compte de la session ouverte, lu avec son jeton : ce que {@link #login} rend avec la connexion
+     * par mot de passe, pour une session ouverte autrement ({@code restAccounts}, jeton {@code t10s_}). Aucun
+     * paramètre : le serveur lit le compte dans le jeton.
+     *
+     * @return le profil, ou le motif ({@code session}, {@code profileMissing}, {@code network}...)
+     */
+    public result<modelUserExtra> profile() {
+        final serverResponse response = transport.call(ROUTE_PROFILE, Map.of());
+        if (!response.successful()) return result.failure(response.reason());
+        final String profile = readText(response.data(), "User", "model");
+        if (profile == null) return result.failure(serverResponse.REASON_UNREADABLE);
+        return result.success(new Gson().fromJson(profile, modelUserExtra.class));
+    }
+
+    /** Le point d'entrée du profil de l'appelant. */
+    public static final String ROUTE_PROFILE = "selectUserProfile";
+
+    /**
      * @return vrai si une adresse est déjà inscrite sur ce serveur
      */
     public result<Boolean> emailTaken(String email) {

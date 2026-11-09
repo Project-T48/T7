@@ -93,4 +93,24 @@ public class accountsRenewalTest {
 
         assertTrue(server.requests.isEmpty());
     }
+    @Test
+    public void leProfilSeLitAvecLeJetonDeLaSessionSansParametre() {
+        final fakeServer server = new fakeServer().answer(accounts.ROUTE_PROFILE,
+                fakeServer.ok("\"User\":[{\"auth\":\"ok\",\"model\":\"{\\\"idUser\\\":\\\"g-1\\\"}\"}]"));
+        final fakeServer.memory session = new fakeServer.memory("t10s_abc", "t10r_one");
+
+        final result<com.projectt48.T6.model.modelUserExtra> profile = new accounts(server.transport(session), session).profile();
+
+        assertTrue(profile.successful());
+        assertEquals("g-1", profile.value().getIdUser());
+        assertEquals("t10s_abc", server.requests.get(0).token());
+        assertTrue(server.requests.get(0).form().isEmpty());
+    }
+
+    @Test
+    public void unProfilAbsentEstDit() {
+        final fakeServer server = new fakeServer().answer(accounts.ROUTE_PROFILE, fakeServer.refused("profileMissing"));
+        final fakeServer.memory session = new fakeServer.memory("t10s_abc", null);
+        assertEquals("profileMissing", new accounts(server.transport(session), session).profile().reason());
+    }
 }
