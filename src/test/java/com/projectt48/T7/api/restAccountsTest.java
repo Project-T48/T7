@@ -456,7 +456,7 @@ public class restAccountsTest {
 
     @Test
     public void doneOrdersOpenTheSessionWithItsRenewalToken() {
-        network.answer(200, "{\"state\":\"OPEN\",\"token\":\"t10s_abc\",\"renewalToken\":\"t10r_one\"}");
+        network.answer(200, "{\"state\":\"OPEN\",\"token\":\"t10s_abc\",\"renewToken\":\"t10r_one\",\"renewUntil\":1}");
         assertTrue(accounts.ordersDone("pend-3").open());
         assertEquals("t10s_abc", session.token);
         assertEquals("t10r_one", session.renewal);
@@ -468,12 +468,12 @@ public class restAccountsTest {
     @Test
     public void renewalSendsOnlyTheRenewalTokenAndStoresTheNewPair() {
         session.renewal = "t10r_one";
-        network.answer(200, "{\"state\":\"OPEN\",\"token\":\"t10s_two\",\"renewalToken\":\"t10r_two\"}");
+        network.answer(200, "{\"state\":\"OPEN\",\"token\":\"t10s_two\",\"renewToken\":\"t10r_two\"}");
         assertTrue(accounts.renew().open());
 
         assertEquals(BASE + "t10/rest/v1/realms/HiF/session/renew", network.sent.get(0).url());
         final JsonObject body = network.body(0);
-        assertEquals("t10r_one", body.get("renewalToken").getAsString());
+        assertEquals("t10r_one", body.get("renewToken").getAsString());
         assertEquals("no password, nothing else", 1, body.size());
         assertEquals("t10s_two", session.token);
         assertEquals("t10r_two", session.renewal);
@@ -489,7 +489,7 @@ public class restAccountsTest {
     @Test
     public void aRefusedRenewalForgetsTheToken() {
         session.renewal = "t10r_one";
-        network.answer(401, problem("INVALID_TOKEN", 401));
+        network.answer(401, problem("RENEWAL_REFUSED", 401));
         assertEquals(renewalOutcome.REFUSED, accounts.reopen());
         assertNull(session.renewal);
     }

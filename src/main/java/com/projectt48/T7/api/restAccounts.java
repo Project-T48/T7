@@ -232,14 +232,14 @@ public final class restAccounts {
      * jeton de renouvellement. Si le compte doit quelque chose, la réponse est l'état d'arrivée ({@code ORDERS},
      * {@code BROWSER}), jamais une session. Un refus de T10 sur le jeton (copié, révoqué, connexions coupées) l'efface.
      *
-     * <p>Contrat annoncé par le propriétaire pour T10-rest (2026-11-09) : {@code POST session/renew} avec le seul
-     * jeton {@code renewalToken}.
+     * <p>T10-rest 0.0.172 : {@code POST session/renew} avec le seul
+     * jeton {@code renewToken} (T10-rest 0.0.172, refus {@code RENEWAL_REFUSED}).
      */
     public loginStep renew() {
         final String renewal = session.renewalToken();
         if (renewal == null || renewal.isBlank()) return loginStep.failed(serverResponse.REASON_SESSION);
         final JsonObject body = new JsonObject();
-        body.addProperty("renewalToken", renewal);
+        body.addProperty("renewToken", renewal);
         final httpCall.httpResponse response = post("session/renew", body);
         // un jeton refusé par T10 ne reviendra pas en grâce : l'effacer, la connexion par mot de passe prendra le relais.
         // Une panne (5xx), un délai ou trop de demandes le gardent pour la prochaine fois.
@@ -313,7 +313,7 @@ public final class restAccounts {
                 final String device = text(answer, "deviceToken");
                 if (device != null) session.deviceToken(device);
                 // le jeton de renouvellement t10r_, à usage unique : il remplace le précédent
-                final String renewal = text(answer, "renewalToken");
+                final String renewal = text(answer, "renewToken");
                 if (renewal != null && !renewal.isBlank()) session.renewalToken(renewal);
                 return loginStep.of(loginStep.Kind.OPEN);
             }
@@ -397,8 +397,14 @@ public final class restAccounts {
             case "BROWSER_STEP_UNAVAILABLE" -> "browserStepUnavailable";
             case "REALM_NOT_FOUND" -> "realmNotFound";
             case "PENDING_EXPIRED" -> "pendingExpired";
+            // T10 doit une étape au compte (session REST ouverte mais pas encore authentifiée)
+            case "ARRIVAL_DUE" -> "arrivalRequired";
+            case "ORDER_REFUSED" -> "orderRefused";
+            case "KEYS_NOT_NOTED" -> "keysNotNoted";
             // le serveur démarre, est en panne ou a échoué : l'application peut réessayer plus tard
             case "STARTING", "UNAVAILABLE", "SERVER_ERROR" -> "unavailable";
+            // le jeton de renouvellement est inconnu, dépensé, copié (la lignée est alors révoquée) ou coupé
+            case "RENEWAL_REFUSED" -> "renewalRefused";
             case "INVALID_TOKEN", "SESSION_EXPIRED", "CONNECTION_CLOSED", "UNAUTHORIZED" -> serverResponse.REASON_SESSION;
             default -> "http-" + status;
         };
