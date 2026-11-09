@@ -6,6 +6,7 @@ package com.projectt48.T7.part;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.projectt48.T7.interfaces.httpCall;
+import com.projectt48.T7.interfaces.incidentListener;
 import com.projectt48.T7.interfaces.sessionStorage;
 import com.projectt48.T7.records.renewalOutcome;
 import com.projectt48.T7.records.serverResponse;
@@ -43,7 +44,17 @@ public final class transport {
     private final UnaryOperator<String> decrypt;
 
     public transport(String baseUrl, sessionStorage session, httpCall network) {
-        this(baseUrl, session, network, encryption::encrypt, encryption::decrypt);
+        this(baseUrl, session, network, encryption::encrypt, encryption::decryptOrThrow);
+    }
+
+    /** Qui reçoit les incidents techniques ; personne par défaut. */
+    private volatile incidentListener incidents = (path, reason, detail) -> {
+    };
+
+    /** Branche l'écouteur des incidents techniques ({@code null} : plus personne). */
+    public void incidents(@Nullable incidentListener listener) {
+        incidents = listener != null ? listener : (path, reason, detail) -> {
+        };
     }
 
     /** Pour les essais seulement : la charge passe en clair, ce qui laisse lire les réponses écrites d'avance. */
@@ -65,7 +76,7 @@ public final class transport {
     public serverResponse call(String chemin, Map<String, String> parameters) {
         final String token = session.sessionToken();
         final httpCall.httpResponse response = exchange(chemin, parameters, token);
-        if (response.code() != 401) return read(response);
+        if (response.code() != 401) return read(chemin, response);
 
         // Le serveur ne reconnaît plus la session (redémarrage, expiration) : on la rouvre avec le jeton de
         // renouvellement, puis on rejoue l'appel une fois. Le rejouer est sans risque : un 401 vient du filtre
@@ -73,7 +84,7 @@ public final class transport {
         return switch (renew(token)) {
             case RENEWED -> {
                 final httpCall.httpResponse again = exchange(chemin, parameters, session.sessionToken());
-                if (again.code() != 401) yield read(again);
+                if (again.code() != 401) yield read(chemin, again);
                 session.sessionToken(null);
                 yield serverResponse.failure(serverResponse.REASON_SESSION);
             }
@@ -89,7 +100,7 @@ public final class transport {
      * Sert à révoquer une session dont le stockage a déjà été vidé ({@code accounts.revoke}).
      */
     public serverResponse callWithToken(String chemin, Map<String, String> parameters, @Nullable String token) {
-        return read(exchange(chemin, parameters, token));
+        return read(chemin, exchange(chemin, parameters, token));
     }
 
     /**
@@ -120,7 +131,7 @@ public final class transport {
         final Map<String, String> parameters = new LinkedHashMap<>();
         parameters.put("renewalToken", renewalToken);
         parameters.put("deviceToken", session.deviceToken());
-        final serverResponse response = read(exchange(ROUTE_RENEW, parameters, null));
+        final serverResponse response = read(ROUTE_RENEW, exchange(ROUTE_RENEW, parameters, null));
         if (!response.successful()) {
             if (REASON_RENEWAL_REFUSED.equals(response.reason())) {
                 session.renewalToken(null);
@@ -178,22 +189,50 @@ public final class transport {
     }
 
     /** Lit une réponse : réseau, session, code HTTP, puis enveloppe déchiffrée. */
-    private serverResponse read(httpCall.httpResponse response) {
+    private serverResponse read(String path, httpCall.httpResponse response) {
         if (response.networkDown()) {
-            return serverResponse.failure(serverResponse.REASON_NETWORK);
+            return incident(path, serverResponse.REASON_NETWORK, "serveur injoignable");
         }
         if (response.code() == 401) {
             return serverResponse.failure(serverResponse.REASON_SESSION);
         }
         if (!response.successful() || response.body() == null) {
-            return serverResponse.failure("http-" + response.code());
+            return incident(path, "http-" + response.code(), response.body() == null ? "réponse vide" : null);
         }
 
-        final String plain = decrypt.apply(response.body());
-        if (plain == null) {
-            return serverResponse.failure(serverResponse.REASON_UNREADABLE);
+        final String plain;
+        try {
+            plain = decrypt.apply(response.body());
+        } catch (RuntimeException e) {
+            return incident(path, serverResponse.REASON_UNDECRYPTABLE, describe(e));
         }
-        return unwrap(plain);
+        if (plain == null) {
+            return incident(path, serverResponse.REASON_UNDECRYPTABLE, "réponse vide une fois déchiffrée");
+        }
+        return unwrap(path, plain);
+    }
+
+    /** Un incident : l'écouteur reçoit le détail, l'appelant le motif. */
+    private serverResponse incident(String path, String reason, @Nullable String detail) {
+        try {
+            incidents.incident(path, reason, detail);
+        } catch (RuntimeException ignored) {
+            // un écouteur qui tombe ne change pas la réponse
+        }
+        return serverResponse.failure(reason);
+    }
+
+    /** L'exception et ses causes, en une ligne : « fileFormatException: Paramètres de chiffrement absents. ». */
+    static String describe(Throwable error) {
+        final StringBuilder text = new StringBuilder();
+        Throwable current = error;
+        for (int depth = 0; current != null && depth < 4; depth++, current = current.getCause()) {
+            if (depth > 0) text.append(" ← ");
+            text.append(current.getClass().getSimpleName());
+            if (current.getMessage() != null) text.append(": ").append(current.getMessage());
+            if (current.getCause() == current) break;
+        }
+        return text.length() > 400 ? text.substring(0, 400) + "…" : text.toString();
     }
 
     /**
@@ -203,14 +242,16 @@ public final class transport {
      * le reste de l'objet porte les données. T7 rend l'objet entier, à charge de l'appelant d'y
      * lire le tableau qui l'intéresse.
      */
-    private serverResponse unwrap(String plain) {
+    private serverResponse unwrap(String path, String plain) {
         try {
             final JsonObject root = JsonParser.parseString(plain).getAsJsonObject();
             final JsonObject value = root.getAsJsonObject("T8_value");
-            if (value == null) return serverResponse.failure(serverResponse.REASON_UNREADABLE);
+            if (value == null) return incident(path, serverResponse.REASON_MALFORMED, "pas d'objet T8_value");
 
             final var states = value.getAsJsonArray("StateRequest");
-            if (states == null || states.isEmpty()) return serverResponse.failure(serverResponse.REASON_UNREADABLE);
+            if (states == null || states.isEmpty()) {
+                return incident(path, serverResponse.REASON_MALFORMED, "pas de StateRequest");
+            }
 
             final JsonObject status = states.get(0).getAsJsonObject();
             final boolean successful = status.has("state") && status.get("state").getAsInt() == 1;
@@ -222,7 +263,7 @@ public final class transport {
             return serverResponse.failure(reason);
 
         } catch (Exception e) {
-            return serverResponse.failure(serverResponse.REASON_UNREADABLE);
+            return incident(path, serverResponse.REASON_MALFORMED, describe(e));
         }
     }
 

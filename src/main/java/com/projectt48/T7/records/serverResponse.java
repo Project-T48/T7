@@ -34,6 +34,18 @@ public record serverResponse(boolean successful, @Nullable String reason, @Nulla
     /** Motif d'une session absente ou expirée : le serveur a répondu 401. */
     public static final String REASON_SESSION = "session";
 
-    /** Motif d'une réponse illisible : enveloppe corrompue, ou chiffrement incompatible. */
+    /**
+     * Motif d'une réponse lue, mais sans les données attendues : le modèle demandé n'a pas pu en être tiré (champ
+     * absent, forme d'une autre version du serveur).
+     */
     public static final String REASON_UNREADABLE = "unreadable";
+
+    /**
+     * Motif d'une réponse que le client n'a pas pu déchiffrer : bibliothèques de chiffrement ou de modèles
+     * incompatibles entre le client et le serveur, ou réponse qui ne vient pas de HiF (page d'erreur d'un proxy).
+     */
+    public static final String REASON_UNDECRYPTABLE = "undecryptable";
+
+    /** Motif d'une réponse déchiffrée qui n'a pas la forme de HiF ({@code T8_value} et son {@code StateRequest}). */
+    public static final String REASON_MALFORMED = "malformed";
 }

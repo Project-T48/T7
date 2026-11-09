@@ -54,14 +54,24 @@ public final class encryption {
      *         rend une chaîne vide dans ce cas, la frontière est ramenée ici
      */
     public static @Nullable String decrypt(@Nullable String payload) {
-        if (payload == null || payload.isEmpty()) return null;
         try {
-            final String plain = globalEncrypt.decryptData(payload);
-            return plain == null || plain.isEmpty() ? null : plain;
+            return decryptOrThrow(payload);
         } catch (RuntimeException e) {
-            // une charge altérée ou d'un autre format : vector peut lever au lieu de rendre une
-            // chaîne vide, et la frontière promet null dans les deux cas
             return null;
         }
+    }
+
+    /**
+     * Déchiffre une charge reçue du serveur, en disant pourquoi elle ne se déchiffre pas.
+     *
+     * @return le texte en clair, ou {@code null} si la charge est absente ou vide une fois déchiffrée
+     * @throws RuntimeException l'erreur de vector, telle quelle : son message dit ce qui manque
+     */
+    public static @Nullable String decryptOrThrow(@Nullable String payload) {
+        if (payload == null || payload.isEmpty()) return null;
+        // une charge altérée ou d'un autre format : vector peut lever au lieu de rendre une chaîne vide ; l'erreur
+        // remonte telle quelle, decrypt la ramène à null
+        final String plain = globalEncrypt.decryptData(payload);
+        return plain == null || plain.isEmpty() ? null : plain;
     }
 }

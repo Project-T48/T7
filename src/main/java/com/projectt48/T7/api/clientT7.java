@@ -5,6 +5,7 @@ package com.projectt48.T7.api;
 
 import com.projectt48.T7.interfaces.sessionStorage;
 import com.projectt48.T7.interfaces.httpCall;
+import com.projectt48.T7.interfaces.incidentListener;
 import com.projectt48.T7.interfaces.wsConnection;
 import com.projectt48.T7.part.httpCallJdk;
 import com.projectt48.T7.part.wsConnectionJdk;
@@ -117,6 +118,14 @@ public final class clientT7 {
      */
     public server server() {
         return server;
+    }
+
+    /**
+     * Branche l'écouteur des incidents techniques (réseau, code HTTP, réponse indéchiffrable ou d'une forme
+     * inattendue) : il reçoit le point d'entrée, le motif et le détail, que {@code result.reason()} ne porte pas.
+     */
+    public void incidents(@org.jspecify.annotations.Nullable incidentListener listener) {
+        transport.incidents(listener);
     }
 
     /**
