@@ -129,6 +129,15 @@ public final class clientT7 {
     }
 
     /**
+     * Fait rouvrir par T10-rest les sessions ouvertes par {@code rest} : quand un appel de HiF reçoit un 401 et que
+     * le jeton de renouvellement rangé est un {@code t10r_}, c'est {@link restAccounts#reopen()} qui est appelé,
+     * sous le verrou du transport. {@code null} débranche.
+     */
+    public void restRenewal(@org.jspecify.annotations.Nullable restAccounts rest) {
+        transport.restRenewal(rest == null ? null : rest::reopen);
+    }
+
+    /**
      * The files of the resource server (profile photo, group background, message media, default
      * images): their addresses, the naming rule and the meaning of an upload answer. Pure, it does
      * not send anything: the host uploads and downloads with its own HTTP client, on the same base

@@ -144,4 +144,31 @@ public class transportRenewalTest {
         assertEquals("current", session.token);
         assertEquals("r1", session.renewal);
     }
+    @Test
+    public void unJetonDeT10SeRenouvelleParT10RestEtJamaisParHiF() {
+        final fakeServer server = new fakeServer()
+                .answer("selectGroups", fakeServer.status(401))
+                .answer("selectGroups", fakeServer.ok("\"Groups\":[]"));
+        final fakeServer.memory session = new fakeServer.memory("t10s_old", "t10r_one");
+        final transport transport = server.transport(session);
+        transport.restRenewal(() -> {
+            session.renewal = "t10r_two";
+            session.token = "t10s_new";
+            return renewalOutcome.RENEWED;
+        });
+
+        assertTrue(transport.call("selectGroups", PARAMS).successful());
+        assertEquals("t10s_new", server.requests.get(1).token());
+        assertFalse(server.requests.stream().anyMatch(request -> "renewSession".equals(request.route())));
+    }
+
+    @Test
+    public void sansRenouvellementT10BrancheUnJetonT10NestPasPresenteAHiF() {
+        final fakeServer server = new fakeServer().answer("selectGroups", fakeServer.status(401));
+        final fakeServer.memory session = new fakeServer.memory("t10s_old", "t10r_one");
+
+        assertEquals(serverResponse.REASON_SESSION, server.transport(session).call("selectGroups", PARAMS).reason());
+        assertEquals(1, server.requests.size());
+        assertEquals("le jeton est gardé pour T10-rest", "t10r_one", session.renewal);
+    }
 }

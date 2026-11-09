@@ -14,6 +14,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
 /**
@@ -48,6 +49,9 @@ public final class transport {
     }
 
     /** Qui reçoit les incidents techniques ; personne par défaut. */
+    /** Qui rouvre une session de T10 (jeton {@code t10r_}) ; {@code null} tant que l'hôte n'en a pas branché. */
+    private volatile @Nullable Supplier<renewalOutcome> restRenewal;
+
     private volatile incidentListener incidents = (path, reason, detail) -> {
     };
 
@@ -127,6 +131,11 @@ public final class transport {
 
         final String renewalToken = session.renewalToken();
         if (renewalToken == null || renewalToken.isBlank()) return renewalOutcome.NONE;
+        // un jeton de T10 ne se présente qu'à T10-rest : HiF le prendrait pour inconnu et l'effacerait
+        if (renewalToken.startsWith(REST_RENEWAL_PREFIX)) {
+            final Supplier<renewalOutcome> rest = restRenewal;
+            return rest != null ? rest.get() : renewalOutcome.NONE;
+        }
 
         final Map<String, String> parameters = new LinkedHashMap<>();
         parameters.put("renewalToken", renewalToken);
@@ -146,6 +155,17 @@ public final class transport {
         session.renewalToken(renewed.renewalToken());
         session.sessionToken(renewed.token());
         return renewalOutcome.RENEWED;
+    }
+
+    /** Le préfixe des jetons de renouvellement de T10-rest. */
+    public static final String REST_RENEWAL_PREFIX = "t10r_";
+
+    /**
+     * Branche la rouverture des sessions de T10 ({@code restAccounts::reopen}) : appelée sous le même verrou que
+     * celle de HiF, elle garde la règle d'un seul renouvellement à la fois.
+     */
+    public void restRenewal(@Nullable Supplier<renewalOutcome> renewal) {
+        this.restRenewal = renewal;
     }
 
     /** Le point d'entrée qui rouvre une session. */

@@ -11,6 +11,7 @@ import com.google.gson.JsonParser;
 import com.projectt48.T7.interfaces.httpCall;
 import com.projectt48.T7.interfaces.sessionStorage;
 import com.projectt48.T7.records.loginStep;
+import com.projectt48.T7.records.renewalOutcome;
 import com.projectt48.T7.records.loginStep.Kind;
 import com.projectt48.T7.records.result;
 
@@ -32,6 +33,17 @@ public class restAccountsTest {
     private static final class Session implements sessionStorage {
         String token;
         String device;
+        String renewal;
+
+        @Override
+        public String renewalToken() {
+            return renewal;
+        }
+
+        @Override
+        public void renewalToken(String token) {
+            this.renewal = token;
+        }
 
         @Override
         public String sessionToken() {
@@ -358,6 +370,148 @@ public class restAccountsTest {
     public void logoutWithoutASessionSendsNothing() {
         assertTrue(accounts.logout());
         assertTrue(network.sent.isEmpty());
+    }
+
+    // ---- ordres en attente (T10-rest 0.0.171) ----
+
+    @Test
+    public void ordersGiveThePendingIdTheKeysAndTheOfferedOrders() {
+        network.answer(200, "{\"state\":\"ORDERS\",\"pendingId\":\"pend-3\",\"keys\":true,"
+                + "\"offered\":[\"exportData\",\"eraseAccount\"],\"browser\":{\"pollId\":\"poll-9\","
+                + "\"code\":\"WXYZ-1234\",\"verificationUri\":\"https://hif.example.com/t10/device\",\"interval\":7}}");
+        final loginStep step = accounts.login("ana@example.com", "pw");
+
+        assertEquals(loginStep.Kind.ORDERS, step.kind());
+        assertEquals("pend-3", step.pendingId());
+        assertTrue(step.keys());
+        assertEquals(List.of("exportData", "eraseAccount"), step.offered());
+        assertEquals("poll-9", step.pollId());
+        assertEquals("WXYZ-1234", step.code());
+        assertEquals(7, step.intervalSeconds());
+        assertNull("no session before the orders are done", session.token);
+    }
+
+    @Test
+    public void ordersWithoutKeysNorBrowserAreReadToo() {
+        network.answer(200, "{\"state\":\"ORDERS\",\"pendingId\":\"pend-3\",\"offered\":[]}");
+        final loginStep step = accounts.login("ana@example.com", "pw");
+        assertEquals(loginStep.Kind.ORDERS, step.kind());
+        assertFalse(step.keys());
+        assertTrue(step.offered().isEmpty());
+        assertNull(step.pollId());
+        assertEquals(loginStep.DEFAULT_INTERVAL_SECONDS, step.intervalSeconds());
+    }
+
+    @Test
+    public void backupKeysAreReadThenNoted() {
+        network.answer(200, "{\"keys\":[\"aaaa-bbbb\",\"cccc-dddd\"]}").answer(204, null);
+        final result<List<String>> keys = accounts.backupKeys("pend-3");
+        assertTrue(keys.successful());
+        assertEquals(List.of("aaaa-bbbb", "cccc-dddd"), keys.value());
+        assertEquals(BASE + "t10/rest/v1/realms/HiF/orders/keys", network.sent.get(0).url());
+        assertEquals("pend-3", network.body(0).get("pendingId").getAsString());
+
+        assertTrue(accounts.keysNoted("pend-3").successful());
+        assertEquals(BASE + "t10/rest/v1/realms/HiF/orders/keys/noted", network.sent.get(1).url());
+    }
+
+    @Test
+    public void backupKeysWithoutTheListAreUnreadable() {
+        network.answer(200, "{}");
+        assertEquals("unreadable", accounts.backupKeys("pend-3").reason());
+    }
+
+    @Test
+    public void anExportGivesItsContent() {
+        network.answer(200, "{\"format\":\"JSON\",\"content\":\"{\\\"a\\\":1}\"}");
+        final result<String> export = accounts.export("pend-3", "JSON");
+        assertEquals("{\"a\":1}", export.value());
+        assertEquals("JSON", network.body(0).get("format").getAsString());
+        assertEquals(BASE + "t10/rest/v1/realms/HiF/orders/export", network.sent.get(0).url());
+    }
+
+    @Test
+    public void anErasureIsConfirmedAndEndsTheLogin() {
+        network.answer(200, "{\"state\":\"ERASED\",\"order\":\"eraseAccount\"}");
+        final loginStep step = accounts.erase("pend-3", "eraseAccount");
+        assertEquals(loginStep.Kind.ERASED, step.kind());
+        assertEquals("eraseAccount", step.order());
+        assertTrue(network.body(0).get("confirm").getAsBoolean());
+        assertEquals("eraseAccount", network.body(0).get("order").getAsString());
+    }
+
+    @Test
+    public void anOrderCanBeWithdrawn() {
+        network.answer(204, null);
+        assertTrue(accounts.withdraw("pend-3", "eraseAccount").successful());
+        assertEquals(BASE + "t10/rest/v1/realms/HiF/orders/withdraw", network.sent.get(0).url());
+        assertEquals("eraseAccount", network.body(0).get("order").getAsString());
+    }
+
+    @Test
+    public void doneOrdersOpenTheSessionWithItsRenewalToken() {
+        network.answer(200, "{\"state\":\"OPEN\",\"token\":\"t10s_abc\",\"renewalToken\":\"t10r_one\"}");
+        assertTrue(accounts.ordersDone("pend-3").open());
+        assertEquals("t10s_abc", session.token);
+        assertEquals("t10r_one", session.renewal);
+        assertEquals(BASE + "t10/rest/v1/realms/HiF/orders/done", network.sent.get(0).url());
+    }
+
+    // ---- renouvellement t10r_ ----
+
+    @Test
+    public void renewalSendsOnlyTheRenewalTokenAndStoresTheNewPair() {
+        session.renewal = "t10r_one";
+        network.answer(200, "{\"state\":\"OPEN\",\"token\":\"t10s_two\",\"renewalToken\":\"t10r_two\"}");
+        assertTrue(accounts.renew().open());
+
+        assertEquals(BASE + "t10/rest/v1/realms/HiF/session/renew", network.sent.get(0).url());
+        final JsonObject body = network.body(0);
+        assertEquals("t10r_one", body.get("renewalToken").getAsString());
+        assertEquals("no password, nothing else", 1, body.size());
+        assertEquals("t10s_two", session.token);
+        assertEquals("t10r_two", session.renewal);
+    }
+
+    @Test
+    public void renewalWithoutATokenDoesNotCallT10() {
+        assertEquals("session", accounts.renew().failure());
+        assertEquals(renewalOutcome.NONE, accounts.reopen());
+        assertTrue(network.sent.isEmpty());
+    }
+
+    @Test
+    public void aRefusedRenewalForgetsTheToken() {
+        session.renewal = "t10r_one";
+        network.answer(401, problem("INVALID_TOKEN", 401));
+        assertEquals(renewalOutcome.REFUSED, accounts.reopen());
+        assertNull(session.renewal);
+    }
+
+    @Test
+    public void anOutageKeepsTheRenewalToken() {
+        session.renewal = "t10r_one";
+        network.answer(503, problem("UNAVAILABLE", 503)).down();
+        assertEquals(renewalOutcome.UNAVAILABLE, accounts.reopen());
+        assertEquals(renewalOutcome.UNAVAILABLE, accounts.reopen());
+        assertEquals("t10r_one", session.renewal);
+    }
+
+    @Test
+    public void aRenewalThatMeetsAnObligationOpensNothing() {
+        session.renewal = "t10r_one";
+        network.answer(200, "{\"state\":\"ORDERS\",\"pendingId\":\"pend-4\",\"keys\":true}");
+        assertEquals(renewalOutcome.REFUSED, accounts.reopen());
+        assertNull(session.token);
+    }
+
+    @Test
+    public void logoutForgetsTheT10RenewalToken() {
+        session.token = "t10s_abc";
+        session.renewal = "t10r_one";
+        network.answer(204, null);
+        assertTrue(accounts.logout());
+        assertNull(session.renewal);
     }
 
     @Test

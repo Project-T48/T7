@@ -9,11 +9,14 @@ import com.projectt48.T7.interfaces.httpCall;
 import com.projectt48.T7.interfaces.sessionStorage;
 import com.projectt48.T7.part.transport;
 import com.projectt48.T7.records.loginStep;
+import com.projectt48.T7.records.renewalOutcome;
 import com.projectt48.T7.records.result;
 import com.projectt48.T7.records.serverResponse;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
@@ -141,11 +144,136 @@ public final class restAccounts {
     public boolean logout() {
         final String token = session.sessionToken();
         session.sessionToken(null);
+        // un appareil déconnecté ne doit pas pouvoir rouvrir la session : T10 révoque, l'appareil oublie
+        final String renewal = session.renewalToken();
+        if (renewal != null && renewal.startsWith(transport.REST_RENEWAL_PREFIX)) session.renewalToken(null);
         if (token == null || token.isBlank()) return true;
 
         final httpCall.httpResponse response = send("POST", "logout", bearer(token), null);
         // 204 ; 401 : T10 ne la connaissait plus, elle est donc déjà fermée
         return response.code() == 204 || response.code() == 401 || response.successful();
+    }
+
+    // =====================================================================
+    // Ordres en attente à la connexion (T10-rest 0.0.171)
+    // =====================================================================
+
+    /**
+     * Les clés de secours à noter ({@link loginStep#keys()}). Elles ne valent qu'une fois notées : tant que
+     * {@link #keysNoted} n'est pas appelé, les mêmes reviennent à la connexion suivante.
+     */
+    public result<List<String>> backupKeys(String pendingId) {
+        final httpCall.httpResponse response = post("orders/keys", pending(pendingId));
+        final loginStep failure = failureOf(response);
+        if (failure != null) return result.failure(failure.failure());
+        final JsonObject answer = object(response.body());
+        if (answer == null || !answer.has("keys") || !answer.get("keys").isJsonArray()) {
+            return result.failure(serverResponse.REASON_UNREADABLE);
+        }
+        final List<String> keys = new ArrayList<>();
+        answer.getAsJsonArray("keys").forEach(key -> keys.add(key.getAsString()));
+        return result.success(List.copyOf(keys));
+    }
+
+    /** Dit à T10 que la personne a noté ses clés de secours. */
+    public result<Boolean> keysNoted(String pendingId) {
+        final loginStep failure = failureOf(post("orders/keys/noted", pending(pendingId)));
+        return failure != null ? result.failure(failure.failure()) : result.success(true);
+    }
+
+    /**
+     * Récupère l'export de données prêt ({@code exportData} dans {@link loginStep#offered()}).
+     *
+     * @param format {@code JSON}, ou un autre format que T10 propose
+     * @return le contenu de l'export
+     */
+    public result<String> export(String pendingId, String format) {
+        final JsonObject body = pending(pendingId);
+        body.addProperty("format", format);
+        final httpCall.httpResponse response = post("orders/export", body);
+        final loginStep failure = failureOf(response);
+        if (failure != null) return result.failure(failure.failure());
+        final JsonObject answer = object(response.body());
+        final String content = answer != null ? text(answer, "content") : null;
+        return content != null ? result.success(content) : result.failure(serverResponse.REASON_UNREADABLE);
+    }
+
+    /**
+     * Confirme un effacement prêt (un ordre de {@link loginStep#offered()} autre que {@code exportData}). La réponse est
+     * {@link loginStep.Kind#ERASED} : la connexion s'arrête là.
+     */
+    public loginStep erase(String pendingId, String order) {
+        final JsonObject body = pending(pendingId);
+        body.addProperty("order", order);
+        body.addProperty("confirm", true);
+        return read(post("orders/erase", body));
+    }
+
+    /** Retire un ordre en attente (un effacement que la personne ne veut plus). */
+    public result<Boolean> withdraw(String pendingId, String order) {
+        final JsonObject body = pending(pendingId);
+        body.addProperty("order", order);
+        final loginStep failure = failureOf(post("orders/withdraw", body));
+        return failure != null ? result.failure(failure.failure()) : result.success(true);
+    }
+
+    /** Les ordres sont passés : T10 rend l'état suivant ({@code OPEN} le plus souvent). */
+    public loginStep ordersDone(String pendingId) {
+        return read(post("orders/done", pending(pendingId)));
+    }
+
+    // =====================================================================
+    // Renouvellement sans mot de passe (T10-rest, jeton t10r_)
+    // =====================================================================
+
+    /**
+     * Rouvre une session avec le jeton de renouvellement {@code t10r_} rangé à la connexion : sans mot de passe ni
+     * second facteur. Le jeton est à usage unique ; la réponse {@code OPEN} range la nouvelle session et le nouveau
+     * jeton de renouvellement. Si le compte doit quelque chose, la réponse est l'état d'arrivée ({@code ORDERS},
+     * {@code BROWSER}), jamais une session. Un refus de T10 sur le jeton (copié, révoqué, connexions coupées) l'efface.
+     *
+     * <p>Contrat annoncé par le propriétaire pour T10-rest (2026-11-09) : {@code POST session/renew} avec le seul
+     * jeton {@code renewalToken}.
+     */
+    public loginStep renew() {
+        final String renewal = session.renewalToken();
+        if (renewal == null || renewal.isBlank()) return loginStep.failed(serverResponse.REASON_SESSION);
+        final JsonObject body = new JsonObject();
+        body.addProperty("renewalToken", renewal);
+        final httpCall.httpResponse response = post("session/renew", body);
+        // un jeton refusé par T10 ne reviendra pas en grâce : l'effacer, la connexion par mot de passe prendra le relais.
+        // Une panne (5xx), un délai ou trop de demandes le gardent pour la prochaine fois.
+        if (refused(response)) session.renewalToken(null);
+        return read(response);
+    }
+
+    /**
+     * {@link #renew()} dans les mots du {@link transport} : c'est ce qu'il appelle quand une session T10 tombe en plein
+     * appel ({@link transport#restRenewal}). Un état d'arrivée (ordres, navigateur, second facteur) ne rouvre rien
+     * sans la personne : la session reste fermée, l'application la renverra à l'écran de connexion.
+     */
+    public renewalOutcome reopen() {
+        final String before = session.renewalToken();
+        if (before == null || before.isBlank()) return renewalOutcome.NONE;
+        final loginStep step = renew();
+        if (step.open()) return renewalOutcome.RENEWED;
+        if (step.failed()) {
+            return session.renewalToken() == null ? renewalOutcome.REFUSED : renewalOutcome.UNAVAILABLE;
+        }
+        return renewalOutcome.REFUSED;
+    }
+
+    /** Un refus du jeton lui-même (4xx), et non une panne passagère. */
+    private static boolean refused(httpCall.httpResponse response) {
+        if (response.networkDown() || response.successful()) return false;
+        final int code = response.code();
+        return code >= 400 && code < 500 && code != 408 && code != 429;
+    }
+
+    private static JsonObject pending(String pendingId) {
+        final JsonObject body = new JsonObject();
+        body.addProperty("pendingId", pendingId);
+        return body;
     }
 
     // =====================================================================
@@ -184,6 +312,9 @@ public final class restAccounts {
                 session.sessionToken(token);
                 final String device = text(answer, "deviceToken");
                 if (device != null) session.deviceToken(device);
+                // le jeton de renouvellement t10r_, à usage unique : il remplace le précédent
+                final String renewal = text(answer, "renewalToken");
+                if (renewal != null && !renewal.isBlank()) session.renewalToken(renewal);
                 return loginStep.of(loginStep.Kind.OPEN);
             }
             case "OTP_REQUIRED":
@@ -194,6 +325,26 @@ public final class restAccounts {
                 return new loginStep(loginStep.Kind.BROWSER, pendingId, text(answer, "pollId"), text(answer, "code"),
                         text(answer, "verificationUri"), text(answer, "verificationUriComplete"),
                         interval(answer), null);
+            case "ORDERS": {
+                final JsonObject browser = answer.has("browser") && answer.get("browser").isJsonObject()
+                        ? answer.getAsJsonObject("browser") : null;
+                final List<String> offered = new ArrayList<>();
+                if (answer.has("offered") && answer.get("offered").isJsonArray()) {
+                    answer.getAsJsonArray("offered").forEach(order -> offered.add(order.getAsString()));
+                }
+                final boolean keys = answer.has("keys") && answer.get("keys").isJsonPrimitive()
+                        && answer.get("keys").getAsBoolean();
+                return new loginStep(loginStep.Kind.ORDERS, pendingId,
+                        browser != null ? text(browser, "pollId") : null,
+                        browser != null ? text(browser, "code") : null,
+                        browser != null ? text(browser, "verificationUri") : null,
+                        browser != null ? text(browser, "verificationUriComplete") : null,
+                        browser != null ? interval(browser) : loginStep.DEFAULT_INTERVAL_SECONDS, null,
+                        keys, offered, null);
+            }
+            case "ERASED":
+                return new loginStep(loginStep.Kind.ERASED, null, null, null, null, null, 0, null,
+                        false, List.of(), text(answer, "order"));
             case "PENDING":
                 return new loginStep(loginStep.Kind.PENDING, null, null, null, null, null, interval(answer), null);
             case "SLOW_DOWN":
