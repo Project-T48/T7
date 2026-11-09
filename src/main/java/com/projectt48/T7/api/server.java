@@ -3,6 +3,7 @@
  */
 package com.projectt48.T7.api;
 
+import com.projectt48.T6.model.modelCircleRights;
 import com.projectt48.T6.enums.enumRefCircleCommon;
 import com.projectt48.T6.model.modelItemWallet;
 import com.projectt48.T6.enums.enumRefModuleVersion;
@@ -103,6 +104,22 @@ public final class server {
     public result<modelItemWallet> buyItem(String idUser, String idCircle, enumRefCircleCommon item) {
         if (item == null || item == enumRefCircleCommon.circle) return result.failure("var");
         return walletOf(transport.call("buyItem", Map.of("idUser", idUser, "idCircle", idCircle, "item", item.name())));
+    }
+
+    /**
+     * Ce que le cercle tenu et les articles achetés donnent à l'utilisateur connecté, calculé par HiF, seule source de
+     * ces valeurs : l'application les lit et ne les recalcule pas. Demande une session ; le serveur ne les donne qu'au
+     * compte lui-même.
+     */
+    public result<modelCircleRights> rights(String idUser) {
+        return rightsOf(transport.call("selectPurchaseCircle", Map.of("idUser", idUser)));
+    }
+
+    /** Les droits d'une réponse ouverte ; illisibles s'ils n'y sont pas. */
+    static result<modelCircleRights> rightsOf(serverResponse response) {
+        if (!response.successful()) return result.failure(response.reason());
+        final modelCircleRights rights = reader.first(response.data(), "Rights", modelCircleRights.class);
+        return rights == null ? result.failure(serverResponse.REASON_UNREADABLE) : result.success(rights);
     }
 
     /** Le porte-monnaie d'une réponse ouverte ; illisible s'il n'y est pas. */

@@ -1,5 +1,6 @@
 package com.projectt48.T7.api;
 
+import com.projectt48.T6.model.modelCircleRights;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
@@ -106,6 +107,37 @@ public class purchaseCallsTest {
         final result<modelItemWallet> outcome = server.walletOf(serverResponse.success("{\"StateRequest\":[{\"state\":1}]}"));
 
         assertEquals(serverResponse.REASON_UNREADABLE, outcome.reason());
+    }
+
+    private static final String RIGHTS = "{\"StateRequest\":[{\"error\":\"\",\"state\":1}],\"Rights\":[{\"idCircle\":\"esZ6eR29\","
+            + "\"lawLevel\":2,\"master\":false,\"fallen\":false,\"timeDisplay\":14400000,\"sizeExtraUser\":2,"
+            + "\"numberExtraUser\":1,\"numberUserConvers\":5,\"rewards\":[\"imageMedia\",\"modifMessage\"]}]}";
+
+    @Test
+    public void theRightsComputedByHiFAreReadAsTheyCome() {
+        final result<modelCircleRights> outcome = server.rightsOf(serverResponse.success(RIGHTS));
+
+        assertTrue(outcome.successful());
+        assertEquals("esZ6eR29", outcome.value().idCircle());
+        assertEquals(14400000L, outcome.value().timeDisplay());
+        assertEquals(5, outcome.value().numberUserConvers());
+        assertTrue(outcome.value().grants("imageMedia"));
+        assertFalse(outcome.value().grants("videoMedia"));
+    }
+
+    @Test
+    public void anAnswerWithoutRightsIsUnreadable() {
+        assertEquals(serverResponse.REASON_UNREADABLE, server.rightsOf(serverResponse.success(WALLET)).reason());
+        assertEquals("sql", server.rightsOf(serverResponse.failure("sql")).reason());
+    }
+
+    @Test
+    public void theHeldCircleOfAProfileReadOverHttpIsKept() {
+        // HiF writes the profile JSON by hand over HTTP; T7 reads it into the same model as the stream (modelUserWs)
+        final com.projectt48.T6.model.modelUserWs profile = reader.first(
+                "{\"User\":[{\"name\":\"Ada\",\"photoUser\":\"\",\"idCircle\":\"esZ6eR29\"}]}", "User",
+                com.projectt48.T6.model.modelUserWs.class);
+        assertEquals("esZ6eR29", profile.getIdCircle());
     }
 
     @Test
