@@ -1,0 +1,118 @@
+package com.projectt48.T7.api;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import com.projectt48.T6.enums.enumRefCircleCommon;
+import com.projectt48.T6.model.modelItemWallet;
+import com.projectt48.T7.interfaces.httpCall;
+import com.projectt48.T7.interfaces.sessionStorage;
+import com.projectt48.T7.part.reader;
+import com.projectt48.T7.part.transport;
+import com.projectt48.T7.records.result;
+import com.projectt48.T7.records.serverResponse;
+
+import org.junit.Test;
+
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
+
+/**
+ * Buying circle items and reading what is left to spend (POINTS-V2.md §6), and the decimal points of an account. The
+ * network is a fake; as in {@code deleteCallsTest}, answers are read from an already opened {@link serverResponse}.
+ */
+public class purchaseCallsTest {
+
+    private static final class Session implements sessionStorage {
+        @Override
+        public String sessionToken() {
+            return "tok";
+        }
+
+        @Override
+        public void sessionToken(String token) {
+        }
+
+        @Override
+        public String deviceToken() {
+            return null;
+        }
+
+        @Override
+        public void deviceToken(String token) {
+        }
+    }
+
+    private static final class Fake implements httpCall {
+        final AtomicReference<String> url = new AtomicReference<>();
+        final AtomicReference<Map<String, String>> form = new AtomicReference<>();
+
+        @Override
+        public httpResponse post(String url, Map<String, String> headers, Map<String, String> form) {
+            this.url.set(url);
+            this.form.set(form);
+            return new httpResponse(200, null);
+        }
+    }
+
+    private static final String WALLET = "{\"StateRequest\":[{\"error\":\"\",\"state\":1}],\"Wallet\":[{\"points\":125.25,"
+            + "\"threshold\":90.0,\"spent\":25.0,\"spendable\":10.25,\"canBuy\":true}]}";
+
+    @Test
+    public void buyingCallsTheRouteWithTheAccountTheCircleAndTheT6NameOfTheItem() {
+        final Fake network = new Fake();
+        new server(new transport("https://hif.example.com", new Session(), network))
+                .buyItem("ada", "esZ6eR29", enumRefCircleCommon.timeDisplay);
+
+        assertEquals("https://hif.example.com/buyItem", network.url.get());
+        assertEquals(Set.of("idUser", "idCircle", "item"), network.form.get().keySet());
+    }
+
+    @Test
+    public void theCircleItselfIsNotAnItemAndNothingIsSent() {
+        final Fake network = new Fake();
+        final result<modelItemWallet> outcome = new server(new transport("https://hif.example.com", new Session(), network))
+                .buyItem("ada", "esZ6eR29", enumRefCircleCommon.circle);
+
+        assertFalse(outcome.successful());
+        assertEquals("var", outcome.reason());
+        assertNull(network.url.get());
+    }
+
+    @Test
+    public void theWalletIsReadWithItsDecimals() {
+        final result<modelItemWallet> outcome = server.walletOf(serverResponse.success(WALLET));
+
+        assertTrue(outcome.successful());
+        assertEquals(125.25, outcome.value().points(), 0);
+        assertEquals(10.25, outcome.value().spendable(), 0);
+        assertTrue(outcome.value().canBuy());
+    }
+
+    @Test
+    public void aRefusalKeepsTheCodeOfTheServer() {
+        for (String code : new String[]{"points", "owned", "above", "circle", "status", "sql"}) {
+            final result<modelItemWallet> outcome = server.walletOf(serverResponse.failure(code));
+            assertFalse(outcome.successful());
+            assertEquals(code, outcome.reason());
+        }
+    }
+
+    @Test
+    public void anAnswerWithoutWalletIsUnreadable() {
+        final result<modelItemWallet> outcome = server.walletOf(serverResponse.success("{\"StateRequest\":[{\"state\":1}]}"));
+
+        assertEquals(serverResponse.REASON_UNREADABLE, outcome.reason());
+    }
+
+    @Test
+    public void accountPointsAreDecimalAndMayBeNegative() {
+        assertEquals(12.34, reader.decimal("{\"PointsUser\":[{\"points\":12.34}]}", "PointsUser", "points", 0), 0);
+        assertEquals(-3.5, reader.decimal("{\"PointsUser\":[{\"points\":-3.5}]}", "PointsUser", "points", 0), 0);
+        assertEquals(0, reader.decimal("{\"PointsUser\":[{\"points\":\"x\"}]}", "PointsUser", "points", 0), 0);
+        assertEquals(7, reader.decimal(null, "PointsUser", "points", 7), 0);
+    }
+}

@@ -97,12 +97,12 @@ public final class users {
     }
 
     /**
-     * Les points accumulés par un utilisateur.
+     * Les points d'un utilisateur, à deux décimales ; ils peuvent être négatifs (POINTS-V2.md §2).
      */
-    public result<Integer> points(String idUser) {
+    public result<Double> points(String idUser) {
         final serverResponse response = transport.call("selectUserPoints", Map.of("idUser", idUser));
         if (!response.successful()) return result.failure(response.reason());
-        return result.success(reader.integer(response.data(), "PointsUser", "points", 0));
+        return result.success(reader.decimal(response.data(), "PointsUser", "points", 0));
     }
 
     /** The answer of {@link #updateProfile} when the change is recorded. */

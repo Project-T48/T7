@@ -3,6 +3,8 @@
  */
 package com.projectt48.T7.api;
 
+import com.projectt48.T6.enums.enumRefCircleCommon;
+import com.projectt48.T6.model.modelItemWallet;
 import com.projectt48.T6.enums.enumRefModuleVersion;
 import com.projectt48.T6.model.modelCircle;
 import com.projectt48.T6.model.modelCirclePurchase;
@@ -80,5 +82,33 @@ public final class server {
         final serverResponse response = transport.call("selectPurchaseCircle", Map.of("idUser", idUser));
         if (!response.successful()) return result.failure(response.reason());
         return result.success(reader.list(response.data(), "PurchaseCircle", modelCirclePurchase.class));
+    }
+
+    /**
+     * Ce que l'utilisateur connecté peut dépenser en articles de cercle (POINTS-V2.md §6). Demande une session ; le
+     * serveur ne le donne qu'au compte lui-même.
+     */
+    public result<modelItemWallet> wallet(String idUser) {
+        return walletOf(transport.call("selectPurchaseCircle", Map.of("idUser", idUser)));
+    }
+
+    /**
+     * Achète un article dans un cercle pour l'utilisateur connecté, au prix de ce cercle.
+     *
+     * @param item l'article ; {@code circle} ne s'achète pas
+     * @return ce qu'il reste à dépenser, ou le refus du serveur : {@code status} (Maître ou déchu), {@code circle}
+     *         (cercle inconnu ou qui ne s'achète pas), {@code above} (au-dessus du cercle tenu), {@code owned} (déjà
+     *         acheté dans ce cercle), {@code points} (plus cher que le dépensable), {@code var}, {@code sql}
+     */
+    public result<modelItemWallet> buyItem(String idUser, String idCircle, enumRefCircleCommon item) {
+        if (item == null || item == enumRefCircleCommon.circle) return result.failure("var");
+        return walletOf(transport.call("buyItem", Map.of("idUser", idUser, "idCircle", idCircle, "item", item.name())));
+    }
+
+    /** Le porte-monnaie d'une réponse ouverte ; illisible s'il n'y est pas. */
+    static result<modelItemWallet> walletOf(serverResponse response) {
+        if (!response.successful()) return result.failure(response.reason());
+        final modelItemWallet wallet = reader.first(response.data(), "Wallet", modelItemWallet.class);
+        return wallet == null ? result.failure(serverResponse.REASON_UNREADABLE) : result.success(wallet);
     }
 }

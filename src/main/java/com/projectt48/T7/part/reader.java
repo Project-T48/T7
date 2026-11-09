@@ -98,6 +98,19 @@ public final class reader {
     }
 
     /**
+     * Un champ décimal du premier élément, {@code fallback} si absent ou illisible.
+     */
+    public static double decimal(@Nullable String data, String key, String field, double fallback) {
+        final JsonObject object = firstObject(data, key);
+        if (object == null || !object.has(field) || object.get(field).isJsonNull()) return fallback;
+        try {
+            return object.get(field).getAsDouble();
+        } catch (Exception e) {
+            return fallback;
+        }
+    }
+
+    /**
      * Les tableaux portés par un objet intermédiaire, dont chaque clé est un identifiant préfixé —
      * la forme que prend { selectMessageMultipleGroup}, qui range les messages par groupe.
      *
