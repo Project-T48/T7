@@ -98,6 +98,13 @@ public final class reconnection {
     private boolean watching = false;
     private int attempts = 0;
     private @Nullable Runnable pending;
+    /**
+     * Le billet de la tentative programmée : une tâche du minuteur ne tente que si elle porte encore ce billet. Une
+     * tâche déjà partie quand on l'annule (l'annulation n'arrête pas ce qui tourne) ou qu'on la remplace s'arrête
+     * donc d'elle-même ; elle effaçait aussi la tâche qui la remplaçait, que plus rien ne pouvait annuler, et qui
+     * rouvrait plus tard un flux pourtant rétabli.
+     */
+    private @Nullable Object ticket;
 
     /**
      * @param attempt ce que fait une tentative : rouvrir le flux. Appelée sur le fil du minuteur.
@@ -247,18 +254,24 @@ public final class reconnection {
     private void scheduleLocked(long delayMs) {
         cancelPendingLocked();
         attempts++;
-        pending = timer.schedule(this::fire, delayMs);
+        final Object mine = new Object();
+        ticket = mine;
+        pending = timer.schedule(() -> fire(mine), delayMs);
     }
 
     private void cancelPendingLocked() {
+        ticket = null;
         if (pending != null) {
             pending.run();
             pending = null;
         }
     }
 
-    private void fire() {
+    private void fire(Object mine) {
         synchronized (lock) {
+            // annulée ou remplacée pendant qu'elle partait : la tentative en place n'est pas la sienne
+            if (ticket != mine) return;
+            ticket = null;
             pending = null;
             if (!wanted) return;
         }

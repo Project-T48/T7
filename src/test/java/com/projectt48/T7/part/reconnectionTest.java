@@ -46,6 +46,13 @@ public class reconnectionTest {
             assertNotNull("aucune tentative programmée", task);
             task.run();
         }
+
+        /** La tâche programmée, sans la déclencher : pour la jouer plus tard, comme un minuteur déjà parti. */
+        Runnable take() {
+            final Runnable task = next;
+            assertNotNull("aucune tentative programmée", task);
+            return task;
+        }
     }
 
     private static final class Watch implements reconnection.networkWatch {
@@ -69,6 +76,37 @@ public class reconnectionTest {
     private final Watch watch = new Watch();
     private final AtomicInteger attempts = new AtomicInteger();
     private final reconnection policy = new reconnection(attempts::incrementAndGet, watch, timer, base -> 0);
+
+    @Test
+    public void uneTentativeDejaPartieQuandOnLaRemplaceNeTentePasEtNEfacePasLaSuivante() {
+        policy.established();
+        policy.lost(false);
+        final Runnable started = timer.take();
+        // le réseau revient pendant que le minuteur part : la tentative est remplacée
+        watch.networkBack.run();
+        final Runnable replacement = timer.take();
+
+        started.run();
+        assertEquals(0, attempts.get());
+
+        // le flux revient : la tentative en attente doit pouvoir être annulée
+        policy.established();
+        assertTrue(timer.cancelled);
+        replacement.run();
+        assertEquals(0, attempts.get());
+    }
+
+    @Test
+    public void uneTentativeDejaPartieQuandOnArreteNeTentePas() {
+        policy.established();
+        policy.lost(false);
+        final Runnable started = timer.take();
+
+        policy.established();
+        started.run();
+
+        assertEquals(0, attempts.get());
+    }
 
     @Test
     public void unFluxQuiNAJamaisMarcheNEstPasRelance() {
