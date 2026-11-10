@@ -250,9 +250,10 @@ public final class restAccounts {
         final JsonObject body = new JsonObject();
         body.addProperty("renewToken", renewal);
         final httpCall.httpResponse response = post("session/renew", body);
-        // un jeton refusé par T10 ne reviendra pas en grâce : l'effacer, la connexion par mot de passe prendra le relais.
-        // Une panne (5xx), un délai ou trop de demandes le gardent pour la prochaine fois.
-        if (refused(response)) session.renewalToken(null);
+        // T10 dépense le jeton dès qu'il le reconnaît, quoi qu'il arrive ensuite (ordres, étape de navigateur, code,
+        // blocage, refus) : seule une réponse OPEN en donne un nouveau, rangé par read(). Représenter l'ancien le ferait
+        // passer pour une copie. Une panne (5xx), un délai ou trop de demandes le gardent pour la prochaine fois.
+        if (answered(response)) session.renewalToken(null);
         return read(response);
     }
 
@@ -272,11 +273,11 @@ public final class restAccounts {
         return renewalOutcome.REFUSED;
     }
 
-    /** Un refus du jeton lui-même (4xx), et non une panne passagère. */
-    private static boolean refused(httpCall.httpResponse response) {
-        if (response.networkDown() || response.successful()) return false;
+    /** T10 a traité la demande (réponse 2xx ou refus 4xx), et non une panne passagère qui a pu l'arrêter avant. */
+    private static boolean answered(httpCall.httpResponse response) {
+        if (response.networkDown()) return false;
         final int code = response.code();
-        return code >= 400 && code < 500 && code != 408 && code != 429;
+        return code < 500 && code != 408 && code != 429;
     }
 
     private static JsonObject pending(String pendingId) {

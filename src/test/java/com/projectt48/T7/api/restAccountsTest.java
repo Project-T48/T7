@@ -509,6 +509,7 @@ public class restAccountsTest {
         network.answer(200, "{\"state\":\"ORDERS\",\"pendingId\":\"pend-4\",\"keys\":true}");
         assertEquals(renewalOutcome.REFUSED, accounts.reopen());
         assertNull(session.token);
+        assertNull("spent by T10 already: presented again it would pass for a copy", session.renewal);
     }
 
     @Test
