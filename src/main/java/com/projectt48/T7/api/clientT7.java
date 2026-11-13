@@ -39,6 +39,7 @@ public final class clientT7 {
     private final server server;
     private final resources resources;
     private final identity identity;
+    private final maintenance maintenance = new maintenance();
 
     /**
      * Client bâti sur le transport du JDK — le choix par défaut pour un hôte qui n'a pas de
@@ -59,9 +60,10 @@ public final class clientT7 {
      * intercepteurs et son épinglage de certificat.
      */
     public clientT7(String baseUrl, sessionStorage session, httpCall network, wsConnection wsNetwork) {
-        this.transport = new transport(baseUrl, session, network);
+        this.transport = new transport(baseUrl, session, maintenance.watch(network));
         this.accounts = new accounts(this.transport, session);
         this.stream = new stream(wsAddress(baseUrl), session, wsNetwork, this.transport);
+        this.stream.maintenance(maintenance);
         this.groups = new groups(this.transport);
         this.messages = new messages(this.transport);
         this.users = new users(this.transport);
@@ -118,6 +120,14 @@ public final class clientT7 {
      */
     public server server() {
         return server;
+    }
+
+    /**
+     * Whether the server is under maintenance (HiF in emergency mode): seen on every answer and on the closing of
+     * the stream; the host plugs a listener to show it.
+     */
+    public maintenance maintenance() {
+        return maintenance;
     }
 
     /**

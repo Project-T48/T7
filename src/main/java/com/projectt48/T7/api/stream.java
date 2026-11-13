@@ -129,6 +129,8 @@ public final class stream {
 
                 @Override
                 public void onOpen() {
+                    final maintenance watched = maintenance;
+                    if (watched != null) watched.streamOpened();
                     listener.onOpen();
                 }
 
@@ -140,6 +142,8 @@ public final class stream {
                 @Override
                 public void onClose(int code, String reason) {
                     release(mine);
+                    final maintenance watched = maintenance;
+                    if (watched != null) watched.streamClosed(code, reason);
                     if (closedForSession(code, reason)) {
                         switch (renewAfterRefusal(presented)) {
                             case RENEWED, UNAVAILABLE -> listener.onClose(CLOSE_RETRY, REASON_RENEWED);
@@ -202,6 +206,13 @@ public final class stream {
 
     private static boolean closedForSession(int code, @Nullable String reason) {
         return (code == 1000 || code == 1008) && REASON_OPEN_FAIL.equals(reason);
+    }
+
+    /** Where the stream tells that HiF closed it for its maintenance; set once by the client. */
+    private volatile @Nullable maintenance maintenance;
+
+    void maintenance(maintenance watched) {
+        this.maintenance = watched;
     }
 
     /** Oublie la connexion, si c'est encore celle de cette ouverture. */
