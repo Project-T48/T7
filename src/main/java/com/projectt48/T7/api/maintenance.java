@@ -9,28 +9,29 @@ import org.jspecify.annotations.Nullable;
 import java.util.Map;
 
 /**
- * Whether the server is under maintenance: HiF in emergency mode (a database unreachable, or a maintenance asked by
- * its developers) answers every call with {@code 503 {"error":"maintenance","retryAfter":N}} and closes the stream
- * with {@code 1013 maintenance}.
+ * Le serveur est-il en maintenance ? HiF en mode d'urgence (une base injoignable, ou une maintenance demandée par
+ * ses développeurs) répond à chaque appel {@code 503 {"error":"maintenance","retryAfter":N}} et ferme le flux en
+ * {@code 1013 maintenance}.
  *
- * <p>T7 sees it on every answer that goes through the client ({@link #watch}) and on the closing of the stream, and
- * tells the host once when it starts and once when it ends ({@link listener}): the host shows "server under
- * maintenance" and simply keeps calling — the first ordinary answer ends the maintenance. Nothing is retried here:
- * the host's own retries and the stream's reconnection policy do that, the {@code Retry-After} being only a hint.
+ * <p>T7 le voit sur chaque réponse qui passe par le client ({@link #watch}) et à la fermeture du flux, et le dit à
+ * l'hôte une fois au début et une fois à la fin ({@link listener}) : l'hôte affiche « serveur en maintenance » et
+ * continue simplement d'appeler — la première réponse ordinaire met fin à la maintenance. Rien n'est réessayé ici :
+ * les réessais de l'hôte et la politique de reconnexion du flux s'en chargent, le {@code Retry-After} n'étant qu'une
+ * indication.
  */
 public final class maintenance {
 
-    /** The reason with which HiF closes the stream while under maintenance. */
+    /** Le motif avec lequel HiF ferme le flux pendant sa maintenance. */
     public static final String REASON = "maintenance";
 
-    /** The error code of the body HiF answers while under maintenance. */
+    /** Le code d'erreur du corps que HiF répond pendant sa maintenance. */
     static final String ERROR = "maintenance";
 
-    /** Told when the maintenance starts and when it ends. */
+    /** Prévenu quand la maintenance commence et quand elle finit. */
     public interface listener {
         /**
-         * @param active            the server is under maintenance
-         * @param retryAfterSeconds when it said to call again, in seconds; 0 when it ends or did not say
+         * @param active            le serveur est en maintenance
+         * @param retryAfterSeconds quand il a dit de rappeler, en secondes ; 0 à la fin ou s'il ne l'a pas dit
          */
         void changed(boolean active, long retryAfterSeconds);
     }
@@ -42,24 +43,24 @@ public final class maintenance {
     maintenance() {
     }
 
-    /** Is the server under maintenance, as far as the last answer says? */
+    /** Le serveur est-il en maintenance, d'après la dernière réponse ? */
     public boolean active() {
         return active;
     }
 
-    /** What the server said about calling again, in seconds; 0 when it is not under maintenance. */
+    /** Ce que le serveur a dit du prochain appel, en secondes ; 0 hors maintenance. */
     public long retryAfterSeconds() {
         return active ? retryAfterSeconds : 0;
     }
 
-    /** Plugs the listener of the changes; {@code null} unplugs. */
+    /** Branche l'écouteur des changements ; {@code null} débranche. */
     public void listener(@Nullable listener listener) {
         this.listener = listener;
     }
 
     /**
-     * Wraps a transport so that every answer is looked at: a host that builds its own {@link restAccounts} passes
-     * its transport through here too, so that a refused login says "maintenance" as well.
+     * Enveloppe un transport pour que chaque réponse soit regardée : un hôte qui bâtit lui-même son
+     * {@link restAccounts} y fait passer son transport aussi, pour qu'une connexion refusée dise « maintenance ».
      */
     public httpCall watch(httpCall network) {
         return new httpCall() {
@@ -76,7 +77,7 @@ public final class maintenance {
         };
     }
 
-    /** One answer: a maintenance refusal starts (or keeps) the state, any other answer of the server ends it. */
+    /** Une réponse : un refus de maintenance commence (ou prolonge) l'état, toute autre réponse du serveur y met fin. */
     httpCall.httpResponse seen(httpCall.httpResponse response) {
         if (response == null || response.networkDown()) return response;
         if (response.code() == 503) {
@@ -90,12 +91,12 @@ public final class maintenance {
         return response;
     }
 
-    /** The stream was closed: by HiF for its maintenance, or for anything else (which says nothing about it). */
+    /** Le flux est fermé : par HiF pour sa maintenance, ou pour autre chose (qui n'en dit rien). */
     void streamClosed(int code, @Nullable String reason) {
         if (code == 1013 && REASON.equals(reason)) set(true, retryAfterSeconds);
     }
 
-    /** The stream opened: the server serves again. */
+    /** Le flux s'est ouvert : le serveur sert de nouveau. */
     void streamOpened() {
         set(false, 0);
     }
@@ -112,12 +113,12 @@ public final class maintenance {
             try {
                 current.changed(nowActive, retryAfterSeconds);
             } catch (RuntimeException ignored) {
-                // a host's listener must not break the call that brought the news
+                // l'écouteur d'un hôte ne doit pas casser l'appel qui apporte la nouvelle
             }
         }
     }
 
-    /** The {@code retryAfter} of a maintenance body (0 when absent), or -1 when the body is not one. */
+    /** Le {@code retryAfter} d'un corps de maintenance (0 s'il manque), ou -1 si le corps n'en est pas un. */
     static long maintenanceRetryAfter(@Nullable String body) {
         if (body == null || body.isBlank()) return -1;
         try {

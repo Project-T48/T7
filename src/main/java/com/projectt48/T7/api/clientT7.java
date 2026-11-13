@@ -123,8 +123,8 @@ public final class clientT7 {
     }
 
     /**
-     * Whether the server is under maintenance (HiF in emergency mode): seen on every answer and on the closing of
-     * the stream; the host plugs a listener to show it.
+     * Le serveur est-il en maintenance (HiF en mode d'urgence) : vu sur chaque réponse et à la fermeture du flux ;
+     * l'hôte branche un écouteur pour l'afficher.
      */
     public maintenance maintenance() {
         return maintenance;
