@@ -33,6 +33,7 @@ public final class clientT7 {
     private final accounts accounts;
     private final stream stream;
     private final groups groups;
+    private final surveys surveys;
     private final messages messages;
     private final users users;
     private final reports reports;
@@ -65,6 +66,7 @@ public final class clientT7 {
         this.stream = new stream(wsAddress(baseUrl), session, wsNetwork, this.transport);
         this.stream.maintenance(maintenance);
         this.groups = new groups(this.transport);
+        this.surveys = new surveys(this.transport);
         this.messages = new messages(this.transport);
         this.users = new users(this.transport);
         this.reports = new reports(this.transport);
@@ -92,6 +94,11 @@ public final class clientT7 {
      */
     public groups groups() {
         return groups;
+    }
+
+    /** The surveys of the groups and of the administration (HiF APRES-TESTS.md §2). */
+    public surveys surveys() {
+        return surveys;
     }
 
     /**
