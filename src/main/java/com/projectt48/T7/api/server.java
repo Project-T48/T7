@@ -15,6 +15,7 @@ import com.projectt48.T7.part.reader;
 import com.projectt48.T7.part.transport;
 import com.projectt48.T7.records.serverResponse;
 import com.projectt48.T7.records.result;
+import com.projectt48.T7.records.serverCard;
 
 import java.util.List;
 import java.util.Map;
@@ -43,6 +44,20 @@ public final class server {
         if (!response.successful()) return result.failure(response.reason());
         final String value = reader.text(response.data(), "Code_Return", "idHiF");
         return value != null ? result.success(value) : result.failure(serverResponse.REASON_UNREADABLE);
+    }
+
+    /**
+     * The card of the server (same route as {@link #identity()}): its instance id, its public address and the id of
+     * its signing key, which a T8 shows and pins at its first start before taking it as its master server.
+     */
+    public result<serverCard> card() {
+        final serverResponse response = transport.call("selectHiF", Map.of());
+        if (!response.successful()) return result.failure(response.reason());
+        final String id = reader.text(response.data(), "Code_Return", "idHiF");
+        if (id == null) return result.failure(serverResponse.REASON_UNREADABLE);
+        final String origin = reader.text(response.data(), "Code_Return", "serverOrigin");
+        final String kid = reader.text(response.data(), "Code_Return", "serverKid");
+        return result.success(new serverCard(id, origin == null ? "" : origin, kid == null || kid.isBlank() ? null : kid));
     }
 
     /**

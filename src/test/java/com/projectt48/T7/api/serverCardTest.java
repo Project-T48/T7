@@ -1,0 +1,49 @@
+package com.projectt48.T7.api;
+
+import com.projectt48.T7.part.fakeServer;
+import com.projectt48.T7.records.result;
+import com.projectt48.T7.records.serverCard;
+import org.junit.Test;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+/** The card a T8 shows before taking a server as its master: address and fingerprint of its signing key. */
+public class serverCardTest {
+
+    private static server serverAnswering(String codeReturn) {
+        final fakeServer network = new fakeServer().answer("selectHiF", fakeServer.ok("\"Code_Return\":[" + codeReturn + "]"));
+        return new server(network.transport(new fakeServer.memory(null, null)));
+    }
+
+    @Test
+    public void theCardGivesTheAddressAndTheKey() {
+        final result<serverCard> card = serverAnswering(
+                "{\"idHiF\":\"h1\",\"serverOrigin\":\"https://hif.example.org\",\"serverKid\":\"ABCDEFGHIJKLMNOP\"}").card();
+
+        assertTrue(card.successful());
+        assertEquals("h1", card.value().idHiF());
+        assertEquals("https://hif.example.org", card.value().origin());
+        assertEquals("ABCD EFGH IJKL MNOP", card.value().fingerprint());
+        assertTrue(card.value().hasKey());
+    }
+
+    @Test
+    public void anOlderServerWithoutKeyGivesACardThatCannotBePinned() {
+        final result<serverCard> card = serverAnswering("{\"idHiF\":\"h1\"}").card();
+
+        assertTrue(card.successful());
+        assertEquals("", card.value().origin());
+        assertNull(card.value().kid());
+        assertFalse(card.value().hasKey());
+        assertEquals("", card.value().fingerprint());
+    }
+
+    @Test
+    public void aRefusalIsAFailure() {
+        final fakeServer network = new fakeServer().answer("selectHiF", fakeServer.refused("connexion"));
+        assertFalse(new server(network.transport(new fakeServer.memory(null, null))).card().successful());
+    }
+}
