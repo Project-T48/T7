@@ -109,6 +109,27 @@ public final class groups {
     }
 
     /**
+     * Searches the groups by identifier, name, tag or creator's name (HiF APRES-TESTS.md §8), the most relevant first,
+     * then the most followed; 50 at most.
+     *
+     * <p>Accents and case do not matter. A private group is found by its exact name only, and then comes with its
+     * name, type and creator alone (no description, tags or member count): enough to ask to enter it. The server reads
+     * its groups again at most every 30 seconds, so a group created a moment ago may be missing.
+     *
+     * @param query at least 2 characters (or a whole group identifier), 100 at most
+     * @return a failure {@code var} for an empty or too long query; {@code sql} or {@code connexion} when the server
+     *         cannot read its groups. A HiF older than 2.0.0-beta-17 does not know the route.
+     */
+    public result<List<modelGroup>> search(String idUser, String query) {
+        final Map<String, String> parameters = new LinkedHashMap<>();
+        parameters.put("idUser", idUser);
+        parameters.put("query", query);
+        final serverResponse response = transport.call("searchGroups", parameters);
+        if (!response.successful()) return result.failure(response.reason());
+        return result.success(reader.list(response.data(), "NameGroup", modelGroup.class));
+    }
+
+    /**
      * Les groupes auxquels un utilisateur est rattaché.
      */
     public result<followedGroups> followedBy(String idUser) {
