@@ -34,6 +34,15 @@ public final class messages {
     }
 
     /**
+     * The reason {@link #send} fails with when the group forbids text (HiF APRES-TESTS.md §3): only a media alone,
+     * without a caption, may be posted there.
+     */
+    public static final String REASON_FORBIDDEN_TEXT = "forbidden_text";
+
+    /** The reason {@link #send} fails with when the text holds a link and the group forbids links. */
+    public static final String REASON_FORBIDDEN_LINK = "forbidden_link";
+
+    /**
      * Enregistre un message dans un groupe.
      *
      * @param idMessage    identifiant choisi par le client

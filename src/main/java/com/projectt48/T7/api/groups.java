@@ -3,6 +3,7 @@
  */
 package com.projectt48.T7.api;
 
+import com.projectt48.T6.enums.enumGroupContent;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.projectt48.T6.enums.enumRefReturnDelete;
 import com.projectt48.T6.enums.enumTypeGroup;
@@ -19,6 +20,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Les groupes : les créer, les trouver, s'y inscrire, en sortir.
@@ -46,6 +48,18 @@ public final class groups {
     public result<String> create(String idGroup, String idUser, String name, String description,
                                   enumTypeGroup type, @Nullable String img, @Nullable String tags,
                                   long date) {
+        return create(idGroup, idUser, name, description, type, img, tags, date, Set.of());
+    }
+
+    /**
+     * Creates a group that forbids some kinds of content, once and for all (HiF APRES-TESTS.md §3).
+     *
+     * @param forbidden the kinds the creator forbids; empty forbids nothing. HiF refuses ({@code var}) a set that
+     *                  forbids every kind. A HiF older than 2.0.0-beta-15 ignores it and forbids nothing.
+     */
+    public result<String> create(String idGroup, String idUser, String name, String description,
+                                  enumTypeGroup type, @Nullable String img, @Nullable String tags,
+                                  long date, Set<enumGroupContent> forbidden) {
         final Map<String, String> parameters = new LinkedHashMap<>();
         parameters.put("idGroup", idGroup);
         parameters.put("idUser", idUser);
@@ -55,6 +69,8 @@ public final class groups {
         parameters.put("img", img);
         parameters.put("tags", tags);
         parameters.put("date", String.valueOf(date));
+        final String forbiddenNames = enumGroupContent.join(forbidden);
+        if (!forbiddenNames.isEmpty()) parameters.put("forbiddenContent", forbiddenNames);
 
         return returnCode(transport.call("insertGroup", parameters));
     }
