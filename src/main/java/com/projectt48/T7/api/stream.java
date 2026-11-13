@@ -208,7 +208,7 @@ public final class stream {
         return (code == 1000 || code == 1008) && REASON_OPEN_FAIL.equals(reason);
     }
 
-    /** Où le flux dit que HiF l'a fermé pour sa maintenance ; posé une fois par le client. */
+    /** Where the stream tells that HiF closed it for its maintenance; set once by the client. */
     private volatile @Nullable maintenance maintenance;
 
     void maintenance(maintenance watched) {
