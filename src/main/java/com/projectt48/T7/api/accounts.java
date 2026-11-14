@@ -47,7 +47,8 @@ public final class accounts {
      *
      * @return l'{@code idUser} en cas de succès, sinon l'échec et son motif — {@code refused} si
      *         l'email est déjà pris ou le mot de passe hors politique, {@code registrationClosed}
-     *         si l'inscription est fermée
+     *         si l'inscription est fermée, {@link capacity#FULL} if this HiF takes no more accounts (the host
+     *         proposes another HiF)
      */
     public result<String> create(String email, String password, String confirmation,
                                   String name, @Nullable String signature, @Nullable String urlPhoto,

@@ -192,6 +192,19 @@ public final class reconnection {
     }
 
     /**
+     * HiF refused the stream for now ({@code capacity}: full, or overloaded): it is retried on the timer like a loss,
+     * even when it never opened — the user did want it, the server only asked to wait.
+     *
+     * @param restoreWithStream vrai si quelque chose doit revenir avec le flux
+     */
+    public void refusedForNow(boolean restoreWithStream) {
+        synchronized (lock) {
+            wanted = true;
+            lost(restoreWithStream);
+        }
+    }
+
+    /**
      * Vrai la première fois que la perte d'une série est annoncée à l'utilisateur : les tentatives qui échouent
      * ensuite ne rejouent ni son ni écran d'erreur.
      */

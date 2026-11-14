@@ -117,6 +117,19 @@ public class reconnectionTest {
     }
 
     @Test
+    public void aStreamRefusedForTheCapacityIsRetriedEvenIfItNeverOpened() {
+        policy.refusedForNow(false);
+
+        assertEquals(List.of(2_000L), timer.delays);
+        assertEquals(1, watch.starts);
+        timer.fire();
+        assertEquals(1, attempts.get());
+        // still full: the next try waits longer
+        policy.refusedForNow(false);
+        assertEquals(List.of(2_000L, 4_000L), timer.delays);
+    }
+
+    @Test
     public void lesDelaisDoublentPuisSArretentApresLeNombreMaximal() {
         policy.established();
 
