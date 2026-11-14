@@ -44,7 +44,10 @@ public final class events {
     public static final String REASON_PLACE = "place";
     /** The start is past, or more than a year away. */
     public static final String REASON_START = "start";
-    /** The end is not after the start, or the event lasts more than 7 days. */
+    /**
+     * The end is not after the start, or the event lasts longer than the author's circle allows: its display hours read
+     * as days, as for the surveys (HiF beta-30).
+     */
     public static final String REASON_END = "end";
     /** A number of places below 0 or above 10 000. */
     public static final String REASON_PLACES = "places";
@@ -54,7 +57,7 @@ public final class events {
     public static final String REASON_CIRCLE13 = serverResponse.REASON_CIRCLE13;
     /** The event is over: no more answers. */
     public static final String REASON_PAST = "past";
-    /** Only its author deletes an event. */
+    /** Only its author or the creator of its group deletes an event (HiF beta-30). */
     public static final String REASON_REFUSED = "refused";
     /** The author did not ask for a presence proof. */
     public static final String REASON_PROOF = "proof";
@@ -123,7 +126,7 @@ public final class events {
         return result.success(reader.bool(response.data(), "Code_Return", "waiting"));
     }
 
-    /** Its author deletes an event; nothing is given back. */
+    /** Its author or the creator of its group deletes an event; nothing is given back. */
     public result<Boolean> delete(String idUser, String idEvent) {
         final serverResponse response = transport.call("deleteEvent", Map.of("idUser", idUser, "idEvent", idEvent));
         return response.successful() ? result.success(Boolean.TRUE) : result.failure(response.reason());

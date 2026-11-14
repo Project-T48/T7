@@ -80,5 +80,12 @@ public class alertsTest {
                 "a5", 1L, "{}"), keys));
         assertNull("another kind", alerts.eventReminder(modelAlert.signed("kc", enumAlertType.circleChange, "a6", 1L,
                 "{}"), keys));
+
+        keys.getAlertKeys().put(enumAlertType.eventPlace.name(), "kp");
+        final modelAlert place = modelAlert.signed("kp", enumAlertType.eventPlace, "a7", 1L,
+                "{\"idEvent\":\"e2\",\"idGroup\":\"g1\",\"title\":\"Picnic\",\"startsAt\":1}");
+        assertEquals("e2", alerts.eventPlace(place, keys).idEvent());
+        assertNull("a place is not a reminder", alerts.eventReminder(place, keys));
+        assertEquals(enumAlertType.Level.weak, enumAlertType.eventPlace.level());
     }
 }

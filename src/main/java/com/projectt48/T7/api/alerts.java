@@ -41,7 +41,20 @@ public final class alerts {
      * §1), {@code null} otherwise.
      */
     public static @Nullable modelEventReminder eventReminder(@Nullable modelAlert alert, @Nullable modelKeyPrivateUser keys) {
-        if (alert == null || alert.type() != enumAlertType.eventReminder || !verified(alert, keys)) return null;
+        return eventBody(alert, keys, enumAlertType.eventReminder);
+    }
+
+    /**
+     * The body of a verified {@code eventPlace} alert (the account waited for a place in an event and now has it, HiF
+     * beta-30), {@code null} otherwise.
+     */
+    public static @Nullable modelEventReminder eventPlace(@Nullable modelAlert alert, @Nullable modelKeyPrivateUser keys) {
+        return eventBody(alert, keys, enumAlertType.eventPlace);
+    }
+
+    private static @Nullable modelEventReminder eventBody(@Nullable modelAlert alert, @Nullable modelKeyPrivateUser keys,
+                                                          enumAlertType type) {
+        if (alert == null || alert.type() != type || !verified(alert, keys)) return null;
         try {
             return GSON.fromJson(alert.body(), modelEventReminder.class);
         } catch (JsonParseException e) {
