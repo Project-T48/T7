@@ -62,5 +62,23 @@ public class alertsTest {
     public void everyKindHasALevel() {
         assertEquals(enumAlertType.Level.weak, enumAlertType.circleChange.level());
         assertEquals(enumAlertType.Level.strong, enumAlertType.rightsChange.level());
+        assertEquals("a reminder may be declined", enumAlertType.Level.weak, enumAlertType.eventReminder.level());
+    }
+
+    @Test
+    public void anEventReminderIsReadWithTheKeyOfItsKind() {
+        final modelKeyPrivateUser keys = keys("kc", "kr");
+        keys.getAlertKeys().put(enumAlertType.eventReminder.name(), "ke");
+        final modelAlert alert = modelAlert.signed("ke", enumAlertType.eventReminder, "a4", 1L,
+                "{\"idEvent\":\"e1\",\"idGroup\":\"g1\",\"title\":\"Picnic\",\"startsAt\":1800000000000}");
+
+        final com.projectt48.T6.model.modelEventReminder reminder = alerts.eventReminder(alert, keys);
+        assertEquals("e1", reminder.idEvent());
+        assertEquals("Picnic", reminder.title());
+        assertEquals(1_800_000_000_000L, reminder.startsAt());
+        assertNull("signed with another key", alerts.eventReminder(modelAlert.signed("kc", enumAlertType.eventReminder,
+                "a5", 1L, "{}"), keys));
+        assertNull("another kind", alerts.eventReminder(modelAlert.signed("kc", enumAlertType.circleChange, "a6", 1L,
+                "{}"), keys));
     }
 }

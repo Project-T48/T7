@@ -5,6 +5,7 @@ import com.google.gson.JsonParseException;
 import com.projectt48.T6.enums.enumAlertType;
 import com.projectt48.T6.model.modelAlert;
 import com.projectt48.T6.model.modelCircleChange;
+import com.projectt48.T6.model.modelEventReminder;
 import com.projectt48.T6.model.modelKeyPrivateUser;
 
 import org.jspecify.annotations.Nullable;
@@ -30,6 +31,19 @@ public final class alerts {
         if (alert == null || alert.type() != enumAlertType.circleChange || !verified(alert, keys)) return null;
         try {
             return GSON.fromJson(alert.body(), modelCircleChange.class);
+        } catch (JsonParseException e) {
+            return null;
+        }
+    }
+
+    /**
+     * The body of a verified {@code eventReminder} alert (an event the account answered starts soon, HiF APRES-TESTS.md
+     * §1), {@code null} otherwise.
+     */
+    public static @Nullable modelEventReminder eventReminder(@Nullable modelAlert alert, @Nullable modelKeyPrivateUser keys) {
+        if (alert == null || alert.type() != enumAlertType.eventReminder || !verified(alert, keys)) return null;
+        try {
+            return GSON.fromJson(alert.body(), modelEventReminder.class);
         } catch (JsonParseException e) {
             return null;
         }

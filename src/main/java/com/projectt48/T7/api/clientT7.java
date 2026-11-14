@@ -34,6 +34,8 @@ public final class clientT7 {
     private final stream stream;
     private final groups groups;
     private final surveys surveys;
+    private final events events;
+    private final maps maps;
     private final messages messages;
     private final users users;
     private final reports reports;
@@ -67,6 +69,8 @@ public final class clientT7 {
         this.stream.maintenance(maintenance);
         this.groups = new groups(this.transport);
         this.surveys = new surveys(this.transport);
+        this.events = new events(this.transport);
+        this.maps = new maps(this.transport, baseUrl);
         this.messages = new messages(this.transport);
         this.users = new users(this.transport);
         this.reports = new reports(this.transport);
@@ -99,6 +103,16 @@ public final class clientT7 {
     /** The surveys of the groups and of the administration (HiF APRES-TESTS.md §2). */
     public surveys surveys() {
         return surveys;
+    }
+
+    /** The events of the groups: create, answer, prove the presence (HiF APRES-TESTS.md §1). */
+    public events events() {
+        return events;
+    }
+
+    /** The map served by HiF, and the groups placed around a point (HiF APRES-TESTS.md §1). */
+    public maps maps() {
+        return maps;
     }
 
     /**
