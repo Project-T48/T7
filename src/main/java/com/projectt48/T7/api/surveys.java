@@ -38,6 +38,12 @@ public final class surveys {
     public static final String REASON_QUESTION = "survey_question";
     /** The closing date is past, or later than the circle allows. */
     public static final String REASON_CLOSING = "survey_closing";
+    /** The creator has not enough spendable points for these places (HiF 2.0.0-beta-19). */
+    public static final String REASON_POINTS = "points";
+    /** No place bought, or more than the server allows. */
+    public static final String REASON_PLACES = "survey_places";
+    /** Every place is taken: the survey is closed. */
+    public static final String REASON_FULL = "full";
     /** The survey is closed: no more answers. */
     public static final String REASON_CLOSED = "closed";
     /** This account has already answered: an answer is final. */

@@ -50,6 +50,8 @@ public final class reports {
         final serverResponse response = transport.call("insertReport", parameters);
         if (!response.successful()) return result.failure(response.reason());
 
+        // "true", "userDate", "reportExist", or "points" (HiF 2.0.0-beta-19: a report costs the penalty of its kind
+        // divided by the weight of the reporter's circle, and the reporter had not enough spendable points)
         final String code = reader.text(response.data(), "Code_Return", "reussite");
         return result.success(code != null ? code : "ok");
     }

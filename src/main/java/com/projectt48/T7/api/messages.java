@@ -106,7 +106,8 @@ public final class messages {
     /**
      * Vote pour un message. Un vote est définitif et ne compte qu'une fois : le serveur répond
      * {@code ok} s'il l'enregistre, {@code exist} si ce compte avait déjà voté, {@code author} pour
-     * son propre message. Seul {@code ok} s'annonce aux autres membres.
+     * son propre message. Seul {@code ok} s'annonce aux autres membres. A vote costs the voter 1 point divided by the
+     * weight of their circle (HiF 2.0.0-beta-19): without enough spendable points it is a failure {@code points}.
      *
      * @param idUserRequest l'auteur du point, distinct de l'auteur du message
      */
