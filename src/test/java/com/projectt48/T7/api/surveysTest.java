@@ -31,6 +31,7 @@ public class surveysTest {
         question.setType(enumSurveyQuestionType.single);
         question.setLabel("Where?");
         question.setOptions(List.of("A", "B"));
+        question.setPage(2);
         final modelSurvey survey = new modelSurvey();
         survey.setTitle("Lunch");
         survey.setQuestions(List.of(question));
@@ -42,7 +43,8 @@ public class surveysTest {
         assertEquals("s1", created.value());
         final String sent = server.requests.get(0).form().get("survey");
         assertTrue(sent, sent.contains("\"title\":\"Lunch\"") && sent.contains("\"results\":\"atClose\"")
-                && sent.contains("\"closesAt\":123") && sent.contains("\"options\":[\"A\",\"B\"]"));
+                && sent.contains("\"closesAt\":123") && sent.contains("\"options\":[\"A\",\"B\"]")
+                && sent.contains("\"page\":2"));
         assertEquals("g1", server.requests.get(0).form().get("idGroup"));
     }
 
@@ -50,7 +52,8 @@ public class surveysTest {
     public void aListGivesTheSurveysWithWhatConcernsTheAccount() {
         final fakeServer server = new fakeServer().answer("selectSurveys", fakeServer.ok("\"Survey\":[{\"idSurvey\":\"s1\","
                 + "\"title\":\"Lunch\",\"results\":\"afterAnswer\",\"closesAt\":9,\"answered\":true,\"answerCount\":3,"
-                + "\"resultsVisible\":true,\"questions\":[{\"type\":\"scale\",\"label\":\"?\",\"scaleMin\":0,\"scaleMax\":10}]}]"));
+                + "\"resultsVisible\":true,\"questions\":[{\"id\":\"q1\",\"page\":3,\"type\":\"scale\",\"label\":\"?\","
+                + "\"scaleMin\":0,\"scaleMax\":10}]}]"));
 
         final List<modelSurvey> surveys = on(server).ofGroup("u1", "g1").value();
 
@@ -58,6 +61,8 @@ public class surveysTest {
         assertTrue(surveys.get(0).isAnswered());
         assertEquals(3, surveys.get(0).getAnswerCount());
         assertEquals(enumSurveyQuestionType.scale, surveys.get(0).getQuestions().get(0).getType());
+        assertEquals("q1", surveys.get(0).getQuestions().get(0).getId());
+        assertEquals(3, surveys.get(0).getQuestions().get(0).getPage());
         assertEquals(10, surveys.get(0).getQuestions().get(0).getScaleMax());
     }
 

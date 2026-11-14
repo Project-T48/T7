@@ -32,7 +32,7 @@ public final class surveys {
     public static final String REASON_TOO_MANY = "too_many";
     /** The title is empty or too long. */
     public static final String REASON_TITLE = "survey_title";
-    /** No question, or too many. */
+    /** No question, or too many, or pages out of order (the first not 1, one skipped or going back). */
     public static final String REASON_QUESTIONS = "survey_questions";
     /** A question is not complete (label, at least two distinct options, a scale of two steps or more). */
     public static final String REASON_QUESTION = "survey_question";
