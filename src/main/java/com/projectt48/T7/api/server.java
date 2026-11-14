@@ -122,6 +122,20 @@ public final class server {
     }
 
     /**
+     * Buys, once, the right to create complex contents: events and surveys (HiF APRES-TESTS.md §1, beta-24), at the
+     * price HiF sets divided by the weight of the account's circle ({@code costs.complex_content} of the rights).
+     *
+     * @return what is left to spend, or HiF's refusal: {@code status} (fallen), {@code circle13} (banished),
+     *         {@code owned} (already bought), {@code points} (more than the spendable), {@code var}, {@code sql}
+     */
+    public result<modelItemWallet> buyComplexContent(String idUser) {
+        return walletOf(transport.call("buyItem", Map.of("idUser", idUser, "idCircle", "", "item", COMPLEX_CONTENT)));
+    }
+
+    /** The name HiF reads for the right to create complex contents. */
+    static final String COMPLEX_CONTENT = "complexContent";
+
+    /**
      * Ce que le cercle tenu et les articles achetés donnent à l'utilisateur connecté, calculé par HiF, seule source de
      * ces valeurs : l'application les lit et ne les recalcule pas. Demande une session ; le serveur ne les donne qu'au
      * compte lui-même.

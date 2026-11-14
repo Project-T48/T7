@@ -16,16 +16,21 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The surveys (HiF APRES-TESTS.md §2): always anonymous, every answer final. A member whose circle gives
- * {@code createSurvey}, or the group's creator, opens one in a group; HiF caps how long it stays open by the display
- * hours of their circle read as days.
+ * The surveys (HiF APRES-TESTS.md §2): always anonymous, every answer final. A member who bought the right to create
+ * complex contents (HiF beta-24, §1; the group's creator too) opens one in a group; HiF caps how long it stays open
+ * by the display hours of their circle read as days.
  */
 public final class surveys {
 
     /** The survey kind is forbidden in this group (its content restriction). */
     public static final String REASON_FORBIDDEN = "forbidden_survey";
-    /** Neither the circle gives {@code createSurvey} nor is the account the group's creator. */
+    /** Neither the circle gives {@code createSurvey} nor is the account the group's creator (a HiF before beta-24). */
     public static final String REASON_CIRCLE = "circle";
+    /**
+     * The account did not buy the right to create complex contents (events, surveys), the group's creator included
+     * (HiF beta-24, APRES-TESTS.md §1): {@code server().buyComplexContent} buys it.
+     */
+    public static final String REASON_COMPLEX = "complex";
     /** The circle rights could not be read: try again later. */
     public static final String REASON_RIGHTS = "rights";
     /** The author has too many surveys open in this group. */

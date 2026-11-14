@@ -126,6 +126,26 @@ public class purchaseCallsTest {
     }
 
     @Test
+    public void theRightToCreateComplexContentsIsReadAndFalseFromAnOlderHiF() {
+        assertFalse(server.rightsOf(serverResponse.success(RIGHTS)).value().complexContent());
+        final String bought = RIGHTS.replace("\"rewards\":", "\"complexContent\":true,\"costs\":{\"complex_content\":200.0,"
+                + "\"event\":20.0},\"rewards\":");
+        final modelCircleRights rights = server.rightsOf(serverResponse.success(bought)).value();
+        assertTrue(rights.complexContent());
+        assertEquals(200.0, rights.cost("complex_content"), 0);
+        assertEquals(20.0, rights.cost("event"), 0);
+    }
+
+    @Test
+    public void buyingTheRightToCreateComplexContentsCallsTheItemRoute() {
+        final Fake network = new Fake();
+        new server(new transport("https://hif.example.com", new Session(), network)).buyComplexContent("ada");
+
+        assertEquals("https://hif.example.com/buyItem", network.url.get());
+        assertEquals(Set.of("idUser", "idCircle", "item"), network.form.get().keySet());
+    }
+
+    @Test
     public void anAnswerWithoutRightsIsUnreadable() {
         assertEquals(serverResponse.REASON_UNREADABLE, server.rightsOf(serverResponse.success(WALLET)).reason());
         assertEquals("sql", server.rightsOf(serverResponse.failure("sql")).reason());
