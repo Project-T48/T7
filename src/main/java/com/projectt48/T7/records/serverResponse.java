@@ -41,6 +41,13 @@ public record serverResponse(boolean successful, @Nullable String reason, @Nulla
     public static final String REASON_UNREADABLE = "unreadable";
 
     /**
+     * Refusal of HiF 2.0.0-beta-20: the thirteenth circle keeps the two accounts apart (a banished account only reads and
+     * writes with the banished accounts and those that chose to see the thirteenth circle). Given for a vote, a report,
+     * a group to join and a survey to answer.
+     */
+    public static final String REASON_CIRCLE13 = "circle13";
+
+    /**
      * Motif d'une réponse que le client n'a pas pu déchiffrer : bibliothèques de chiffrement ou de modèles
      * incompatibles entre le client et le serveur, ou réponse qui ne vient pas de HiF (page d'erreur d'un proxy).
      */

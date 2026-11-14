@@ -46,6 +46,8 @@ public final class surveys {
     public static final String REASON_FULL = "full";
     /** The survey is closed: no more answers. */
     public static final String REASON_CLOSED = "closed";
+    /** The thirteenth circle keeps this account and the author of the survey apart. */
+    public static final String REASON_CIRCLE13 = com.projectt48.T7.records.serverResponse.REASON_CIRCLE13;
     /** This account has already answered: an answer is final. */
     public static final String REASON_ANSWERED = "exist";
     /** The results are not visible to this account (yet). */
