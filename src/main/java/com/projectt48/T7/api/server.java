@@ -4,6 +4,7 @@
 package com.projectt48.T7.api;
 
 import com.projectt48.T6.model.modelCircleRights;
+import com.projectt48.T6.enums.enumGroupContent;
 import com.projectt48.T6.enums.enumRefCircleCommon;
 import com.projectt48.T6.model.modelItemWallet;
 import com.projectt48.T6.enums.enumRefModuleVersion;
@@ -58,6 +59,29 @@ public final class server {
         final String origin = reader.text(response.data(), "Code_Return", "serverOrigin");
         final String kid = reader.text(response.data(), "Code_Return", "serverKid");
         return result.success(new serverCard(id, origin == null ? "" : origin, kid == null || kid.isBlank() ? null : kid));
+    }
+
+    /**
+     * The contents this HiF switched off for everyone (HiF beta-32, owner 2026-11-14), read on its card (same route as
+     * {@link #identity()}): T8 hides what leads to them — {@code location} is the map and everything placed on it. The
+     * contents of a group also come switched off in its {@code forbiddenContent}; this is for what lives outside a group.
+     * A HiF older than beta-32 gives nothing: it offers everything.
+     */
+    public result<java.util.Set<enumGroupContent>> disabledContents() {
+        final serverResponse response = transport.call("selectHiF", Map.of());
+        if (!response.successful()) return result.failure(response.reason());
+        return result.success(disabledOf(reader.text(response.data(), "Code_Return", "disabledContent")));
+    }
+
+    /** The kinds of a comma-separated list; a name this version does not know is skipped. */
+    static java.util.EnumSet<enumGroupContent> disabledOf(String names) {
+        final java.util.EnumSet<enumGroupContent> kinds = java.util.EnumSet.noneOf(enumGroupContent.class);
+        if (names == null) return kinds;
+        for (String name : names.split(",")) {
+            final enumGroupContent kind = enumGroupContent.of(name);
+            if (kind != null) kinds.add(kind);
+        }
+        return kinds;
     }
 
     /**

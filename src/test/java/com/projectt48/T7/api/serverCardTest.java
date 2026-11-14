@@ -46,4 +46,18 @@ public class serverCardTest {
         final fakeServer network = new fakeServer().answer("selectHiF", fakeServer.refused("connexion"));
         assertFalse(new server(network.transport(new fakeServer.memory(null, null))).card().successful());
     }
+
+    @Test
+    public void theCardSaysWhatTheServerSwitchedOff() {
+        final result<java.util.Set<com.projectt48.T6.enums.enumGroupContent>> off =
+                serverAnswering("{\"idHiF\":\"h1\",\"disabledContent\":\"image,location,event,future\"}")
+                        .disabledContents();
+        assertTrue(off.successful());
+        assertEquals(java.util.EnumSet.of(com.projectt48.T6.enums.enumGroupContent.image,
+                com.projectt48.T6.enums.enumGroupContent.location, com.projectt48.T6.enums.enumGroupContent.event),
+                off.value());
+        // a server older than HiF beta-32 offers everything
+        assertTrue(serverAnswering("{\"idHiF\":\"h1\"}").disabledContents().value().isEmpty());
+        assertTrue(serverAnswering("{\"idHiF\":\"h1\",\"disabledContent\":\"\"}").disabledContents().value().isEmpty());
+    }
 }
