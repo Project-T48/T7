@@ -36,6 +36,7 @@ public final class clientT7 {
     private final surveys surveys;
     private final events events;
     private final maps maps;
+    private final positions positions;
     private final messages messages;
     private final users users;
     private final reports reports;
@@ -71,6 +72,7 @@ public final class clientT7 {
         this.surveys = new surveys(this.transport);
         this.events = new events(this.transport);
         this.maps = new maps(this.transport, baseUrl);
+        this.positions = new positions(this.transport);
         this.messages = new messages(this.transport);
         this.users = new users(this.transport);
         this.reports = new reports(this.transport);
@@ -113,6 +115,11 @@ public final class clientT7 {
     /** The map served by HiF, and the groups placed around a point (HiF APRES-TESTS.md §1). */
     public maps maps() {
         return maps;
+    }
+
+    /** The positions shared in a group, in HiF's memory only (HiF APRES-TESTS.md §1, beta-33). */
+    public positions positions() {
+        return positions;
     }
 
     /**

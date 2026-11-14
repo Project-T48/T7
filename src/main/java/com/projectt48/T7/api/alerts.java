@@ -7,6 +7,7 @@ import com.projectt48.T6.model.modelAlert;
 import com.projectt48.T6.model.modelCircleChange;
 import com.projectt48.T6.model.modelEventReminder;
 import com.projectt48.T6.model.modelKeyPrivateUser;
+import com.projectt48.T6.model.modelSharedPosition;
 
 import org.jspecify.annotations.Nullable;
 
@@ -50,6 +51,19 @@ public final class alerts {
      */
     public static @Nullable modelEventReminder eventPlace(@Nullable modelAlert alert, @Nullable modelKeyPrivateUser keys) {
         return eventBody(alert, keys, enumAlertType.eventPlace);
+    }
+
+    /**
+     * The body of a verified {@code position} alert (a member of a group shares their position, moves, or stops: then
+     * {@code stopped}; HiF beta-33), {@code null} otherwise.
+     */
+    public static @Nullable modelSharedPosition position(@Nullable modelAlert alert, @Nullable modelKeyPrivateUser keys) {
+        if (alert == null || alert.type() != enumAlertType.position || !verified(alert, keys)) return null;
+        try {
+            return GSON.fromJson(alert.body(), modelSharedPosition.class);
+        } catch (JsonParseException e) {
+            return null;
+        }
     }
 
     private static @Nullable modelEventReminder eventBody(@Nullable modelAlert alert, @Nullable modelKeyPrivateUser keys,
