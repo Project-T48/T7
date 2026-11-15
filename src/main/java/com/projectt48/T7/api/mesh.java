@@ -51,6 +51,8 @@ public final class mesh {
     public static final String REASON_EXISTS = "exists";
     /** HiF holds no group of this account (nothing to delete). */
     public static final String REASON_NONE = "none";
+    /** One group per account, created or joined: close the connection to the current one first. */
+    public static final String REASON_ONE = "one";
     /** HiF's relay is off: the links go direct only, where both members allow it. */
     public static final String REASON_OFF = "off";
 

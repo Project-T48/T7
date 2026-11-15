@@ -27,11 +27,15 @@ public class meshDocumentTest {
         // written by modelUnify 3.2.1 on HiF (2026-11-15), byte for byte
         assertEquals("{\"exportImport\":{\"type\":\"com.projectt48.T6.model.mesh.modelMeshCharter\",\"dataModel\":"
                         + "{\"group\":\"g\",\"creator\":\"c\",\"rev\":1,\"members\":[\"a\",\"b\"],\"history\":\"catchUp\","
-                        + "\"receipt\":\"r.r.r\",\"device\":\"d.d.d\",\"iat\":5},\"minify\":true,\"sanitizationMode\":\"NONE\"}}",
+                        + "\"receipt\":\"r.r.r\",\"device\":\"d.d.d\",\"iat\":5,\"level\":false},\"minify\":true,\"sanitizationMode\":\"NONE\"}}",
                 meshDocument.canonical(new modelMeshCharter("g", "c", 1, List.of("a", "b"), "catchUp", "r.r.r", "d.d.d", 5)));
         assertEquals("{\"exportImport\":{\"type\":\"com.projectt48.T6.model.mesh.modelMeshCharter\",\"dataModel\":"
+                        + "{\"group\":\"g\",\"creator\":\"c\",\"rev\":2,\"members\":[\"c\"],\"history\":\"direct\","
+                        + "\"receipt\":\"r\",\"device\":\"d\",\"iat\":7,\"level\":true},\"minify\":true,\"sanitizationMode\":\"NONE\"}}",
+                meshDocument.canonical(new modelMeshCharter("g", "c", 2, List.of("c"), "direct", "r", "d", 7, true)));
+        assertEquals("{\"exportImport\":{\"type\":\"com.projectt48.T6.model.mesh.modelMeshCharter\",\"dataModel\":"
                         + "{\"group\":\"g\",\"creator\":\"c\",\"rev\":1,\"members\":[],\"history\":\"direct\",\"device\":\"d\","
-                        + "\"iat\":-5},\"minify\":true,\"sanitizationMode\":\"NONE\"}}",
+                        + "\"iat\":-5,\"level\":false},\"minify\":true,\"sanitizationMode\":\"NONE\"}}",
                 meshDocument.canonical(new modelMeshCharter("g", "c", 1, List.of(), "direct", null, "d", -5)));
         assertEquals("{\"exportImport\":{\"type\":\"com.projectt48.T6.model.mesh.modelMeshMessage\",\"dataModel\":"
                         + "{\"group\":\"g\",\"author\":\"a\",\"seq\":1,\"kind\":\"text\",\"body\":\"q\\\" b\\\\ s/ <>&='é"

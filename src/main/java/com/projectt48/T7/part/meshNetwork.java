@@ -191,23 +191,31 @@ public final class meshNetwork {
         return charters;
     }
 
+    /** Creates a group without the law-level rule. */
+    public result<modelMeshCharter> create(String history) {
+        return create(history, false);
+    }
+
     /**
-     * Creates a group: HiF takes the price and signs the receipt; this account is its only member. One group at a time
-     * (owner, 2026-11-15): HiF refuses with {@code exists} while this account's group exists, {@link #delete()} first.
+     * Creates a group: HiF takes the price and signs the receipt; this account is its only member. One group per
+     * account, created or joined (owner, 2026-11-15): {@code one} while this device holds a group; HiF refuses with
+     * {@code exists} while this account's group exists, {@link #delete()} first.
      *
      * @param history {@link modelMeshCharter#CATCH_UP} or {@link modelMeshCharter#DIRECT}
+     * @param level   the creator's optional rule: each member's law level at least the creator's (HiF checks it)
      */
-    public synchronized result<modelMeshCharter> create(String history) {
+    public synchronized result<modelMeshCharter> create(String history, boolean level) {
         if (!modelMeshCharter.CATCH_UP.equals(history) && !modelMeshCharter.DIRECT.equals(history)) {
             return result.failure("history");
         }
+        if (!groups.isEmpty()) return result.failure("one");
         final String problem = ensureCertificate();
         if (problem != null) return result.failure(problem);
         final result<created> receipt = hif.create();
         if (!receipt.successful() || receipt.value() == null) return result.failure(receipt.reason());
         final created made = receipt.value();
         final modelMeshCharter charter = new modelMeshCharter(made.group(), me, 1, List.of(me), history,
-                made.receipt(), certificate, clock.getAsLong());
+                made.receipt(), certificate, clock.getAsLong(), level);
         final group held = new group(sign(charter), charter);
         groups.put(charter.group(), held);
         store.charter(charter.group(), held.compact);
@@ -249,8 +257,12 @@ public final class meshNetwork {
         return result.success(held.charter);
     }
 
-    /** Joins a group this account was invited to; the links follow. */
+    /**
+     * Joins a group this account was invited to; the links follow. One group per account: {@code one} while this
+     * device holds a group (the invitation stays, to be accepted once the connection to that group is closed).
+     */
     public synchronized result<modelMeshCharter> accept(String groupId) {
+        if (!groups.isEmpty()) return result.failure("one");
         final String compact = invitations.remove(groupId);
         final modelMeshCharter charter = compact == null ? null : readCharter(compact);
         if (charter == null || !charter.members().contains(me)) return result.failure("invitation");
@@ -792,7 +804,8 @@ public final class meshNetwork {
     /** The creator writes a new revision with these members. */
     private void revise(group held, List<String> members) {
         final modelMeshCharter next = new modelMeshCharter(held.charter.group(), me, held.charter.rev() + 1,
-                List.copyOf(members), held.charter.history(), held.charter.receipt(), certificate, clock.getAsLong());
+                List.copyOf(members), held.charter.history(), held.charter.receipt(), certificate, clock.getAsLong(),
+                held.charter.level());
         held.compact = sign(next);
         held.charter = next;
         store.charter(next.group(), held.compact);

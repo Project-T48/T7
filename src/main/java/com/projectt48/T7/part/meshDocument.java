@@ -216,6 +216,7 @@ public final class meshDocument {
                 text(json, "receipt", c.receipt());
                 text(json, "device", c.device());
                 json.name("iat").value(c.iat());
+                json.name("level").value(c.level());
             } else if (content instanceof modelMeshMessage m) {
                 text(json, "group", m.group());
                 text(json, "author", m.author());

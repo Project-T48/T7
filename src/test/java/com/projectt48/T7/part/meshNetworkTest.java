@@ -158,7 +158,7 @@ public class meshNetworkTest {
         final phone bob = phone("bob");
         final phone ana = phone("ana");
         final String first = groupOf(bob, ana);
-        assertEquals("exists", bob.network.create(modelMeshCharter.CATCH_UP).reason());
+        assertEquals("one", bob.network.create(modelMeshCharter.CATCH_UP).reason());
         assertEquals(1, bob.network.groups().size());
         assertTrue(bob.network.delete().successful());
         pump();
@@ -168,6 +168,38 @@ public class meshNetworkTest {
         assertTrue(ana.network.groups().isEmpty());
         final String second = bob.network.create(modelMeshCharter.CATCH_UP).value().group();
         assertEquals(second, bob.network.groups().get(0).group());
+    }
+
+    @Test
+    public void oneGroupPerAccountCreatedOrJoined() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        final phone cid = phone("cid");
+        final String first = groupOf(bob, ana);
+        assertEquals("one", ana.network.create(modelMeshCharter.DIRECT).reason());
+        final String second = cid.network.create(modelMeshCharter.DIRECT).value().group();
+        cid.network.invite(second, "ana");
+        pump();
+        assertEquals("one", ana.network.accept(second).reason());
+        assertEquals("the invitation waits", 1, ana.network.invitations().size());
+        ana.network.leave(first);
+        pump();
+        assertTrue(ana.network.accept(second).successful());
+    }
+
+    @Test
+    public void theLawLevelRuleIsChosenAtTheCreationAndKept() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        final String group = bob.network.create(modelMeshCharter.CATCH_UP, true).value().group();
+        assertTrue(bob.network.groups().get(0).level());
+        bob.network.invite(group, "ana");
+        pump();
+        ana.network.accept(group);
+        pump();
+        assertEquals(2, bob.network.groups().get(0).rev());
+        assertTrue(bob.network.groups().get(0).level());
+        assertTrue(ana.network.groups().get(0).level());
     }
 
     @Test
