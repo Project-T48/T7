@@ -24,10 +24,12 @@ import com.projectt48.T6.model.modelRemovedUserForGroupWs;
 import com.projectt48.T6.model.modelReportedWsResponse;
 import com.projectt48.T6.model.modelRequestGroupUserWs;
 import com.projectt48.T6.model.modelUserUpdate;
+import com.projectt48.T6.model.mesh.modelMeshSignal;
 import com.projectt48.T7.interfaces.sessionStorage;
 import com.projectt48.T7.interfaces.streamListener;
 import com.projectt48.T7.interfaces.wsConnection;
 import com.projectt48.T7.part.encryption;
+import com.projectt48.T7.part.meshNetwork;
 import com.projectt48.T7.part.transport;
 import com.projectt48.T7.records.renewalOutcome;
 import org.jspecify.annotations.Nullable;
@@ -109,6 +111,11 @@ public final class stream {
     private final Gson gson = new Gson();
 
     private volatile wsConnection.@Nullable session connection;
+
+    /** The private keys HiF gave on the last opening: the serverless groups sign their signals with them. */
+    private volatile @Nullable modelKeyPrivateUser privateKey;
+    /** The serverless groups started on this client, which receive the signals ({@code meshSignalWs}). */
+    private volatile @Nullable meshNetwork mesh;
 
     /** Numéro de la dernière ouverture : une fermeture tardive de l'ancien flux ne touche pas le nouveau. */
     private volatile int generation;
@@ -303,6 +310,16 @@ public final class stream {
         return send(enumWs.alertSubscriptionWs, new modelAlertSubscription(type, receive), key);
     }
 
+    /** The private keys HiF gave on the last opening, or {@code null} before. */
+    public @Nullable modelKeyPrivateUser privateKey() {
+        return privateKey;
+    }
+
+    /** The serverless groups that receive the signals; {@code null} stops them. */
+    void mesh(@Nullable meshNetwork network) {
+        this.mesh = network;
+    }
+
     public boolean send(enumWs flag, @Nullable Object model, @Nullable String actionKey) {
         final wsConnection.session open = this.connection;
         if (open == null || !open.isOpen()) return false;
@@ -393,7 +410,11 @@ public final class stream {
             unacked++;
         }
         // frames are missing, which the protocol does not allow: the application reads everything again
-        if (gap) listener.onResume(false);
+        if (gap) {
+            listener.onResume(false);
+            final meshNetwork network = mesh;
+            if (network != null) network.online();
+        }
         dispatch(text.substring(space + 1), listener);
         final wsConnection.session open = this.connection;
         if (open != null) {
@@ -438,6 +459,8 @@ public final class stream {
             }
         }
         listener.onResume(resumed);
+        final meshNetwork network = mesh;
+        if (!resumed && network != null && privateKey != null) network.online();
     }
 
     private void acknowledged(long upTo) {
@@ -566,8 +589,15 @@ public final class stream {
                 case registeredPrivateKeyWs -> {
                     final modelPrivateKeyWs envelope = gson.fromJson(payload, modelPrivateKeyWs.class);
                     final modelKeyPrivateUser key = envelope != null ? envelope.getPrivateKey() : null;
-                    if (key != null) listener.onPrivateKey(key);
-                    else listener.onUnknownEvent(header.getFlag(), header, payload);
+                    if (key != null) {
+                        privateKey = key;
+                        listener.onPrivateKey(key);
+                        // the stream is signed now: the serverless groups knock at their members
+                        final meshNetwork network = mesh;
+                        if (network != null) network.online();
+                    } else {
+                        listener.onUnknownEvent(header.getFlag(), header, payload);
+                    }
                 }
                 case notificationMessageWs, notificationUpdateMessageWs, notificationPointMessageAddWs,
                      presCallMessageWs, removePresCallMessageWs ->
@@ -606,6 +636,12 @@ public final class stream {
                     if (alert == null || alert.type() == null) listener.onUnknownEvent(header.getFlag(), header, payload);
                     else listener.onAlert(alert);
                 }
+                case meshSignalWs -> {
+                    final modelMeshSignal signal = gson.fromJson(payload, modelMeshSignal.class);
+                    final meshNetwork network = mesh;
+                    if (signal != null && network != null) network.receive(signal);
+                    else listener.onUnknownEvent(header.getFlag(), header, payload);
+                }
                 default -> listener.onUnknownEvent(header.getFlag(), header, payload);
             }
         } catch (Exception e) {
@@ -621,7 +657,7 @@ public final class stream {
                  presCallMessageWs, removePresCallMessageWs, notificationNewGroupWs,
                  registeredGroupsAndKeysWs, notificationDisconnectToGroups, normalExitWs, failureExitWs,
                  notificationReportWs, notificationUpdateUser, notificationActionSpecialGroupWs,
-                 notificationDeleteMessageWs, notificationDeleteGroupWs, alertWs -> true;
+                 notificationDeleteMessageWs, notificationDeleteGroupWs, alertWs, meshSignalWs -> true;
             default -> false;
         };
     }

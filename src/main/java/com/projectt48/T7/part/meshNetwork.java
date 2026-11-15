@@ -1,0 +1,897 @@
+package com.projectt48.T7.part;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.projectt48.T6.enums.enumIdentityDocument;
+import com.projectt48.T6.model.mesh.modelIdentityDevice;
+import com.projectt48.T6.model.mesh.modelMeshCharter;
+import com.projectt48.T6.model.mesh.modelMeshMessage;
+import com.projectt48.T6.model.mesh.modelMeshReceipt;
+import com.projectt48.T6.model.mesh.modelMeshSignal;
+import com.projectt48.T7.interfaces.meshListener;
+import com.projectt48.T7.interfaces.meshStore;
+import com.projectt48.T7.interfaces.rtcEngine;
+import com.projectt48.T7.records.iceServers;
+import com.projectt48.T7.records.result;
+import org.jspecify.annotations.Nullable;
+
+import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.Executor;
+import java.util.function.LongSupplier;
+
+/**
+ * The serverless groups on the phone (HiF SANS-SERVEUR.md): the device key and its certificate, the charters, who links
+ * to whom, what travels over the links, the catching up. HiF only puts members in contact (it checks the charter of
+ * each signal and keeps nothing); the messages go from phone to phone, signed by their author's device.
+ *
+ * <p>Linking: a member who arrives knocks at each other member; of two members, the one whose account sorts first
+ * offers, the other answers (a knock that comes back, {@code back}, makes the first one offer). Over a new link both
+ * sides say hello: their certificate, their charter, and for each author the number up to which they hold every
+ * message; then each sends the other what it lacks (history {@code catchUp} only).
+ *
+ * <p>Threads: what comes from the stream and from WebRTC is handled on {@code events}, one at a time, under the lock of
+ * this object; what the host asks takes the lock directly. WebRTC never waits on this lock.
+ */
+public final class meshNetwork {
+
+    /** How long before its end the device certificate is renewed. */
+    static final long RENEW_BEFORE = 3L * 24 * 3600 * 1000;
+    /** The technical ceiling of HiF: every member links to every other one. */
+    public static final int MAX_MEMBERS = 12;
+    /** The longest text of a message. */
+    public static final int MAX_TEXT = 4000;
+    /** How long a refusal to give the relay (« off ») is believed before asking again. */
+    static final long ICE_OFF_MILLIS = 5 * 60_000L;
+    /** Unknown server keys are asked again at most this often. */
+    static final long KEYS_MILLIS = 10 * 60_000L;
+
+    /** What T7 asks HiF: the route {@code mesh} and the stream. */
+    public interface server {
+        /** STUN and the relay; failure {@code off} when HiF's relay is off. */
+        result<iceServers> ice();
+
+        /** The certificate of this device key. */
+        result<String> certify(String nameT8, String publicKey);
+
+        /** A new group: its receipt. */
+        result<created> create();
+
+        /** The public keys of HiF, by kid. */
+        result<Map<String, String>> keys();
+
+        /** Sends a signal over the stream; false when the stream is not open. */
+        boolean signal(modelMeshSignal signal);
+    }
+
+    /** A group HiF created. */
+    public record created(String group, String receipt, double cost, long iat) {
+    }
+
+    private final String me;
+    private final String nameT8;
+    private final server hif;
+    private final meshStore store;
+    private final rtcEngine engine;
+    private final meshListener listener;
+    private final Executor events;
+    private final LongSupplier clock;
+    private final SecureRandom random = new SecureRandom();
+
+    private volatile boolean allowDirect;
+    private boolean started;
+    private meshDocument.@Nullable key device;
+    private @Nullable String certificate;
+    private final Map<String, byte[]> serverKeys = new HashMap<>();
+    private long keysAskedAt = Long.MIN_VALUE / 2;
+    private @Nullable iceServers ice;
+    private long iceOffUntil;
+    private final Map<String, group> groups = new LinkedHashMap<>();
+    private final Map<String, String> invitations = new LinkedHashMap<>();
+
+    /** A group held on this device. */
+    private static final class group {
+        String compact;
+        modelMeshCharter charter;
+        final Map<String, link> links = new HashMap<>();
+
+        group(String compact, modelMeshCharter charter) {
+            this.compact = compact;
+            this.charter = charter;
+        }
+    }
+
+    /** A link with one member of one group. */
+    private static final class link {
+        final String peer;
+        final String id;
+        final boolean offerer;
+        rtcEngine.@Nullable peer rtc;
+        boolean open;
+        boolean answered;
+        /** The certificate the member presented in its hello, once checked. */
+        @Nullable String peerCertificate;
+
+        link(String peer, String id, boolean offerer) {
+            this.peer = peer;
+            this.id = id;
+            this.offerer = offerer;
+        }
+    }
+
+    /**
+     * @param me     this account
+     * @param nameT8 this installation, written in the device certificate
+     * @param events where the signals and the WebRTC events are handled, one at a time
+     */
+    public meshNetwork(String me, String nameT8, server hif, meshStore store, rtcEngine engine, meshListener listener,
+                       Executor events, LongSupplier clock) {
+        this.me = me;
+        this.nameT8 = nameT8;
+        this.hif = hif;
+        this.store = store;
+        this.engine = engine;
+        this.listener = listener;
+        this.events = events;
+        this.clock = clock;
+    }
+
+    // ================================================================== what the host asks
+
+    /** Reads the groups this device holds; the links come when the stream is open ({@link #online}). */
+    public synchronized void start() {
+        if (started) return;
+        started = true;
+        final byte[] seed = store.deviceSeed();
+        if (seed != null) device = meshDocument.key.of(seed);
+        certificate = store.certificate();
+        for (Map.Entry<String, String> known : store.serverKeys().entrySet()) {
+            try {
+                serverKeys.put(known.getKey(), meshDocument.fromBase64url(known.getValue()));
+            } catch (IllegalArgumentException ignored) {
+                // a damaged entry: asked again when needed
+            }
+        }
+        for (String compact : store.charters()) {
+            final modelMeshCharter charter = readCharter(compact);
+            if (charter != null && charter.members().contains(me)) {
+                groups.put(charter.group(), new group(compact, charter));
+            }
+        }
+    }
+
+    /** Lets the links go direct (the device address shown to the member) when the member allows it too. */
+    public void allowDirect(boolean allow) {
+        this.allowDirect = allow;
+    }
+
+    /** The charters of the groups this device holds. */
+    public synchronized List<modelMeshCharter> groups() {
+        final List<modelMeshCharter> charters = new ArrayList<>();
+        for (group held : groups.values()) charters.add(held.charter);
+        return charters;
+    }
+
+    /** The invitations waiting for an answer. */
+    public synchronized List<modelMeshCharter> invitations() {
+        final List<modelMeshCharter> charters = new ArrayList<>();
+        for (String compact : invitations.values()) {
+            final modelMeshCharter charter = readCharter(compact);
+            if (charter != null) charters.add(charter);
+        }
+        return charters;
+    }
+
+    /**
+     * Creates a group: HiF takes the price and signs the receipt; this account is its only member. The previous group
+     * this account created goes silent (one group at a time).
+     *
+     * @param history {@link modelMeshCharter#CATCH_UP} or {@link modelMeshCharter#DIRECT}
+     */
+    public synchronized result<modelMeshCharter> create(String history) {
+        if (!modelMeshCharter.CATCH_UP.equals(history) && !modelMeshCharter.DIRECT.equals(history)) {
+            return result.failure("history");
+        }
+        final String problem = ensureCertificate();
+        if (problem != null) return result.failure(problem);
+        final result<created> receipt = hif.create();
+        if (!receipt.successful() || receipt.value() == null) return result.failure(receipt.reason());
+        for (group previous : new ArrayList<>(groups.values())) {
+            if (me.equals(previous.charter.creator())) gone(previous, "stale");
+        }
+        final created made = receipt.value();
+        final modelMeshCharter charter = new modelMeshCharter(made.group(), me, 1, List.of(me), history,
+                made.receipt(), certificate, clock.getAsLong());
+        final group held = new group(sign(charter), charter);
+        groups.put(charter.group(), held);
+        store.charter(charter.group(), held.compact);
+        return result.success(charter);
+    }
+
+    /** The creator invites an account: a new revision of the charter, sent to the invitee. */
+    public synchronized result<modelMeshCharter> invite(String groupId, String account) {
+        final group held = groups.get(groupId);
+        if (held == null || !me.equals(held.charter.creator())) return result.failure("creator");
+        if (account == null || account.isBlank() || held.charter.members().contains(account)) {
+            return result.failure("member");
+        }
+        if (held.charter.members().size() >= MAX_MEMBERS) return result.failure("limit");
+        final String problem = ensureCertificate();
+        if (problem != null) return result.failure(problem);
+        final List<String> members = new ArrayList<>(held.charter.members());
+        members.add(account);
+        revise(held, members);
+        if (!hif.signal(new modelMeshSignal(held.compact, null, account, modelMeshSignal.INVITE, ""))) {
+            return result.failure("stream");
+        }
+        return result.success(held.charter);
+    }
+
+    /** The creator takes a member out: a new revision, and the member is told (with the revision it was in). */
+    public synchronized result<modelMeshCharter> remove(String groupId, String account) {
+        final group held = groups.get(groupId);
+        if (held == null || !me.equals(held.charter.creator())) return result.failure("creator");
+        if (me.equals(account) || !held.charter.members().contains(account)) return result.failure("member");
+        final String problem = ensureCertificate();
+        if (problem != null) return result.failure(problem);
+        final String before = held.compact;
+        final List<String> members = new ArrayList<>(held.charter.members());
+        members.remove(account);
+        revise(held, members);
+        hif.signal(new modelMeshSignal(before, null, account, modelMeshSignal.BYE, bye("removed")));
+        close(held, account);
+        return result.success(held.charter);
+    }
+
+    /** Joins a group this account was invited to; the links follow. */
+    public synchronized result<modelMeshCharter> accept(String groupId) {
+        final String compact = invitations.remove(groupId);
+        final modelMeshCharter charter = compact == null ? null : readCharter(compact);
+        if (charter == null || !charter.members().contains(me)) return result.failure("invitation");
+        final String problem = ensureCertificate();
+        if (problem != null) return result.failure(problem);
+        final group held = new group(compact, charter);
+        groups.put(groupId, held);
+        store.charter(groupId, compact);
+        hif.signal(new modelMeshSignal(compact, null, charter.creator(), modelMeshSignal.ACCEPT, ""));
+        listener.onCharter(charter);
+        knockAll(held);
+        return result.success(charter);
+    }
+
+    /** Does not join a group this account was invited to. */
+    public synchronized void decline(String groupId) {
+        final String compact = invitations.remove(groupId);
+        final modelMeshCharter charter = compact == null ? null : readCharter(compact);
+        if (charter != null) {
+            hif.signal(new modelMeshSignal(compact, null, charter.creator(), modelMeshSignal.DECLINE, ""));
+        }
+    }
+
+    /**
+     * Leaves a group. A member says so to every member (and leaves a signed note that reaches an absent creator by
+     * the catching up); the creator closes the group for everyone.
+     */
+    public synchronized void leave(String groupId) {
+        final group held = groups.get(groupId);
+        if (held == null) return;
+        final boolean creator = me.equals(held.charter.creator());
+        if (!creator && device != null && certificate != null) {
+            publish(held, modelMeshMessage.LEAVE, "");
+        }
+        for (String member : held.charter.members()) {
+            if (!member.equals(me)) {
+                hif.signal(new modelMeshSignal(held.compact, null, member, modelMeshSignal.BYE,
+                        bye(creator ? "closed" : "left")));
+            }
+        }
+        forget(held);
+    }
+
+    /** Sends a text to the group: kept here, and sent to every member linked now. */
+    public synchronized result<modelMeshMessage> send(String groupId, String text) {
+        final group held = groups.get(groupId);
+        if (held == null) return result.failure("group");
+        if (text == null || text.isEmpty() || text.length() > MAX_TEXT) return result.failure("text");
+        final String problem = ensureCertificate();
+        if (problem != null) return result.failure(problem);
+        return result.success(publish(held, modelMeshMessage.TEXT, text));
+    }
+
+    /** The creator names the group (the name travels between members only). */
+    public synchronized result<modelMeshMessage> rename(String groupId, String name) {
+        final group held = groups.get(groupId);
+        if (held == null || !me.equals(held.charter.creator())) return result.failure("creator");
+        if (name == null || name.isBlank() || name.length() > 120) return result.failure("name");
+        final String problem = ensureCertificate();
+        if (problem != null) return result.failure(problem);
+        return result.success(publish(held, modelMeshMessage.NAME, name.strip()));
+    }
+
+    /** Closes every link (the account signs out, the application stops). */
+    public synchronized void stop() {
+        for (group held : groups.values()) {
+            for (String peer : new ArrayList<>(held.links.keySet())) close(held, peer);
+        }
+    }
+
+    // ================================================================== what comes from the stream
+
+    /** The stream is open and signed: knock at the members not linked. */
+    public void online() {
+        events.execute(() -> {
+            synchronized (meshNetwork.this) {
+                if (ensureCertificate() == null) {
+                    for (group held : new ArrayList<>(groups.values())) knockAll(held);
+                }
+            }
+        });
+    }
+
+    /** A signal HiF passed on: handled in order, on {@code events}. */
+    public void receive(modelMeshSignal signal) {
+        if (signal == null) return;
+        events.execute(() -> {
+            synchronized (meshNetwork.this) {
+                handle(signal);
+            }
+        });
+    }
+
+    private void handle(modelMeshSignal signal) {
+        final String from = signal.from();
+        final modelMeshCharter charter = readCharter(signal.charter());
+        if (from == null || signal.kind() == null || charter == null) return;
+        final group held = groups.get(charter.group());
+        final JsonObject body = json(signal.body());
+        switch (signal.kind()) {
+            case modelMeshSignal.INVITE -> {
+                if (!from.equals(charter.creator()) || !charter.members().contains(me)) return;
+                if (held != null) {
+                    adopt(held, signal.charter(), charter);
+                } else {
+                    invitations.put(charter.group(), signal.charter());
+                    listener.onInvite(charter);
+                }
+            }
+            case modelMeshSignal.ACCEPT, modelMeshSignal.DECLINE -> {
+                if (held == null || !me.equals(held.charter.creator())) return;
+                final boolean accepted = modelMeshSignal.ACCEPT.equals(signal.kind());
+                listener.onAnswer(held.charter.group(), from, accepted);
+                if (!accepted) remove(held.charter.group(), from);
+            }
+            case modelMeshSignal.KNOCK -> {
+                if (held == null) return;
+                adopt(held, signal.charter(), charter);
+                knocked(held, from, flag(body, "back"), flag(body, "direct"));
+            }
+            case modelMeshSignal.OFFER -> {
+                if (held == null) return;
+                adopt(held, signal.charter(), charter);
+                offered(held, from, text(body, "id"), text(body, "sdp"), flag(body, "direct"));
+            }
+            case modelMeshSignal.ANSWER -> {
+                if (held == null) return;
+                final link current = held.links.get(from);
+                final String sdp = text(body, "sdp");
+                if (current != null && current.offerer && !current.answered && current.rtc != null && sdp != null
+                        && current.id.equals(text(body, "id"))) {
+                    current.answered = true;
+                    current.rtc.accept(sdp);
+                }
+            }
+            case modelMeshSignal.BYE -> {
+                if (held == null) return;
+                final String why = text(body, "why");
+                close(held, from);
+                if (from.equals(held.charter.creator()) && ("removed".equals(why) || "closed".equals(why))) {
+                    gone(held, why);
+                } else if ("left".equals(why) && me.equals(held.charter.creator())) {
+                    remove(held.charter.group(), from);
+                }
+            }
+            case modelMeshSignal.ABSENT -> {
+                // the member is not on the stream: a link waiting for it goes
+                if (held != null) {
+                    final link waiting = held.links.get(from);
+                    if (waiting != null && !waiting.open) close(held, from);
+                }
+            }
+            case modelMeshSignal.REFUSED -> refused(held, charter, from, signal.body());
+            default -> {
+                // a kind this version does not know
+            }
+        }
+    }
+
+    private void refused(@Nullable group held, modelMeshCharter charter, String member, @Nullable String body) {
+        final String reason = body == null ? "" : body.substring(body.indexOf(':') + 1);
+        if (held == null) {
+            listener.onProblem(charter.group(), member, reason);
+            return;
+        }
+        final link waiting = held.links.get(member);
+        if (waiting != null && !waiting.open) close(held, member);
+        if ("stale".equals(reason)) {
+            gone(held, "stale");
+        } else if ("device".equals(reason) && me.equals(held.charter.creator())) {
+            // this device's certificate ended: renewed, and the charter signed again
+            certificate = null;
+            if (ensureCertificate() == null) listener.onProblem(charter.group(), member, "retry");
+        } else {
+            listener.onProblem(charter.group(), member, reason);
+        }
+    }
+
+    // ================================================================== linking
+
+    private void knockAll(group held) {
+        for (String member : held.charter.members()) {
+            final link current = held.links.get(member);
+            if (!member.equals(me) && (current == null || !current.open)) knock(held, member, false);
+        }
+    }
+
+    private void knock(group held, String member, boolean back) {
+        final JsonObject body = new JsonObject();
+        body.addProperty("back", back);
+        body.addProperty("direct", allowDirect);
+        hif.signal(new modelMeshSignal(held.compact, null, member, modelMeshSignal.KNOCK, body.toString()));
+    }
+
+    private void knocked(group held, String from, boolean back, boolean direct) {
+        if (from.equals(me) || !held.charter.members().contains(from)) return;
+        link current = held.links.get(from);
+        if (!back && current != null) {
+            // the member arrives again (it restarted): the old link is worth nothing
+            close(held, from);
+            current = null;
+        }
+        if (me.compareTo(from) < 0) {
+            if (current == null) offer(held, from, direct);
+        } else if (!back) {
+            knock(held, from, true);
+        }
+    }
+
+    private void offer(group held, String peer, boolean peerDirect) {
+        final boolean direct = allowDirect && peerDirect;
+        final iceServers servers = ice();
+        if (servers == null && !direct) {
+            listener.onProblem(held.charter.group(), peer, "relay");
+            return;
+        }
+        final link created = new link(peer, newId(), true);
+        held.links.put(peer, created);
+        created.rtc = engine.create(servers, !direct, events(held, created));
+        final String groupId = held.charter.group();
+        created.rtc.offer(sdp -> events.execute(() -> {
+            synchronized (meshNetwork.this) {
+                final group now = groups.get(groupId);
+                if (now == null || now.links.get(peer) != created) return;
+                final JsonObject body = new JsonObject();
+                body.addProperty("id", created.id);
+                body.addProperty("sdp", sdp);
+                body.addProperty("direct", direct);
+                hif.signal(new modelMeshSignal(now.compact, null, peer, modelMeshSignal.OFFER, body.toString()));
+            }
+        }), failure -> failed(groupId, created));
+    }
+
+    private void offered(group held, String from, @Nullable String id, @Nullable String sdp, boolean direct) {
+        // the member that sorts first offers: an offer the other way round is not followed
+        if (id == null || sdp == null || from.compareTo(me) >= 0 || !held.charter.members().contains(from)) return;
+        close(held, from);
+        final boolean both = direct && allowDirect;
+        final iceServers servers = ice();
+        if (servers == null && !both) {
+            listener.onProblem(held.charter.group(), from, "relay");
+            return;
+        }
+        final link created = new link(from, id, false);
+        held.links.put(from, created);
+        created.rtc = engine.create(servers, !both, events(held, created));
+        final String groupId = held.charter.group();
+        created.rtc.answer(sdp, answer -> events.execute(() -> {
+            synchronized (meshNetwork.this) {
+                final group now = groups.get(groupId);
+                if (now == null || now.links.get(from) != created) return;
+                final JsonObject body = new JsonObject();
+                body.addProperty("id", id);
+                body.addProperty("sdp", answer);
+                hif.signal(new modelMeshSignal(now.compact, null, from, modelMeshSignal.ANSWER, body.toString()));
+            }
+        }), failure -> failed(groupId, created));
+    }
+
+    private void failed(String groupId, link failed) {
+        events.execute(() -> {
+            synchronized (meshNetwork.this) {
+                final group held = groups.get(groupId);
+                if (held == null || held.links.get(failed.peer) != failed) return;
+                close(held, failed.peer);
+                listener.onProblem(groupId, failed.peer, "link");
+            }
+        });
+    }
+
+    private rtcEngine.events events(group held, link owner) {
+        final String groupId = held.charter.group();
+        return new rtcEngine.events() {
+            @Override
+            public void onOpen() {
+                events.execute(() -> {
+                    synchronized (meshNetwork.this) {
+                        final group now = groups.get(groupId);
+                        if (now == null || now.links.get(owner.peer) != owner || owner.open) return;
+                        owner.open = true;
+                        listener.onLink(groupId, owner.peer, true);
+                        hello(now, owner);
+                    }
+                });
+            }
+
+            @Override
+            public void onText(String text) {
+                events.execute(() -> {
+                    synchronized (meshNetwork.this) {
+                        final group now = groups.get(groupId);
+                        if (now != null && now.links.get(owner.peer) == owner && owner.open) data(now, owner, text);
+                    }
+                });
+            }
+
+            @Override
+            public void onClosed() {
+                events.execute(() -> {
+                    synchronized (meshNetwork.this) {
+                        final group now = groups.get(groupId);
+                        if (now != null && now.links.get(owner.peer) == owner) {
+                            now.links.remove(owner.peer);
+                            if (owner.open) listener.onLink(groupId, owner.peer, false);
+                        }
+                    }
+                });
+            }
+        };
+    }
+
+    private void close(group held, String peer) {
+        final link current = held.links.remove(peer);
+        if (current == null) return;
+        if (current.rtc != null) current.rtc.close();
+        if (current.open) listener.onLink(held.charter.group(), peer, false);
+    }
+
+    // ================================================================== over a link
+
+    private void hello(group held, link owner) {
+        final JsonObject hello = new JsonObject();
+        hello.addProperty("t", "hello");
+        hello.addProperty("device", certificate);
+        hello.addProperty("charter", held.compact);
+        final JsonObject have = new JsonObject();
+        if (modelMeshCharter.CATCH_UP.equals(held.charter.history())) {
+            for (Map.Entry<String, Long> entry : store.held(held.charter.group()).entrySet()) {
+                have.addProperty(entry.getKey(), entry.getValue());
+            }
+        }
+        hello.add("have", have);
+        if (owner.rtc != null) owner.rtc.send(hello.toString());
+    }
+
+    private void data(group held, link owner, String text) {
+        final JsonObject data = json(text);
+        final String type = text(data, "t");
+        if (type == null) return;
+        switch (type) {
+            case "hello" -> {
+                final String device = text(data, "device");
+                final modelIdentityDevice checked = readCertificate(device, owner.peer);
+                if (checked == null || checked.exp() < clock.getAsLong()) {
+                    close(held, owner.peer);
+                    listener.onProblem(held.charter.group(), owner.peer, "device");
+                    return;
+                }
+                owner.peerCertificate = device;
+                final String charter = text(data, "charter");
+                final modelMeshCharter read = readCharter(charter);
+                if (read != null) adopt(held, charter, read);
+                if (groups.get(held.charter.group()) != held || held.links.get(owner.peer) != owner) return;
+                if (modelMeshCharter.CATCH_UP.equals(held.charter.history())) catchUp(held, owner, data);
+            }
+            case "msg" -> {
+                final String message = text(data, "doc");
+                final String device = text(data, "device");
+                if (message != null && device != null) take(held, message, device);
+            }
+            case "charter" -> {
+                final String charter = text(data, "charter");
+                final modelMeshCharter read = readCharter(charter);
+                if (read != null) adopt(held, charter, read);
+            }
+            default -> {
+                // a kind this version does not know
+            }
+        }
+    }
+
+    /** Sends the member what it lacks, author by author. */
+    private void catchUp(group held, link owner, JsonObject hello) {
+        final JsonObject have = hello.has("have") && hello.get("have").isJsonObject()
+                ? hello.getAsJsonObject("have") : new JsonObject();
+        for (String author : store.held(held.charter.group()).keySet()) {
+            long after = 0;
+            try {
+                if (have.has(author)) after = have.get(author).getAsLong();
+            } catch (RuntimeException unreadable) {
+                after = 0;
+            }
+            for (String[] kept : store.messagesAfter(held.charter.group(), author, after)) {
+                if (owner.rtc == null || !owner.rtc.send(envelope(kept[0], kept[1]))) return;
+            }
+        }
+    }
+
+    /** A message from a link: kept and shown when it is new and its signature holds. */
+    private void take(group held, String compact, String device) {
+        final modelMeshMessage message;
+        try {
+            final meshDocument document = meshDocument.parse(compact).requireType(enumIdentityDocument.meshMessage);
+            final modelMeshMessage read = document.content(modelMeshMessage.class);
+            final modelIdentityDevice author = readCertificate(device, read.author());
+            if (author == null || !document.signedBy(meshDocument.fromBase64url(author.key()))) return;
+            message = read;
+        } catch (meshDocument.refused | IllegalArgumentException unreadable) {
+            return;
+        }
+        if (!held.charter.group().equals(message.group()) || message.seq() < 1 || message.author() == null) return;
+        final boolean member = held.charter.members().contains(message.author());
+        final String kind = message.kind();
+        if (modelMeshMessage.TEXT.equals(kind)) {
+            if (!member) return;
+        } else if (modelMeshMessage.NAME.equals(kind)) {
+            if (!message.author().equals(held.charter.creator())) return;
+        } else if (!modelMeshMessage.LEAVE.equals(kind)) {
+            return;
+        }
+        if (!store.message(held.charter.group(), message.author(), message.seq(), compact, device)) return;
+        if (modelMeshMessage.LEAVE.equals(kind)) {
+            if (member && me.equals(held.charter.creator())) remove(held.charter.group(), message.author());
+            return;
+        }
+        listener.onMessage(message);
+    }
+
+    private modelMeshMessage publish(group held, String kind, String body) {
+        final long seq = store.held(held.charter.group()).getOrDefault(me, 0L) + 1;
+        final modelMeshMessage message = new modelMeshMessage(held.charter.group(), me, seq, kind, body,
+                clock.getAsLong());
+        final String compact = meshDocument.sign(enumIdentityDocument.meshMessage, device, message).compact();
+        store.message(held.charter.group(), me, seq, compact, certificate);
+        final String envelope = envelope(compact, certificate);
+        for (link current : held.links.values()) {
+            if (current.open && current.rtc != null) current.rtc.send(envelope);
+        }
+        return message;
+    }
+
+    private static String envelope(String message, String certificate) {
+        final JsonObject envelope = new JsonObject();
+        envelope.addProperty("t", "msg");
+        envelope.addProperty("doc", message);
+        envelope.addProperty("device", certificate);
+        return envelope.toString();
+    }
+
+    // ================================================================== charters
+
+    /** A higher revision of a held group, checked: kept, shown, and passed to the links. */
+    private void adopt(group held, @Nullable String compact, modelMeshCharter charter) {
+        if (compact == null || !held.charter.group().equals(charter.group())
+                || !held.charter.creator().equals(charter.creator()) || charter.rev() <= held.charter.rev()) {
+            return;
+        }
+        held.compact = compact;
+        held.charter = charter;
+        store.charter(charter.group(), compact);
+        if (!charter.members().contains(me)) {
+            gone(held, "removed");
+            return;
+        }
+        for (String peer : new ArrayList<>(held.links.keySet())) {
+            if (!charter.members().contains(peer)) close(held, peer);
+        }
+        listener.onCharter(charter);
+        pushCharter(held);
+    }
+
+    /** The creator writes a new revision with these members. */
+    private void revise(group held, List<String> members) {
+        final modelMeshCharter next = new modelMeshCharter(held.charter.group(), me, held.charter.rev() + 1,
+                List.copyOf(members), held.charter.history(), held.charter.receipt(), certificate, clock.getAsLong());
+        held.compact = sign(next);
+        held.charter = next;
+        store.charter(next.group(), held.compact);
+        listener.onCharter(next);
+        pushCharter(held);
+    }
+
+    private void pushCharter(group held) {
+        final JsonObject push = new JsonObject();
+        push.addProperty("t", "charter");
+        push.addProperty("charter", held.compact);
+        final String text = push.toString();
+        for (link current : held.links.values()) {
+            if (current.open && current.rtc != null) current.rtc.send(text);
+        }
+    }
+
+    private void gone(group held, String why) {
+        forget(held);
+        listener.onGone(held.charter.group(), why);
+    }
+
+    private void forget(group held) {
+        for (String peer : new ArrayList<>(held.links.keySet())) close(held, peer);
+        groups.remove(held.charter.group());
+        store.forget(held.charter.group());
+    }
+
+    private String sign(modelMeshCharter charter) {
+        return meshDocument.sign(enumIdentityDocument.meshCharter, device, charter).compact();
+    }
+
+    // ================================================================== checking documents
+
+    /**
+     * A charter whose signatures hold: the creator's device certificate signed by HiF, the charter by that device,
+     * the receipt by HiF, for the same group and creator. Whether the receipt is the creator's last, only HiF knows:
+     * it checks it at each signal.
+     */
+    private @Nullable modelMeshCharter readCharter(@Nullable String compact) {
+        try {
+            final meshDocument document = meshDocument.parse(compact).requireType(enumIdentityDocument.meshCharter);
+            final modelMeshCharter charter = document.content(modelMeshCharter.class);
+            if (charter.group() == null || charter.creator() == null || charter.members() == null
+                    || charter.members().contains(null) || charter.rev() < 1) {
+                return null;
+            }
+            final modelIdentityDevice device = readCertificate(charter.device(), charter.creator());
+            if (device == null || !document.signedBy(meshDocument.fromBase64url(device.key()))) return null;
+            final meshDocument receiptDocument = meshDocument.parse(charter.receipt())
+                    .requireType(enumIdentityDocument.meshReceipt);
+            if (!receiptDocument.signedBy(serverKey(receiptDocument.kid()))) return null;
+            final modelMeshReceipt receipt = receiptDocument.content(modelMeshReceipt.class);
+            if (!charter.group().equals(receipt.group()) || !charter.creator().equals(receipt.creator())) return null;
+            return charter;
+        } catch (meshDocument.refused | IllegalArgumentException unreadable) {
+            return null;
+        }
+    }
+
+    /** A device certificate signed by HiF for this account (its end is checked where it matters). */
+    private @Nullable modelIdentityDevice readCertificate(@Nullable String compact, @Nullable String account) {
+        try {
+            final meshDocument document = meshDocument.parse(compact).requireType(enumIdentityDocument.device);
+            if (!document.signedBy(serverKey(document.kid()))) return null;
+            final modelIdentityDevice device = document.content(modelIdentityDevice.class);
+            return account != null && account.equals(device.sub()) && device.key() != null ? device : null;
+        } catch (meshDocument.refused unreadable) {
+            return null;
+        }
+    }
+
+    /** A public key of HiF; an unknown kid makes T7 ask HiF again, at most every ten minutes. */
+    private byte @Nullable [] serverKey(String kid) {
+        byte[] key = serverKeys.get(kid);
+        if (key != null) return key;
+        final long now = clock.getAsLong();
+        if (now - keysAskedAt < KEYS_MILLIS) return null;
+        keysAskedAt = now;
+        final result<Map<String, String>> asked = hif.keys();
+        if (!asked.successful() || asked.value() == null) return null;
+        for (Map.Entry<String, String> entry : asked.value().entrySet()) {
+            try {
+                serverKeys.put(entry.getKey(), meshDocument.fromBase64url(entry.getValue()));
+            } catch (IllegalArgumentException ignored) {
+                // a key that cannot be read is not kept
+            }
+        }
+        final Map<String, String> kept = new LinkedHashMap<>();
+        for (Map.Entry<String, byte[]> entry : serverKeys.entrySet()) {
+            kept.put(entry.getKey(), meshDocument.base64url(entry.getValue()));
+        }
+        store.serverKeys(kept);
+        return serverKeys.get(kid);
+    }
+
+    // ================================================================== the device key
+
+    /**
+     * A device key and a certificate valid for three days more at least; a new certificate makes the creator sign its
+     * charters again.
+     *
+     * @return null, or why there is none
+     */
+    private @Nullable String ensureCertificate() {
+        if (device == null) {
+            device = meshDocument.key.generate();
+            store.deviceSeed(device.seed());
+            certificate = null;
+        }
+        final modelIdentityDevice current = certificate == null ? null : readCertificate(certificate, me);
+        if (current != null && device.publicKeyText().equals(current.key())
+                && current.exp() - clock.getAsLong() > RENEW_BEFORE) {
+            return null;
+        }
+        final result<String> issued = hif.certify(nameT8, device.publicKeyText());
+        if (!issued.successful() || issued.value() == null || readCertificate(issued.value(), me) == null) {
+            return issued.successful() ? "device" : issued.reason();
+        }
+        certificate = issued.value();
+        store.certificate(certificate);
+        for (group held : groups.values()) {
+            if (me.equals(held.charter.creator())) revise(held, held.charter.members());
+        }
+        return null;
+    }
+
+    // ================================================================== small things
+
+    /** STUN and the relay, asked again before they end; null when HiF's relay is off. */
+    private @Nullable iceServers ice() {
+        final long now = clock.getAsLong();
+        if (ice != null && ice.expiresAt() - now > 5 * 60_000L) return ice;
+        if (now < iceOffUntil) return null;
+        final result<iceServers> asked = hif.ice();
+        if (asked.successful() && asked.value() != null) {
+            ice = asked.value();
+            return ice;
+        }
+        if ("off".equals(asked.reason())) iceOffUntil = now + ICE_OFF_MILLIS;
+        return null;
+    }
+
+    private String newId() {
+        final byte[] bytes = new byte[9];
+        random.nextBytes(bytes);
+        return meshDocument.base64url(bytes);
+    }
+
+    private static String bye(String why) {
+        final JsonObject body = new JsonObject();
+        body.addProperty("why", why);
+        return body.toString();
+    }
+
+    private static JsonObject json(@Nullable String text) {
+        if (text == null || text.isEmpty()) return new JsonObject();
+        try {
+            final var parsed = JsonParser.parseString(text);
+            return parsed.isJsonObject() ? parsed.getAsJsonObject() : new JsonObject();
+        } catch (RuntimeException unreadable) {
+            return new JsonObject();
+        }
+    }
+
+    private static @Nullable String text(JsonObject object, String name) {
+        try {
+            return object.has(name) && !object.get(name).isJsonNull() ? object.get(name).getAsString() : null;
+        } catch (RuntimeException unreadable) {
+            return null;
+        }
+    }
+
+    private static boolean flag(JsonObject object, String name) {
+        try {
+            return object.has(name) && object.get(name).getAsBoolean();
+        } catch (RuntimeException unreadable) {
+            return false;
+        }
+    }
+}

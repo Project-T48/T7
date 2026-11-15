@@ -1,0 +1,59 @@
+package com.projectt48.T7.interfaces;
+
+import com.projectt48.T7.records.iceServers;
+import org.jspecify.annotations.Nullable;
+
+import java.util.function.Consumer;
+
+/**
+ * The WebRTC of the host (HiF SANS-SERVEUR.md §2): T7 decides who links to whom and what travels; the host brings the
+ * mechanics (libwebrtc on Android), with data channels only. Same reason as {@link wsConnection}: T7 runs on the JVM
+ * and on Android, and its tests run with a fake engine.
+ *
+ * <p>The descriptions are complete: the host waits until its candidates are gathered before handing an offer or an
+ * answer over (no trickle), so one offer and one answer make a link.
+ */
+public interface rtcEngine {
+
+    /**
+     * A new link to one member.
+     *
+     * @param ice       STUN and the relay of HiF; {@code null} when HiF's relay is off
+     * @param relayOnly true: only through the relay ({@code iceTransportPolicy = relay}), the member never sees this
+     *                  device's address; false: direct first (both members allowed it)
+     * @param events    what the link reports, on any thread
+     */
+    peer create(@Nullable iceServers ice, boolean relayOnly, events events);
+
+    /** One link, from its offer to its close. */
+    interface peer {
+
+        /** The side that offers: creates the data channel and the offer; {@code done} gets the complete description. */
+        void offer(Consumer<String> done, Consumer<String> failed);
+
+        /** The side that answers an offer; {@code done} gets the complete answer. */
+        void answer(String offer, Consumer<String> done, Consumer<String> failed);
+
+        /** The offering side takes the answer. */
+        void accept(String answer);
+
+        /** Sends a text over the data channel; false when it is not open. */
+        boolean send(String text);
+
+        /** Closes the link; {@link events#onClosed} follows. */
+        void close();
+    }
+
+    /** What a link reports. */
+    interface events {
+
+        /** The data channel is open. */
+        void onOpen();
+
+        /** A text came over the data channel. */
+        void onText(String text);
+
+        /** The link is gone (closed, failed, or the other side left). */
+        void onClosed();
+    }
+}

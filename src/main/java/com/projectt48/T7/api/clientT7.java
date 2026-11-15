@@ -43,6 +43,7 @@ public final class clientT7 {
     private final server server;
     private final resources resources;
     private final identity identity;
+    private final mesh mesh;
     private final maintenance maintenance = new maintenance();
 
     /**
@@ -79,6 +80,7 @@ public final class clientT7 {
         this.server = new server(this.transport);
         this.resources = new resources(baseUrl);
         this.identity = new identity(this.transport, session);
+        this.mesh = new mesh(this.transport, this.stream);
     }
 
     /**
@@ -183,6 +185,11 @@ public final class clientT7 {
      */
     public resources resources() {
         return resources;
+    }
+
+    /** The serverless groups: members linked by WebRTC, HiF only putting them in contact (HiF SANS-SERVEUR.md). */
+    public mesh mesh() {
+        return mesh;
     }
 
     /** L'identité par serveur maître : documents gardés, ticket d'entrée, entrée sur un secondaire. */

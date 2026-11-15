@@ -1,0 +1,656 @@
+package com.projectt48.T7.part;
+
+import com.projectt48.T6.enums.enumIdentityDocument;
+import com.projectt48.T6.model.mesh.modelIdentityDevice;
+import com.projectt48.T6.model.mesh.modelMeshCharter;
+import com.projectt48.T6.model.mesh.modelMeshMessage;
+import com.projectt48.T6.model.mesh.modelMeshReceipt;
+import com.projectt48.T6.model.mesh.modelMeshSignal;
+import com.projectt48.T7.interfaces.meshListener;
+import com.projectt48.T7.interfaces.meshStore;
+import com.projectt48.T7.interfaces.rtcEngine;
+import com.projectt48.T7.records.iceServers;
+import com.projectt48.T7.records.result;
+import org.jspecify.annotations.Nullable;
+import org.junit.Before;
+import org.junit.Test;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.function.Consumer;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * The serverless groups end to end on the JVM: a fake HiF (certificates, receipts, the relay of the signals with the
+ * checks HiF makes) and a fake WebRTC that joins two peers in memory. Everything runs on one queue, pumped by the test.
+ */
+public class meshNetworkTest {
+
+    private final ArrayDeque<Runnable> queue = new ArrayDeque<>();
+    private final long[] now = {1_800_000_000_000L};
+    private fakeHif hif;
+    private final Map<String, phone> phones = new HashMap<>();
+
+    @Before
+    public void setUp() {
+        hif = new fakeHif();
+    }
+
+    private void pump() {
+        for (int i = 0; i < 100_000 && !queue.isEmpty(); i++) queue.poll().run();
+        assertTrue("the queue settles", queue.isEmpty());
+    }
+
+    private phone phone(String account) {
+        final phone created = new phone(account);
+        phones.put(account, created);
+        created.network.start();
+        created.online = true;
+        created.network.online();
+        pump();
+        return created;
+    }
+
+    // ================================================================== the scenarios
+
+    @Test
+    public void aGroupIsCreatedJoinedAndTalksDirectlyBetweenPhones() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        final modelMeshCharter created = bob.network.create(modelMeshCharter.CATCH_UP).value();
+        assertNotNull(created);
+        assertEquals(List.of("bob"), created.members());
+        assertEquals(1, hif.creations);
+
+        final modelMeshCharter invited = bob.network.invite(created.group(), "ana").value();
+        assertNotNull(invited);
+        assertEquals(2, invited.rev());
+        pump();
+        assertEquals(1, ana.invites.size());
+        assertNotNull(ana.network.accept(created.group()).value());
+        pump();
+
+        assertEquals("bob heard the answer", List.of("ana:true"), bob.answers);
+        assertTrue("linked", bob.linked.contains(created.group() + ":ana"));
+        assertTrue("linked", ana.linked.contains(created.group() + ":bob"));
+        assertEquals("one link only", 1, wire.links);
+        assertTrue("relay only by default", wire.relayOnly);
+
+        bob.network.send(created.group(), "salut");
+        pump();
+        assertEquals(List.of("bob:salut"), ana.texts);
+        ana.network.send(created.group(), "bonjour");
+        pump();
+        assertEquals(List.of("ana:bonjour"), bob.texts);
+        assertEquals("nothing went through HiF but the signals", 0, hif.messagesSeen);
+    }
+
+    @Test
+    public void aMemberWhoArrivesLaterCatchesUpFromAnotherMember() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        final phone cid = phone("cid");
+        final String group = groupOf(bob, ana);
+        bob.network.send(group, "un");
+        ana.network.send(group, "deux");
+        pump();
+
+        // cid is invited while bob is away: it catches up from ana
+        bob.network.invite(group, "cid");
+        pump();
+        bob.leaveStream();
+        cid.network.accept(group);
+        pump();
+        assertEquals(Set.of("bob:un", "ana:deux"), new HashSet<>(cid.texts));
+        assertEquals(2, cid.texts.size());
+        assertTrue(cid.linked.contains(group + ":ana"));
+        assertFalse(cid.linked.contains(group + ":bob"));
+    }
+
+    @Test
+    public void inDirectHistoryNothingIsCaughtUp() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        final phone cid = phone("cid");
+        final String group = bob.network.create(modelMeshCharter.DIRECT).value().group();
+        bob.network.invite(group, "ana");
+        pump();
+        ana.network.accept(group);
+        pump();
+        bob.network.send(group, "avant");
+        pump();
+        bob.network.invite(group, "cid");
+        pump();
+        cid.network.accept(group);
+        pump();
+        assertTrue(cid.linked.contains(group + ":bob"));
+        assertEquals(List.of(), cid.texts);
+        bob.network.send(group, "après");
+        pump();
+        assertEquals(List.of("bob:après"), cid.texts);
+    }
+
+    @Test
+    public void theCreatorTakesAMemberOut() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        final String group = groupOf(bob, ana);
+        assertEquals(3, bob.network.remove(group, "ana").value().rev());
+        pump();
+        assertEquals(List.of(group + ":removed"), ana.gone);
+        assertTrue(ana.network.groups().isEmpty());
+        assertFalse(bob.linked.contains(group + ":ana"));
+        assertTrue(ana.store.charters.isEmpty());
+    }
+
+    @Test
+    public void aNewGroupSilencesThePreviousOne() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        final String first = groupOf(bob, ana);
+        final String second = bob.network.create(modelMeshCharter.CATCH_UP).value().group();
+        pump();
+        assertEquals(List.of(first + ":stale"), bob.gone);
+        assertEquals(1, bob.network.groups().size());
+        assertEquals(second, bob.network.groups().get(0).group());
+        // ana still holds the first: its next contact is refused by HiF as stale, and it lets the group go
+        ana.leaveStream();
+        ana.comeBack();
+        pump();
+        assertEquals(List.of(first + ":stale"), ana.gone);
+    }
+
+    @Test
+    public void aMemberWhoLeavesIsTakenOutByTheCreator() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        final phone cid = phone("cid");
+        final String group = groupOf(bob, ana, cid);
+        cid.network.leave(group);
+        pump();
+        assertEquals(List.of("bob", "ana"), bob.network.groups().get(0).members());
+        assertEquals(List.of("bob", "ana"), ana.network.groups().get(0).members());
+        assertTrue(cid.network.groups().isEmpty());
+    }
+
+    @Test
+    public void aDeclinedInvitationTakesTheInviteeOut() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        final String group = bob.network.create(modelMeshCharter.CATCH_UP).value().group();
+        bob.network.invite(group, "ana");
+        pump();
+        ana.network.decline(group);
+        pump();
+        assertEquals(List.of("ana:false"), bob.answers);
+        assertEquals(List.of("bob"), bob.network.groups().get(0).members());
+    }
+
+    @Test
+    public void bothMembersKnockingAtOnceMakeOneLink() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        final String group = groupOf(bob, ana);
+        bob.leaveStream();
+        ana.leaveStream();
+        wire.closeAll();
+        pump();
+        bob.comeBack();
+        ana.comeBack();
+        pump();
+        assertTrue(bob.linked.contains(group + ":ana"));
+        assertTrue(ana.linked.contains(group + ":bob"));
+        assertEquals("one open link", 1, wire.open());
+    }
+
+    @Test
+    public void directOnlyWhenBothMembersAllowIt() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        bob.network.allowDirect(true);
+        final String group = groupOf(bob, ana);
+        assertTrue("ana did not allow it", wire.relayOnly);
+        ana.network.allowDirect(true);
+        wire.closeAll();
+        pump();
+        ana.leaveStream();
+        ana.comeBack();
+        pump();
+        assertTrue(ana.linked.contains(group + ":bob"));
+        assertFalse("both allowed it", wire.relayOnly);
+    }
+
+    @Test
+    public void withoutTheRelayAndWithoutDirectThereIsNoLink() {
+        hif.relayOff = true;
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        final String group = groupOf(bob, ana);
+        assertFalse(bob.linked.contains(group + ":ana"));
+        assertTrue(ana.problems.contains(group + ":bob:relay"));
+    }
+
+    @Test
+    public void aMessageNotSignedByItsAuthorsDeviceIsDropped() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        final String group = groupOf(bob, ana);
+        // a message in ana's name, signed by another key with ana's certificate
+        final meshDocument.key other = meshDocument.key.generate();
+        final String forged = meshDocument.sign(enumIdentityDocument.meshMessage, other,
+                new modelMeshMessage(group, "ana", 1, modelMeshMessage.TEXT, "faux", now[0])).compact();
+        wire.inject("bob", "{\"t\":\"msg\",\"doc\":\"" + forged + "\",\"device\":\"" + ana.store.certificate + "\"}");
+        pump();
+        assertEquals(List.of(), bob.texts);
+        // and one by a stranger to the group, signed properly, is dropped too
+        final phone dan = phone("dan");
+        dan.network.create(modelMeshCharter.DIRECT);
+        final meshDocument.key danKey = meshDocument.key.of(dan.store.seed);
+        final String stranger = meshDocument.sign(enumIdentityDocument.meshMessage, danKey,
+                new modelMeshMessage(group, "dan", 1, modelMeshMessage.TEXT, "intrus", now[0])).compact();
+        wire.inject("bob", "{\"t\":\"msg\",\"doc\":\"" + stranger + "\",\"device\":\"" + dan.store.certificate + "\"}");
+        pump();
+        assertEquals(List.of(), bob.texts);
+    }
+
+    @Test
+    public void onlyTheCreatorNamesTheGroup() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        final String group = groupOf(bob, ana);
+        assertTrue(bob.network.rename(group, "Les amis").successful());
+        assertFalse(ana.network.rename(group, "Moi").successful());
+        pump();
+        assertEquals(List.of("bob:name:Les amis"), ana.names);
+    }
+
+    @Test
+    public void aCertificateCloseToItsEndIsRenewedAndTheCharterSignedAgain() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        final String group = groupOf(bob, ana);
+        final long rev = bob.network.groups().get(0).rev();
+        now[0] += 28L * 24 * 3600 * 1000;
+        bob.network.send(group, "encore là");
+        pump();
+        assertEquals(2, hif.certificates.get("bob").intValue());
+        assertEquals(rev + 1, bob.network.groups().get(0).rev());
+        assertEquals(rev + 1, ana.network.groups().get(0).rev());
+        assertEquals(List.of("bob:encore là"), ana.texts);
+    }
+
+    @Test
+    public void anInvitationFromSomeoneElseThanTheCreatorIsIgnored() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        final String group = bob.network.create(modelMeshCharter.CATCH_UP).value().group();
+        bob.network.invite(group, "ana");
+        pump();
+        final String charter = bob.store.charters.get(group);
+        ana.invites.clear();
+        // cid is not the creator: an invitation in its name (HiF would refuse it) is not shown
+        ana.network.receive(new modelMeshSignal(charter, "cid", "ana", modelMeshSignal.INVITE, ""));
+        pump();
+        assertTrue(ana.invites.isEmpty());
+    }
+
+    // ================================================================== helpers
+
+    /** A group of the first phone, with the others in it and linked. */
+    private String groupOf(phone creator, phone... members) {
+        final String group = creator.network.create(modelMeshCharter.CATCH_UP).value().group();
+        for (phone member : members) {
+            creator.network.invite(group, member.account);
+            pump();
+            member.network.accept(group);
+            pump();
+        }
+        return group;
+    }
+
+    /** A phone: its network, its store, what its listener heard. */
+    private final class phone implements meshListener {
+        final String account;
+        final memoryStore store = new memoryStore();
+        final meshNetwork network;
+        boolean online;
+        final List<modelMeshCharter> invites = new ArrayList<>();
+        final List<String> answers = new ArrayList<>();
+        final List<String> texts = new ArrayList<>();
+        final List<String> names = new ArrayList<>();
+        final Set<String> linked = new HashSet<>();
+        final List<String> gone = new ArrayList<>();
+        final List<String> problems = new ArrayList<>();
+
+        phone(String account) {
+            this.account = account;
+            this.network = new meshNetwork(account, account + "-phone", hif.serverFor(account), store, wire.forAccount(account), this,
+                    queue::add, () -> now[0]);
+        }
+
+        void leaveStream() {
+            online = false;
+        }
+
+        void comeBack() {
+            online = true;
+            network.online();
+        }
+
+        @Override
+        public void onInvite(modelMeshCharter charter) {
+            invites.add(charter);
+        }
+
+        @Override
+        public void onAnswer(String group, String member, boolean accepted) {
+            answers.add(member + ":" + accepted);
+        }
+
+        @Override
+        public void onMessage(modelMeshMessage message) {
+            if (modelMeshMessage.NAME.equals(message.kind())) {
+                names.add(message.author() + ":name:" + message.body());
+            } else {
+                texts.add(message.author() + ":" + message.body());
+            }
+        }
+
+        @Override
+        public void onLink(String group, String member, boolean open) {
+            if (open) linked.add(group + ":" + member);
+            else linked.remove(group + ":" + member);
+        }
+
+        @Override
+        public void onGone(String group, String why) {
+            gone.add(group + ":" + why);
+        }
+
+        @Override
+        public void onProblem(String group, String member, String reason) {
+            problems.add(group + ":" + member + ":" + reason);
+        }
+    }
+
+    /** The fake HiF: what MeshService and MeshSignals do, in memory. */
+    private final class fakeHif {
+        final meshDocument.key key = meshDocument.key.generate();
+        final Map<String, Long> lastCreation = new HashMap<>();
+        final Map<String, Integer> certificates = new HashMap<>();
+        int creations;
+        int messagesSeen;
+        boolean relayOff;
+
+        meshNetwork.server serverFor(String account) {
+            return new meshNetwork.server() {
+                @Override
+                public result<iceServers> ice() {
+                    if (relayOff) return result.failure("off");
+                    return result.success(new iceServers(List.of("turn:hif:3478"), "u", "p", now[0] + 3_600_000));
+                }
+
+                @Override
+                public result<String> certify(String nameT8, String publicKey) {
+                    certificates.merge(account, 1, Integer::sum);
+                    return result.success(meshDocument.sign(enumIdentityDocument.device, key,
+                            new modelIdentityDevice(account, nameT8, publicKey, now[0],
+                                    now[0] + 30L * 24 * 3600 * 1000)).compact());
+                }
+
+                @Override
+                public result<meshNetwork.created> create() {
+                    creations++;
+                    final String group = "g" + creations;
+                    lastCreation.put(account, now[0]);
+                    final String receipt = meshDocument.sign(enumIdentityDocument.meshReceipt, key,
+                            new modelMeshReceipt(group, account, now[0])).compact();
+                    now[0] += 1;
+                    return result.success(new meshNetwork.created(group, receipt, 2.5, now[0] - 1));
+                }
+
+                @Override
+                public result<Map<String, String>> keys() {
+                    return result.success(Map.of(key.kid(), key.publicKeyText()));
+                }
+
+                @Override
+                public boolean signal(modelMeshSignal signal) {
+                    final phone sender = phones.get(account);
+                    if (sender == null || !sender.online) return false;
+                    relay(account, signal);
+                    return true;
+                }
+            };
+        }
+
+        private void relay(String from, modelMeshSignal signal) {
+            final String reason = check(signal.charter(), from, signal.to());
+            final phone sender = phones.get(from);
+            if (reason != null) {
+                sender.network.receive(new modelMeshSignal(signal.charter(), signal.to(), from,
+                        modelMeshSignal.REFUSED, signal.kind() + ":" + reason));
+                return;
+            }
+            final phone addressee = phones.get(signal.to());
+            if (addressee == null || !addressee.online) {
+                sender.network.receive(new modelMeshSignal(signal.charter(), signal.to(), from,
+                        modelMeshSignal.ABSENT, signal.kind()));
+                return;
+            }
+            addressee.network.receive(new modelMeshSignal(signal.charter(), from, signal.to(), signal.kind(),
+                    signal.body()));
+        }
+
+        /** What MeshService.check refuses, enough for these scenarios. */
+        private @Nullable String check(String compact, String from, String to) {
+            try {
+                final modelMeshCharter charter = meshDocument.parse(compact).content(modelMeshCharter.class);
+                final modelMeshReceipt receipt = meshDocument.parse(charter.receipt()).content(modelMeshReceipt.class);
+                if (receipt.iat() != lastCreation.getOrDefault(charter.creator(), -1L)) return "stale";
+                if (!charter.members().contains(from) || !charter.members().contains(to) || from.equals(to)) {
+                    return "member";
+                }
+                return null;
+            } catch (meshDocument.refused unreadable) {
+                return "charter";
+            }
+        }
+    }
+
+    // ================================================================== the fake WebRTC
+
+    private final fakeWire wire = new fakeWire();
+
+    /** Peers joined in memory: an offer names its peer, the answer joins the two. */
+    private final class fakeWire implements rtcEngine {
+        final Map<String, fakePeer> peers = new HashMap<>();
+        int links;
+        boolean relayOnly;
+        private int next;
+
+        @Override
+        public peer create(@Nullable iceServers ice, boolean relayOnly, events events) {
+            throw new UnsupportedOperationException("forAccount");
+        }
+
+        /** The engine of one phone: its peers know whose they are. */
+        rtcEngine forAccount(String account) {
+            return (ice, relayOnly, events) -> {
+                this.relayOnly = relayOnly;
+                final fakePeer created = new fakePeer("p" + (++next), account, events);
+                peers.put(created.id, created);
+                return created;
+            };
+        }
+
+        int open() {
+            int count = 0;
+            for (fakePeer peer : peers.values()) if (peer.open && peer.other != null) count++;
+            return count / 2;
+        }
+
+        void closeAll() {
+            for (fakePeer peer : new ArrayList<>(peers.values())) peer.close();
+        }
+
+        /** Sends a text to an account's open peers as if it came over the data channel. */
+        void inject(String account, String text) {
+            for (fakePeer peer : peers.values()) {
+                if (peer.open && peer.account.equals(account)) queue.add(() -> peer.events.onText(text));
+            }
+        }
+
+        final class fakePeer implements peer {
+            final String id;
+            final String account;
+            final events events;
+            @Nullable fakePeer other;
+            boolean open;
+            boolean closed;
+
+            fakePeer(String id, String account, events events) {
+                this.id = id;
+                this.account = account;
+                this.events = events;
+            }
+
+            @Override
+            public void offer(Consumer<String> done, Consumer<String> failed) {
+                done.accept("offer:" + id);
+            }
+
+            @Override
+            public void answer(String offer, Consumer<String> done, Consumer<String> failed) {
+                final fakePeer offerer = peers.get(offer.substring("offer:".length()));
+                if (offerer == null || offerer.closed) {
+                    failed.accept("gone");
+                    return;
+                }
+                other = offerer;
+                offerer.other = this;
+                done.accept("answer:" + id);
+            }
+
+            @Override
+            public void accept(String answer) {
+                final fakePeer answerer = peers.get(answer.substring("answer:".length()));
+                if (answerer == null || answerer != other || closed || answerer.closed) return;
+                links++;
+                open = true;
+                answerer.open = true;
+                queue.add(events::onOpen);
+                queue.add(answerer.events::onOpen);
+            }
+
+            @Override
+            public boolean send(String text) {
+                final fakePeer to = other;
+                if (!open || to == null || to.closed) return false;
+                queue.add(() -> to.events.onText(text));
+                return true;
+            }
+
+            @Override
+            public void close() {
+                if (closed) return;
+                closed = true;
+                open = false;
+                queue.add(events::onClosed);
+                final fakePeer to = other;
+                if (to != null && !to.closed) to.close();
+            }
+        }
+    }
+
+    /** The store of a phone, in memory. */
+    private static final class memoryStore implements meshStore {
+        byte @Nullable [] seed;
+        @Nullable String certificate;
+        Map<String, String> keys = new HashMap<>();
+        final Map<String, String> charters = new HashMap<>();
+        final Map<String, Map<String, TreeMap<Long, String[]>>> messages = new HashMap<>();
+
+        @Override
+        public byte @Nullable [] deviceSeed() {
+            return seed;
+        }
+
+        @Override
+        public void deviceSeed(byte[] seed) {
+            this.seed = seed;
+        }
+
+        @Override
+        public @Nullable String certificate() {
+            return certificate;
+        }
+
+        @Override
+        public void certificate(String certificate) {
+            this.certificate = certificate;
+        }
+
+        @Override
+        public Map<String, String> serverKeys() {
+            return keys;
+        }
+
+        @Override
+        public void serverKeys(Map<String, String> keys) {
+            this.keys = new HashMap<>(keys);
+        }
+
+        @Override
+        public List<String> charters() {
+            return new ArrayList<>(charters.values());
+        }
+
+        @Override
+        public void charter(String group, String charter) {
+            charters.put(group, charter);
+        }
+
+        @Override
+        public void forget(String group) {
+            charters.remove(group);
+            messages.remove(group);
+        }
+
+        @Override
+        public boolean message(String group, String author, long seq, String message, String certificate) {
+            final TreeMap<Long, String[]> byAuthor = messages.computeIfAbsent(group, g -> new HashMap<>())
+                    .computeIfAbsent(author, a -> new TreeMap<>());
+            if (byAuthor.containsKey(seq)) return false;
+            byAuthor.put(seq, new String[]{message, certificate});
+            return true;
+        }
+
+        @Override
+        public List<String[]> messagesAfter(String group, String author, long seq) {
+            final TreeMap<Long, String[]> byAuthor = messages.getOrDefault(group, Map.of()).get(author);
+            return byAuthor == null ? List.of() : new ArrayList<>(byAuthor.tailMap(seq, false).values());
+        }
+
+        @Override
+        public Map<String, Long> held(String group) {
+            final Map<String, Long> held = new HashMap<>();
+            for (Map.Entry<String, TreeMap<Long, String[]>> author : messages.getOrDefault(group, Map.of()).entrySet()) {
+                long upTo = 0;
+                while (author.getValue().containsKey(upTo + 1)) upTo++;
+                held.put(author.getKey(), upTo);
+            }
+            return held;
+        }
+    }
+}
