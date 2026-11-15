@@ -39,6 +39,18 @@ public interface streamListener {
     }
 
     /**
+     * HiF greeted a numbered connection (the resume, HiF 2.0.0-beta-36), before any other frame of it.
+     *
+     * <p>{@code resumed} true: the stream goes on from where the last connection stopped — the frames missed during
+     * the cut follow, and what this side sent without an answer was sent again; there is nothing to read again.
+     * False: a new stream (a first connection, or a cut too long or too busy for HiF to keep what was missed): the
+     * application reads again what it shows, as after any loss. Also called with false, exceptionally, when frames
+     * turn out to be missing in a numbered stream. A HiF without the resume never calls it.
+     */
+    default void onResume(boolean resumed) {
+    }
+
+    /**
      * La clé privée de session, premier message envoyé par le serveur après l'ouverture. Elle
      * porte les clés fonctionnelles qui autorisent les envois suivants.
      */
