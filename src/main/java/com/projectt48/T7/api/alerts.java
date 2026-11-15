@@ -6,6 +6,7 @@ import com.projectt48.T6.enums.enumAlertType;
 import com.projectt48.T6.model.modelAlert;
 import com.projectt48.T6.model.modelCircleChange;
 import com.projectt48.T6.model.modelEventReminder;
+import com.projectt48.T6.model.modelEventRequest;
 import com.projectt48.T6.model.modelKeyPrivateUser;
 
 import org.jspecify.annotations.Nullable;
@@ -37,26 +38,34 @@ public final class alerts {
     }
 
     /**
-     * The body of a verified {@code eventReminder} alert (an event the account answered starts soon, HiF APRES-TESTS.md
-     * §1), {@code null} otherwise.
+     * The body of a verified {@code eventReminder} alert (an event the account is an accepted registrant of starts within
+     * the hour, HiF CARTE.md §4), {@code null} otherwise.
      */
     public static @Nullable modelEventReminder eventReminder(@Nullable modelAlert alert, @Nullable modelKeyPrivateUser keys) {
-        return eventBody(alert, keys, enumAlertType.eventReminder);
+        return body(alert, keys, enumAlertType.eventReminder, modelEventReminder.class);
     }
 
     /**
-     * The body of a verified {@code eventPlace} alert (the account waited for a place in an event and now has it, HiF
-     * beta-30), {@code null} otherwise.
+     * The body of a verified {@code eventRequest} alert (a member asks to register to an event of this account, HiF
+     * CARTE.md §4.3), {@code null} otherwise.
      */
-    public static @Nullable modelEventReminder eventPlace(@Nullable modelAlert alert, @Nullable modelKeyPrivateUser keys) {
-        return eventBody(alert, keys, enumAlertType.eventPlace);
+    public static @Nullable modelEventRequest eventRequest(@Nullable modelAlert alert, @Nullable modelKeyPrivateUser keys) {
+        return body(alert, keys, enumAlertType.eventRequest, modelEventRequest.class);
     }
 
-    private static @Nullable modelEventReminder eventBody(@Nullable modelAlert alert, @Nullable modelKeyPrivateUser keys,
-                                                          enumAlertType type) {
+    /**
+     * The body of a verified {@code eventDecision} alert (the organiser accepted or refused this account's registration,
+     * or took it back, HiF CARTE.md §4.3), {@code null} otherwise.
+     */
+    public static @Nullable modelEventRequest eventDecision(@Nullable modelAlert alert, @Nullable modelKeyPrivateUser keys) {
+        return body(alert, keys, enumAlertType.eventDecision, modelEventRequest.class);
+    }
+
+    private static <T> @Nullable T body(@Nullable modelAlert alert, @Nullable modelKeyPrivateUser keys,
+                                        enumAlertType type, Class<T> kind) {
         if (alert == null || alert.type() != type || !verified(alert, keys)) return null;
         try {
-            return GSON.fromJson(alert.body(), modelEventReminder.class);
+            return GSON.fromJson(alert.body(), kind);
         } catch (JsonParseException e) {
             return null;
         }

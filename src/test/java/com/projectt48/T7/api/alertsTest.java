@@ -81,11 +81,30 @@ public class alertsTest {
         assertNull("another kind", alerts.eventReminder(modelAlert.signed("kc", enumAlertType.circleChange, "a6", 1L,
                 "{}"), keys));
 
-        keys.getAlertKeys().put(enumAlertType.eventPlace.name(), "kp");
-        final modelAlert place = modelAlert.signed("kp", enumAlertType.eventPlace, "a7", 1L,
-                "{\"idEvent\":\"e2\",\"idGroup\":\"g1\",\"title\":\"Picnic\",\"startsAt\":1}");
-        assertEquals("e2", alerts.eventPlace(place, keys).idEvent());
-        assertNull("a place is not a reminder", alerts.eventReminder(place, keys));
-        assertEquals(enumAlertType.Level.weak, enumAlertType.eventPlace.level());
+    }
+
+    @Test
+    public void aRegistrationRequestAndItsDecisionAreReadWithTheKeysOfTheirKinds() {
+        final modelKeyPrivateUser keys = keys("kc", "kr");
+        keys.getAlertKeys().put(enumAlertType.eventRequest.name(), "kq");
+        keys.getAlertKeys().put(enumAlertType.eventDecision.name(), "kd");
+        final modelAlert request = modelAlert.signed("kq", enumAlertType.eventRequest, "a7", 1L,
+                "{\"idEvent\":\"e2\",\"idGroup\":\"g1\",\"title\":\"Picnic\",\"startsAt\":1,\"idUser\":\"bob\","
+                        + "\"state\":\"requested\"}");
+        final com.projectt48.T6.model.modelEventRequest asked = alerts.eventRequest(request, keys);
+        assertEquals("e2", asked.idEvent());
+        assertEquals("bob", asked.idUser());
+        assertEquals(com.projectt48.T6.enums.enumEventRegistration.requested, asked.state());
+        assertNull("a request is not a decision", alerts.eventDecision(request, keys));
+        assertNull("a request is not a reminder", alerts.eventReminder(request, keys));
+
+        final modelAlert decision = modelAlert.signed("kd", enumAlertType.eventDecision, "a8", 1L,
+                "{\"idEvent\":\"e2\",\"idGroup\":\"g1\",\"title\":\"Picnic\",\"startsAt\":1,\"idUser\":\"bob\","
+                        + "\"state\":\"accepted\"}");
+        assertEquals(com.projectt48.T6.enums.enumEventRegistration.accepted, alerts.eventDecision(decision, keys).state());
+        assertNull("signed with the key of another kind", alerts.eventDecision(modelAlert.signed("kq",
+                enumAlertType.eventDecision, "a9", 1L, "{}"), keys));
+        assertEquals(enumAlertType.Level.weak, enumAlertType.eventRequest.level());
+        assertEquals(enumAlertType.Level.weak, enumAlertType.eventDecision.level());
     }
 }

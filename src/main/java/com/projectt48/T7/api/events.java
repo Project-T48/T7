@@ -1,31 +1,39 @@
 package com.projectt48.T7.api;
 
 import com.google.gson.JsonObject;
-import com.projectt48.T6.enums.enumEventAnswer;
-import com.projectt48.T6.enums.enumEventReminder;
-import com.projectt48.T6.model.modelEventPresence;
+import com.projectt48.T6.enums.enumEventPrivate;
+import com.projectt48.T6.model.modelEventArrival;
 import com.projectt48.T6.model.modelGroupEvent;
 import com.projectt48.T7.part.reader;
 import com.projectt48.T7.part.transport;
 import com.projectt48.T7.records.result;
 import com.projectt48.T7.records.serverResponse;
-import org.jspecify.annotations.Nullable;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * The events of the groups (HiF APRES-TESTS.md §1, owner's answers of 2026-11-14): dated, with a place, created by a
- * member who bought the right to create complex contents (the group's creator too), for 5 points divided by the weight
- * of their circle. Read by the members whose law level is at least the author's; past ones for 30 days.
+ * The events of the groups (HiF CARTE.md §4, owner's answers of 2026-11-15): a rendezvous place on the map inside a
+ * zone the HiF serves, dates, created by a member who bought the right to create complex contents, for 5 points divided
+ * by the weight of their circle. Read by whoever may read the group (its type decides); past ones for 30 days.
  *
- * <p>Presence, when the author asked for it: the author's phone shows {@link #qr} (it changes every 10 seconds), a
- * participant scans it and sends it with their precise position ({@link #presence}), within 250 m, from 30 minutes
- * before the start until the end.
+ * <ul>
+ *   <li>The place is hidden by default: the organiser and the accepted registrants receive it, the others the name of
+ *   its zone and the number of registrants ({@link modelGroupEvent#isPlaceShown()}).</li>
+ *   <li>A member asks to register ({@link #request}); the organiser accepts, refuses or takes back ({@link #decide}).
+ *   A refusal is final for the member.</li>
+ *   <li>An accepted registrant on the spot ({@link #arrive}: the precise position within 250 m, from 30 minutes before
+ *   the start until the end) receives the private content of the organiser, if any: a text, an https address or a
+ *   survey of the group, shown as a QR and a button to open it.</li>
+ * </ul>
+ *
+ * <p>Every call answers {@link #REASON_DISABLED} while the HiF does not offer the map.
  */
 public final class events {
 
+    /** The HiF does not offer the map (its « carte » content is off). */
+    public static final String REASON_DISABLED = "disabled";
     /** Events are forbidden in this group (its content restriction). */
     public static final String REASON_FORBIDDEN = "forbidden_event";
     /** The account did not buy the right to create complex contents: {@code server().buyComplexContent} buys it. */
@@ -34,7 +42,7 @@ public final class events {
     public static final String REASON_RIGHTS = "rights";
     /** Not enough spendable points for an event. */
     public static final String REASON_POINTS = "points";
-    /** The author has too many events not over yet in this group. */
+    /** The organiser has too many events not over yet in this group. */
     public static final String REASON_TOO_MANY = "too_many";
     /** The title is empty or longer than 120 characters. */
     public static final String REASON_TITLE = "title";
@@ -42,33 +50,50 @@ public final class events {
     public static final String REASON_DESCRIPTION = "description";
     /** The place is missing or not a position. */
     public static final String REASON_PLACE = "place";
+    /** The place is outside the zones the HiF serves. */
+    public static final String REASON_ZONE = "zone";
     /** The start is past, or more than a year away. */
     public static final String REASON_START = "start";
     /**
-     * The end is not after the start, or the event lasts longer than the author's circle allows: its display hours read
-     * as days, as for the surveys (HiF beta-30).
+     * The end is not after the start, or the event lasts longer than the organiser's circle allows: its display hours
+     * read as days, as for the surveys.
      */
     public static final String REASON_END = "end";
-    /** A number of places below 0 or above 10 000. */
-    public static final String REASON_PLACES = "places";
-    /** No event, not a member, or a law level below the author's. */
+    /**
+     * The private content is not one: an empty text or one longer than 1 000 characters, an address that is not https
+     * (500 characters at most), a survey that is not one of the group.
+     */
+    public static final String REASON_PRIVATE = "privateContent";
+    /** No event, or a group this account may not read. */
     public static final String REASON_ACCESS = "access";
-    /** The thirteenth circle keeps this account and the author apart. */
+    /** The thirteenth circle keeps this account and the organiser (or the member) apart. */
     public static final String REASON_CIRCLE13 = serverResponse.REASON_CIRCLE13;
-    /** The event is over: no more answers. */
+    /** The event is over. */
     public static final String REASON_PAST = "past";
-    /** Only its author or the creator of its group deletes an event (HiF beta-30). */
+    /**
+     * Not allowed: only the organiser answers a registration, only the organiser or the creator of the group deletes an
+     * event; for a request, the organiser refused it (final); for a withdrawal, nothing to withdraw.
+     */
     public static final String REASON_REFUSED = "refused";
-    /** The author did not ask for a presence proof. */
-    public static final String REASON_PROOF = "proof";
-    /** Too early (more than 30 minutes before the start) or the event is over. */
+    /** The organiser does not register to their own event. */
+    public static final String REASON_AUTHOR = "author";
+    /** Already asked, or already registered. */
+    public static final String REASON_EXIST = "exist";
+    /** The decision does not apply to the registration as it is (nobody asked, already accepted...). */
+    public static final String REASON_STATE = "state";
+    /** Arrival: not an accepted registrant. */
+    public static final String REASON_REGISTERED = "registered";
+    /** Arrival: too early (more than 30 minutes before the start) or the event is over. */
     public static final String REASON_TIME = "time";
-    /** Not the code of this event, or a code too old: scan it again. */
-    public static final String REASON_CODE = "code";
-    /** The position is missing or farther than 250 m from the place. */
+    /** Arrival: the position is missing or farther than 250 m from the place. */
     public static final String REASON_FAR = "far";
-    /** The presence is already recorded. */
-    public static final String REASON_PRESENT = "exist";
+
+    /** What the organiser answers to a registration. */
+    public enum decision {
+        accept, refuse,
+        /** Takes an accepted registrant back: they are refused from then on. */
+        remove
+    }
 
     private final transport transport;
 
@@ -79,10 +104,13 @@ public final class events {
     /**
      * Creates an event in a group.
      *
-     * @param event its title, description, place, start, end, places and presence proof; the other fields are ignored
+     * @param event        its title, description, place, start, end and whether the place is shown to all; the other
+     *                     fields are ignored
+     * @param privateValue the text, the https address or the id of a survey of the group, for {@code privateKind}
      * @return the id HiF gave it
      */
-    public result<String> create(String idUser, String idGroup, modelGroupEvent event) {
+    public result<String> create(String idUser, String idGroup, modelGroupEvent event, enumEventPrivate privateKind,
+                                 String privateValue) {
         final JsonObject definition = new JsonObject();
         definition.addProperty("title", event.getTitle());
         definition.addProperty("description", event.getDescription());
@@ -90,8 +118,9 @@ public final class events {
         definition.addProperty("longitude", event.getLongitude());
         definition.addProperty("startsAt", event.getStartsAt());
         definition.addProperty("endsAt", event.getEndsAt());
-        definition.addProperty("places", event.getPlaces());
-        definition.addProperty("presenceProof", event.isPresenceProof());
+        definition.addProperty("placeVisible", event.isPlaceVisible());
+        definition.addProperty("privateKind", privateKind.name());
+        definition.addProperty("privateValue", privateKind == enumEventPrivate.none ? "" : privateValue);
 
         final Map<String, String> parameters = new LinkedHashMap<>();
         parameters.put("idUser", idUser);
@@ -110,69 +139,51 @@ public final class events {
         return result.success(reader.list(response.data(), "GroupEvent", modelGroupEvent.class));
     }
 
-    /**
-     * Answers an event, or changes the answer or the reminder (none for « no »).
-     *
-     * @return true when the account waits for a place
-     */
-    public result<Boolean> answer(String idUser, String idEvent, enumEventAnswer answer, enumEventReminder reminder) {
+    /** Asks to register to an event; the organiser is told and answers. */
+    public result<Boolean> request(String idUser, String idEvent) {
+        return done(transport.call("insertEventRequest", Map.of("idUser", idUser, "idEvent", idEvent)));
+    }
+
+    /** The organiser accepts, refuses or takes back a member's registration; the member is told. */
+    public result<Boolean> decide(String idUser, String idEvent, String idMember, decision decision) {
         final Map<String, String> parameters = new LinkedHashMap<>();
         parameters.put("idUser", idUser);
         parameters.put("idEvent", idEvent);
-        parameters.put("answer", answer.name());
-        parameters.put("reminder", reminder.name());
-        final serverResponse response = transport.call("insertEventAnswer", parameters);
-        if (!response.successful()) return result.failure(response.reason());
-        return result.success(reader.bool(response.data(), "Code_Return", "waiting"));
+        parameters.put("idTarget", idMember);
+        parameters.put("decision", decision.name());
+        return done(transport.call("updateEventRequest", parameters));
     }
 
-    /** Its author or the creator of its group deletes an event; nothing is given back. */
-    public result<Boolean> delete(String idUser, String idEvent) {
-        final serverResponse response = transport.call("deleteEvent", Map.of("idUser", idUser, "idEvent", idEvent));
-        return response.successful() ? result.success(Boolean.TRUE) : result.failure(response.reason());
+    /** Withdraws a request or a registration (a refusal stays). */
+    public result<Boolean> withdraw(String idUser, String idEvent) {
+        return done(transport.call("deleteEventRequest", Map.of("idUser", idUser, "idEvent", idEvent)));
     }
 
     /**
-     * Proves the presence: the scanned code and the precise position, used by HiF for this check only.
+     * Tells HiF the accepted registrant is on the spot, with the precise position (used by HiF for this check only:
+     * neither kept nor logged).
      *
-     * @param scanned what the QR said
+     * @return the private content of the organiser ({@code none}: the arrival is only noted)
      */
-    public result<Boolean> presence(String idUser, String idEvent, String scanned, double latitude, double longitude) {
+    public result<modelEventArrival> arrive(String idUser, String idEvent, double latitude, double longitude) {
         final Map<String, String> parameters = new LinkedHashMap<>();
         parameters.put("idUser", idUser);
         parameters.put("idEvent", idEvent);
-        parameters.put("code", scanned);
         parameters.put("latitude", Double.toString(latitude));
         parameters.put("longitude", Double.toString(longitude));
-        final serverResponse response = transport.call("insertEventPresence", parameters);
+        final serverResponse response = transport.call("insertEventArrival", parameters);
+        if (!response.successful()) return result.failure(response.reason());
+        final modelEventArrival arrival = reader.first(response.data(), "EventArrival", modelEventArrival.class);
+        return arrival == null || arrival.kind() == null ? result.failure(serverResponse.REASON_UNREADABLE)
+                : result.success(arrival);
+    }
+
+    /** Its organiser or the creator of its group deletes an event; nothing is given back. */
+    public result<Boolean> delete(String idUser, String idEvent) {
+        return done(transport.call("deleteEvent", Map.of("idUser", idUser, "idEvent", idEvent)));
+    }
+
+    private static result<Boolean> done(serverResponse response) {
         return response.successful() ? result.success(Boolean.TRUE) : result.failure(response.reason());
-    }
-
-    /**
-     * How far this device's clock is from the server's, from an event just read: add it to the device's time before
-     * computing the code.
-     *
-     * @param receivedAt the device's time when the answer arrived
-     */
-    public static long clockOffset(modelGroupEvent event, long receivedAt) {
-        return event.getServerTime() > 0 ? event.getServerTime() - receivedAt : 0L;
-    }
-
-    /**
-     * What the author's QR shows now; empty when this account did not receive the secret (not the author, or no
-     * presence proof).
-     *
-     * @param deviceNow   this device's time
-     * @param clockOffset {@link #clockOffset}
-     */
-    public static String qr(modelGroupEvent event, long deviceNow, long clockOffset) {
-        if (event.getPresenceSecret().isEmpty()) return "";
-        return modelEventPresence.payload(event.getIdEvent(), event.getPresenceSecret(), deviceNow + clockOffset);
-    }
-
-    /** Is this scanned text the code of an event (and of which)? {@code null} otherwise. */
-    public static @Nullable String scannedEvent(@Nullable String scanned) {
-        final modelEventPresence presence = modelEventPresence.parse(scanned);
-        return presence == null ? null : presence.idEvent();
     }
 }
