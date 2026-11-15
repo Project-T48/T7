@@ -22,7 +22,8 @@ import java.util.Map;
  *   <li>The place is hidden by default: the organiser and the accepted registrants receive it, the others the name of
  *   its zone and the number of registrants ({@link modelGroupEvent#isPlaceShown()}).</li>
  *   <li>A member asks to register ({@link #request}); the organiser accepts, refuses or takes back ({@link #decide}).
- *   A refusal is final for the member.</li>
+ *   A refusal is final for the member; withdrawing ({@link #withdraw}) is final for everyone, like leaving a
+ *   group.</li>
  *   <li>An accepted registrant on the spot ({@link #arrive}: the precise position within 250 m, from 30 minutes before
  *   the start until the end) receives the private content of the organiser, if any: a text, an https address or a
  *   survey of the group, shown as a QR and a button to open it.</li>
@@ -79,6 +80,8 @@ public final class events {
     public static final String REASON_AUTHOR = "author";
     /** Already asked, or already registered. */
     public static final String REASON_EXIST = "exist";
+    /** The member withdrew from this event: final, like leaving a group (owner, 2026-11-15). */
+    public static final String REASON_WITHDRAWN = "withdrawn";
     /** The decision does not apply to the registration as it is (nobody asked, already accepted...). */
     public static final String REASON_STATE = "state";
     /** Arrival: not an accepted registrant. */
@@ -154,7 +157,10 @@ public final class events {
         return done(transport.call("updateEventRequest", parameters));
     }
 
-    /** Withdraws a request or a registration (a refusal stays). */
+    /**
+     * Withdraws a request or a registration, for good: like leaving a group, the member cannot ask again and the
+     * organiser cannot accept them any more. A refusal stays.
+     */
     public result<Boolean> withdraw(String idUser, String idEvent) {
         return done(transport.call("deleteEventRequest", Map.of("idUser", idUser, "idEvent", idEvent)));
     }

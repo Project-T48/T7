@@ -86,15 +86,17 @@ public class eventsTest {
         final fakeServer server = new fakeServer()
                 .answer("insertEventRequest", fakeServer.ok("\"Code_Return\":[{\"reussite\":\"ok\"}]"))
                 .answer("insertEventRequest", fakeServer.refused(events.REASON_REFUSED))
+                .answer("insertEventRequest", fakeServer.refused(events.REASON_WITHDRAWN))
                 .answer("updateEventRequest", fakeServer.ok("\"Code_Return\":[{\"reussite\":\"ok\"}]"))
                 .answer("deleteEventRequest", fakeServer.refused(events.REASON_REFUSED));
 
         assertTrue(on(server).request("u1", "e1").successful());
         assertEquals("e1", server.requests.get(0).form().get("idEvent"));
         assertEquals(events.REASON_REFUSED, on(server).request("u1", "e1").reason());
+        assertEquals("a withdrawal is final", events.REASON_WITHDRAWN, on(server).request("u1", "e1").reason());
         assertTrue(on(server).decide("ana", "e1", "u1", events.decision.remove).successful());
-        assertEquals("u1", server.requests.get(2).form().get("idTarget"));
-        assertEquals("remove", server.requests.get(2).form().get("decision"));
+        assertEquals("u1", server.requests.get(3).form().get("idTarget"));
+        assertEquals("remove", server.requests.get(3).form().get("decision"));
         assertEquals(events.REASON_REFUSED, on(server).withdraw("u1", "e1").reason());
     }
 
