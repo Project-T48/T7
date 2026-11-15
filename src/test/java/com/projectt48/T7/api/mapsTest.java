@@ -87,4 +87,27 @@ public class mapsTest {
         assertEquals("Paris", on(server).groupCity("u1", "g1").value().getCity());
         assertEquals(maps.REASON_CREATOR, on(server).removeGroupCity("u2", "g1").reason());
     }
+
+    @Test
+    public void aLocationSentInAGroupCarriesThePrecisePositionOnlyWhenChosen() {
+        final fakeServer server = new fakeServer()
+                .answer("insertMessageLocation", fakeServer.ok("\"MessageLocation\":[{\"idMessage\":\"m1\",\"idUser\":\"u1\","
+                        + "\"city\":\"Lyon\",\"country\":\"FR\",\"latitude\":45.76,\"longitude\":4.84,\"fine\":true,"
+                        + "\"fineLatitude\":45.7578,\"fineLongitude\":4.832,\"known\":true,\"sentAt\":7}]"))
+                .answer("insertMessageLocation", fakeServer.refused(maps.REASON_LOCATED))
+                .answer("selectMessageLocation", fakeServer.refused(maps.REASON_NONE));
+
+        final com.projectt48.T6.model.modelMessageLocation sent =
+                on(server).sendLocation("u1", "g1", "m1", "md1", 45.7578, 4.832).value();
+        assertTrue(sent.isFine());
+        assertEquals(45.7578, sent.centreLatitude(), 0);
+        assertEquals("Lyon", sent.getCity());
+        assertEquals("45.7578", server.requests.get(0).form().get("latitude"));
+        assertEquals("md1", server.requests.get(0).form().get("idMedia"));
+
+        assertEquals(maps.REASON_LOCATED, on(server).sendLocation("u1", "g1", "m2", "md2", null, null).reason());
+        assertFalse("no position sent when none was chosen", server.requests.get(1).form().containsKey("latitude"));
+        assertEquals(maps.REASON_NONE, on(server).messageLocation("u2", "m1").reason());
+        assertEquals("m1", server.requests.get(2).form().get("idMessage"));
+    }
 }

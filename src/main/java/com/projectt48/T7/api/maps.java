@@ -2,6 +2,7 @@ package com.projectt48.T7.api;
 
 import com.projectt48.T6.model.modelCity;
 import com.projectt48.T6.model.modelMapZone;
+import com.projectt48.T6.model.modelMessageLocation;
 import com.projectt48.T7.part.reader;
 import com.projectt48.T7.part.transport;
 import com.projectt48.T7.records.result;
@@ -39,6 +40,18 @@ public final class maps {
     public static final String REASON_DISABLED = "disabled";
     /** Not allowed to read this group. */
     public static final String REASON_ACCESS = "access";
+    /** The group forbids locations (its content restriction). */
+    public static final String REASON_FORBIDDEN_LOCATION = "forbidden_location";
+    /** A precise position that is not one. */
+    public static final String REASON_PLACE = "place";
+    /** The message already has its location. */
+    public static final String REASON_EXIST = "exist";
+    /** The location of this message is not recorded yet: the sender announces the message first. Ask again. */
+    public static final String REASON_NONE = "none";
+    /** The thirteenth circle keeps this account and the sender apart. */
+    public static final String REASON_CIRCLE13 = serverResponse.REASON_CIRCLE13;
+    /** The rights could not be read: try again later. */
+    public static final String REASON_RIGHTS = "rights";
 
     private static final String[] MAP_ROUTES = {"mapTile", "mapStyle", "mapFont"};
 
@@ -119,6 +132,45 @@ public final class maps {
         parameters.put("idUser", idUser);
         parameters.put("idGroup", idGroup);
         return done(transport.call("deleteGroupCity", parameters));
+    }
+
+    /**
+     * Records the location of a message just announced in a group (HiF CARTE.md §4.1, media {@code complexMap}): HiF
+     * reads the city from the address this call comes from itself, and keeps the precise position when there is one.
+     *
+     * @param latitude  the precise position of the phone, {@code null} for the city only
+     * @return the location as the members will read it; a failure {@link #REASON_LOCATED} when there is neither a city
+     *         nor a position, {@link #REASON_FORBIDDEN_LOCATION}, {@link #REASON_COMPLEX}, {@link #REASON_DISABLED}
+     */
+    public result<modelMessageLocation> sendLocation(String idUser, String idGroup, String idMessage, String idMedia,
+                                                     @Nullable Double latitude, @Nullable Double longitude) {
+        final Map<String, String> parameters = new LinkedHashMap<>();
+        parameters.put("idUser", idUser);
+        parameters.put("idGroup", idGroup);
+        parameters.put("idMessage", idMessage);
+        parameters.put("idMedia", idMedia);
+        if (latitude != null && longitude != null) {
+            parameters.put("latitude", Double.toString(latitude));
+            parameters.put("longitude", Double.toString(longitude));
+        }
+        return location(transport.call("insertMessageLocation", parameters));
+    }
+
+    /**
+     * The location of a message, for whoever may read the messages of its group; {@link #REASON_NONE} while the sender
+     * has not recorded it yet.
+     */
+    public result<modelMessageLocation> messageLocation(String idUser, String idMessage) {
+        final Map<String, String> parameters = new LinkedHashMap<>();
+        parameters.put("idUser", idUser);
+        parameters.put("idMessage", idMessage);
+        return location(transport.call("selectMessageLocation", parameters));
+    }
+
+    private static result<modelMessageLocation> location(serverResponse response) {
+        if (!response.successful()) return result.failure(response.reason());
+        final modelMessageLocation location = reader.first(response.data(), "MessageLocation", modelMessageLocation.class);
+        return location == null ? result.failure(serverResponse.REASON_UNREADABLE) : result.success(location);
     }
 
     private static result<modelCity> city(serverResponse response) {
