@@ -92,6 +92,8 @@ public final class meshNetwork {
     private long iceOffUntil;
     private final Map<String, group> groups = new LinkedHashMap<>();
     private final Map<String, String> invitations = new LinkedHashMap<>();
+    /** The groups this device left or declined since it started: a knock does not bring them back as invitations. */
+    private final java.util.Set<String> refusedGroups = new java.util.HashSet<>();
 
     /** A group held on this device. */
     private static final class group {
@@ -265,6 +267,7 @@ public final class meshNetwork {
 
     /** Does not join a group this account was invited to. */
     public synchronized void decline(String groupId) {
+        refusedGroups.add(groupId);
         final String compact = invitations.remove(groupId);
         final modelMeshCharter charter = compact == null ? null : readCharter(compact);
         if (charter != null) {
@@ -279,6 +282,7 @@ public final class meshNetwork {
     public synchronized void leave(String groupId) {
         final group held = groups.get(groupId);
         if (held == null) return;
+        refusedGroups.add(groupId);
         final boolean creator = me.equals(held.charter.creator());
         if (!creator && device != null && certificate != null) {
             publish(held, modelMeshMessage.LEAVE, "");
@@ -354,6 +358,7 @@ public final class meshNetwork {
                 if (held != null) {
                     adopt(held, signal.charter(), charter);
                 } else {
+                    refusedGroups.remove(charter.group());
                     invitations.put(charter.group(), signal.charter());
                     listener.onInvite(charter);
                 }
@@ -365,7 +370,15 @@ public final class meshNetwork {
                 if (!accepted) remove(held.charter.group(), from);
             }
             case modelMeshSignal.KNOCK -> {
-                if (held == null) return;
+                if (held == null) {
+                    // an invitation this device lost (it restarted before answering): a member's knock shows it again
+                    if (charter.members().contains(me) && charter.members().contains(from)
+                            && !refusedGroups.contains(charter.group())
+                            && invitations.putIfAbsent(charter.group(), signal.charter()) == null) {
+                        listener.onInvite(charter);
+                    }
+                    return;
+                }
                 adopt(held, signal.charter(), charter);
                 knocked(held, from, flag(body, "back"), flag(body, "direct"));
             }

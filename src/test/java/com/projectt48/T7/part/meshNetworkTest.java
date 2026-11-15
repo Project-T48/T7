@@ -304,6 +304,36 @@ public class meshNetworkTest {
         assertTrue(ana.invites.isEmpty());
     }
 
+    @Test
+    public void anInvitationLostByARestartComesBackWithAKnock() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        final String group = bob.network.create(modelMeshCharter.CATCH_UP).value().group();
+        bob.network.invite(group, "ana");
+        pump();
+        // ana's phone restarts before answering: the invitation was in memory only
+        final phone again = new phone("ana");
+        phones.put("ana", again);
+        again.network.start();
+        again.online = true;
+        again.network.online();
+        pump();
+        assertTrue(again.invites.isEmpty());
+        bob.leaveStream();
+        bob.comeBack();
+        pump();
+        assertEquals(1, again.invites.size());
+        // declined: the next knocks do not bring it back
+        again.network.decline(group);
+        bob.network.invite(group, "cid");
+        pump();
+        again.invites.clear();
+        bob.leaveStream();
+        bob.comeBack();
+        pump();
+        assertTrue(again.invites.isEmpty());
+    }
+
     // ================================================================== helpers
 
     /** A group of the first phone, with the others in it and linked. */
