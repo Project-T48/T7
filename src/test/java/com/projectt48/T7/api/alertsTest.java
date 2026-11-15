@@ -88,20 +88,4 @@ public class alertsTest {
         assertNull("a place is not a reminder", alerts.eventReminder(place, keys));
         assertEquals(enumAlertType.Level.weak, enumAlertType.eventPlace.level());
     }
-
-    @Test
-    public void aPositionIsReadOnlyWhenSignedWithItsKey() {
-        final modelKeyPrivateUser keys = keys("kc", "kr");
-        keys.getAlertKeys().put(enumAlertType.position.name(), "kpos");
-        final modelAlert alert = modelAlert.signed("kpos", enumAlertType.position, "a8", 1L,
-                "{\"idGroup\":\"g1\",\"idUser\":\"ana\",\"latitude\":48.85,\"longitude\":2.35,\"accuracy\":10.0,"
-                        + "\"at\":1,\"until\":3600001,\"mode\":\"once\",\"stopped\":false}");
-        final com.projectt48.T6.model.modelSharedPosition position = alerts.position(alert, keys);
-        assertEquals("ana", position.idUser());
-        assertEquals(48.85, position.latitude(), 1e-9);
-        assertTrue(position.shownAt(2L));
-        assertNull("signed with another key", alerts.position(modelAlert.signed("other", enumAlertType.position, "a9", 1L,
-                "{}"), keys));
-        assertEquals(enumAlertType.Level.weak, enumAlertType.position.level());
-    }
 }

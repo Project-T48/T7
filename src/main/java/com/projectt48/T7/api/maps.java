@@ -1,7 +1,6 @@
 package com.projectt48.T7.api;
 
-import com.projectt48.T6.model.modelAroundCentre;
-import com.projectt48.T6.model.modelGroupAround;
+import com.projectt48.T6.model.modelCity;
 import com.projectt48.T6.model.modelMapZone;
 import com.projectt48.T7.part.reader;
 import com.projectt48.T7.part.transport;
@@ -10,35 +9,36 @@ import com.projectt48.T7.records.serverResponse;
 import org.jspecify.annotations.Nullable;
 
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
- * The map (HiF APRES-TESTS.md §1): HiF serves its own tiles, style and glyphs, and finds the groups placed around a
- * point. T8 never calls an outside service.
+ * The map (HiF APRES-TESTS.md §1, CARTE.md): HiF serves its own tiles, style and glyphs, and tells the city of an
+ * account and the city of a group (the localisation, CARTE.md §3). T8 never calls an outside service.
  *
  * <p>The tiles, the style and the glyphs are plain GET requests the map library makes itself: the host adds the session
  * token ({@link #TOKEN_HEADER}) to every address {@link #needsToken} accepts, and to no other. The style is fetched once
  * from {@link #styleUrl()}, then given to the library after {@link #resolveStyle} put the server's address in it.
  *
- * <p>Privacy (owner, 2026-11-14): without a precise position chosen by the user, HiF places them by the city of their
- * IP, which it forgets at once; a precise position goes only when the user chooses it, each time.
+ * <p>Privacy (owner, 2026-11-15): HiF never keeps an address. The city of an account is kept only while it shares it,
+ * with a salted print of its network to know when it changed; the city of a group only when its creator chose it.
  */
 public final class maps {
 
     public static final String TOKEN_HEADER = com.projectt48.T7.part.transport.HEADER_TOKEN;
     /** What the addresses of the style start with, until {@link #resolveStyle} replaces it. */
     public static final String BASE_PLACEHOLDER = "{base}";
-    /** The radii « autour de moi » offers, in kilometres. */
-    public static final List<Integer> RADII = List.of(5, 20, 50, 100);
-    public static final int DEFAULT_RADIUS = 20;
-
-    /** Neither a precise position nor a city for the IP (a private address, or HiF has no DB-IP file yet). */
+    /** No city for the address (a private address, or HiF has no DB-IP file yet). */
     public static final String REASON_LOCATED = "located";
-    /** Only the creator of a group places it. */
+    /** Only the creator of a group removes its city. */
     public static final String REASON_CREATOR = "creator";
-    /** A position that is not one. */
+    /** A value that is not one. */
     public static final String REASON_VAR = "var";
+    /** The localisation needs the right « contenus complexes » (HiF CARTE.md §2). */
+    public static final String REASON_COMPLEX = "complex";
+    /** The administration switched the map off. */
+    public static final String REASON_DISABLED = "disabled";
+    /** Not allowed to read this group. */
+    public static final String REASON_ACCESS = "access";
 
     private static final String[] MAP_ROUTES = {"mapTile", "mapStyle", "mapFont"};
 
@@ -78,45 +78,53 @@ public final class maps {
         return zone == null ? result.failure(serverResponse.REASON_UNREADABLE) : result.success(zone);
     }
 
-    /** What « autour de moi » found: where it looked, and the groups nearest first. */
-    public record around(modelAroundCentre centre, List<modelGroupAround> groups) {
+    /** The city this account shares, if any ({@code shared} false otherwise). */
+    public result<modelCity> myCity(String idUser) {
+        return city(transport.call("selectMyCity", Map.of("idUser", idUser)));
     }
 
     /**
-     * The public and protected groups placed within the radius, nearest first.
+     * Starts or stops sharing the city of this account (HiF CARTE.md §3.1, off by default). Starting reads the city of
+     * the address this call comes from, then of each connection to the master server; stopping erases it.
      *
-     * @param radius    5, 20, 50 or 100 km; HiF takes 20 for any other
-     * @param latitude  the precise position, only when the user chose to send it; {@code null} for the city of the IP
-     * @param longitude likewise
+     * @return the city now shared; a failure {@link #REASON_COMPLEX} without the right « contenus complexes »,
+     *         {@link #REASON_DISABLED} while the map is switched off
      */
-    public result<around> groupsAround(String idUser, int radius, @Nullable Double latitude, @Nullable Double longitude) {
+    public result<modelCity> shareMyCity(String idUser, boolean share) {
         final Map<String, String> parameters = new LinkedHashMap<>();
         parameters.put("idUser", idUser);
-        parameters.put("radius", Integer.toString(radius));
-        if (latitude != null && longitude != null) {
-            parameters.put("latitude", Double.toString(latitude));
-            parameters.put("longitude", Double.toString(longitude));
-        }
-        final serverResponse response = transport.call("selectGroupsAround", parameters);
-        if (!response.successful()) return result.failure(response.reason());
-        final modelAroundCentre centre = reader.first(response.data(), "AroundCentre", modelAroundCentre.class);
-        if (centre == null) return result.failure(serverResponse.REASON_UNREADABLE);
-        return result.success(new around(centre, reader.list(response.data(), "GroupsAround", modelGroupAround.class)));
+        parameters.put("share", Boolean.toString(share));
+        return city(transport.call("updateMyCity", parameters));
     }
 
-    /** The creator places their group on the map. */
-    public result<Boolean> placeGroup(String idUser, String idGroup, double latitude, double longitude) {
+    /** The city another account shares, as whoever sees its public profile sees it ({@code shared} false otherwise). */
+    public result<modelCity> userCity(String idUser, String idTarget) {
+        final Map<String, String> parameters = new LinkedHashMap<>();
+        parameters.put("idUser", idUser);
+        parameters.put("idTarget", idTarget);
+        return city(transport.call("selectUserCity", parameters));
+    }
+
+    /** The city where a group was created, for whoever may read the group ({@code shared} false: none). */
+    public result<modelCity> groupCity(String idUser, String idGroup) {
         final Map<String, String> parameters = new LinkedHashMap<>();
         parameters.put("idUser", idUser);
         parameters.put("idGroup", idGroup);
-        parameters.put("latitude", Double.toString(latitude));
-        parameters.put("longitude", Double.toString(longitude));
-        return done(transport.call("updateGroupPlace", parameters));
+        return city(transport.call("selectGroupCity", parameters));
     }
 
-    /** The creator takes their group off the map. */
-    public result<Boolean> removeGroupPlace(String idUser, String idGroup) {
-        return done(transport.call("updateGroupPlace", Map.of("idUser", idUser, "idGroup", idGroup)));
+    /** The creator removes the city of their group, for good ({@link #REASON_CREATOR} for anyone else). */
+    public result<Boolean> removeGroupCity(String idUser, String idGroup) {
+        final Map<String, String> parameters = new LinkedHashMap<>();
+        parameters.put("idUser", idUser);
+        parameters.put("idGroup", idGroup);
+        return done(transport.call("deleteGroupCity", parameters));
+    }
+
+    private static result<modelCity> city(serverResponse response) {
+        if (!response.successful()) return result.failure(response.reason());
+        final modelCity city = reader.first(response.data(), "City", modelCity.class);
+        return city == null ? result.failure(serverResponse.REASON_UNREADABLE) : result.success(city);
     }
 
     private static result<Boolean> done(serverResponse response) {

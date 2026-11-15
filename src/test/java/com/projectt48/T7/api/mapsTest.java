@@ -1,6 +1,7 @@
 package com.projectt48.T7.api;
 
 import com.projectt48.T6.enums.enumTypeGroup;
+import com.projectt48.T6.model.modelCity;
 import com.projectt48.T6.model.modelMapZone;
 import com.projectt48.T7.part.fakeServer;
 import com.projectt48.T7.records.result;
@@ -54,42 +55,36 @@ public class mapsTest {
     }
 
     @Test
-    public void aroundMeSendsThePreciseOnlyWhenGivenAndReadsTheGroups() {
-        final String answer = "\"AroundCentre\":[{\"latitude\":48.86,\"longitude\":2.35,\"precise\":false,\"radius\":20}],"
-                + "\"GroupsAround\":[{\"idGroup\":\"g1\",\"idUser\":\"ana\",\"typeGroup\":\"Protected\",\"name\":\"Paris\","
-                + "\"latitude\":48.85,\"longitude\":2.35,\"distance\":1.25,\"reported\":false}]";
-        final fakeServer server = new fakeServer().answer("selectGroupsAround", fakeServer.ok(answer))
-                .answer("selectGroupsAround", fakeServer.ok(answer))
-                .answer("selectGroupsAround", fakeServer.refused(maps.REASON_LOCATED));
+    public void theCityOfTheAccountIsReadSharedAndStopped() {
+        final fakeServer server = new fakeServer()
+                .answer("selectMyCity", fakeServer.ok("\"City\":[{\"shared\":false}]"))
+                .answer("updateMyCity", fakeServer.ok("\"City\":[{\"shared\":true,\"city\":\"Lyon\",\"country\":\"FR\","
+                        + "\"latitude\":45.76,\"longitude\":4.84,\"seenAt\":5,\"known\":true}]"))
+                .answer("updateMyCity", fakeServer.ok("\"City\":[{\"shared\":false}]"));
 
-        final maps.around byCity = on(server).groupsAround("u1", 20, null, null).value();
-        assertFalse(byCity.centre().precise());
-        assertEquals(20, byCity.centre().radius());
-        assertEquals("g1", byCity.groups().get(0).getIdGroup());
-        assertEquals(enumTypeGroup.Protected, byCity.groups().get(0).getTypeGroup());
-        assertEquals(1.25, byCity.groups().get(0).getDistance(), 0);
-        assertNull("no position sent", server.requests.get(0).form().get("latitude"));
-        assertEquals("20", server.requests.get(0).form().get("radius"));
-
-        on(server).groupsAround("u1", 5, 48.8566, 2.3522);
-        assertEquals("48.8566", server.requests.get(1).form().get("latitude"));
-        assertEquals("2.3522", server.requests.get(1).form().get("longitude"));
-
-        final result<maps.around> unknown = on(server).groupsAround("u1", 20, null, null);
-        assertFalse(unknown.successful());
-        assertEquals(maps.REASON_LOCATED, unknown.reason());
+        assertFalse(on(server).myCity("u1").value().isShared());
+        final modelCity shared = on(server).shareMyCity("u1", true).value();
+        assertTrue(shared.isShared());
+        assertTrue(shared.isLocated());
+        assertEquals("Lyon", shared.getCity());
+        assertTrue(shared.isKnown());
+        assertEquals("true", server.requests.get(1).form().get("share"));
+        on(server).shareMyCity("u1", false);
+        assertEquals("false", server.requests.get(2).form().get("share"));
     }
 
     @Test
-    public void theCreatorPlacesOrRemovesTheirGroup() {
-        final fakeServer server = new fakeServer().answer("updateGroupPlace", fakeServer.ok(""))
-                .answer("updateGroupPlace", fakeServer.ok(""))
-                .answer("updateGroupPlace", fakeServer.refused(maps.REASON_CREATOR));
+    public void theCityOfAnotherAccountAndOfAGroupAndItsRemoval() {
+        final fakeServer server = new fakeServer()
+                .answer("selectUserCity", fakeServer.ok("\"City\":[{\"shared\":true,\"known\":false}]"))
+                .answer("selectGroupCity", fakeServer.ok("\"City\":[{\"shared\":true,\"city\":\"Paris\",\"known\":false}]"))
+                .answer("deleteGroupCity", fakeServer.refused("creator"));
 
-        assertTrue(on(server).placeGroup("u1", "g1", 48.85, 2.35).successful());
-        assertEquals("48.85", server.requests.get(0).form().get("latitude"));
-        assertTrue(on(server).removeGroupPlace("u1", "g1").successful());
-        assertNull("no position: removed", server.requests.get(1).form().get("latitude"));
-        assertEquals(maps.REASON_CREATOR, on(server).placeGroup("u2", "g1", 1, 2).reason());
+        final modelCity unknown = on(server).userCity("u1", "u2").value();
+        assertTrue("shared, but the city is not known yet", unknown.isShared());
+        assertFalse(unknown.isLocated());
+        assertEquals("u2", server.requests.get(0).form().get("idTarget"));
+        assertEquals("Paris", on(server).groupCity("u1", "g1").value().getCity());
+        assertEquals(maps.REASON_CREATOR, on(server).removeGroupCity("u2", "g1").reason());
     }
 }

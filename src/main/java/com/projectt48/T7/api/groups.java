@@ -7,6 +7,7 @@ import com.projectt48.T6.enums.enumGroupContent;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.projectt48.T6.enums.enumRefReturnDelete;
 import com.projectt48.T6.enums.enumTypeGroup;
+import com.projectt48.T6.model.modelCity;
 import com.projectt48.T6.model.modelExtraGroupUser;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelRequestGroup;
@@ -60,6 +61,18 @@ public final class groups {
     public result<String> create(String idGroup, String idUser, String name, String description,
                                   enumTypeGroup type, @Nullable String img, @Nullable String tags,
                                   long date, Set<enumGroupContent> forbidden) {
+        return create(idGroup, idUser, name, description, type, img, tags, date, forbidden, false);
+    }
+
+    /**
+     * Creates a group, and gives the city where it is created when the creator ticked it (HiF CARTE.md §3.2, off by
+     * default): HiF reads it from the address of this call, keeps the city only, and the creator may remove it later
+     * but never add it later. HiF keeps no city without the right « contenus complexes » or with the map switched
+     * off; the group is still created.
+     */
+    public result<String> create(String idGroup, String idUser, String name, String description,
+                                  enumTypeGroup type, @Nullable String img, @Nullable String tags,
+                                  long date, Set<enumGroupContent> forbidden, boolean shareCity) {
         final Map<String, String> parameters = new LinkedHashMap<>();
         parameters.put("idGroup", idGroup);
         parameters.put("idUser", idUser);
@@ -71,6 +84,7 @@ public final class groups {
         parameters.put("date", String.valueOf(date));
         final String forbiddenNames = enumGroupContent.join(forbidden);
         if (!forbiddenNames.isEmpty()) parameters.put("forbiddenContent", forbiddenNames);
+        if (shareCity) parameters.put("shareCity", "true");
 
         return returnCode(transport.call("insertGroup", parameters));
     }
@@ -121,12 +135,42 @@ public final class groups {
      *         cannot read its groups. A HiF older than 2.0.0-beta-17 does not know the route.
      */
     public result<List<modelGroup>> search(String idUser, String query) {
+        return search(idUser, query, null, null);
+    }
+
+    /**
+     * The advanced search (HiF CARTE.md §3.2): only the groups created in a city, the query then optional; each group
+     * found carries its city ({@link modelGroup#getCity()}) when the reader may see it. Private groups never come by
+     * their city.
+     *
+     * @param city    a city of {@link #cities}, {@link #CITY_MINE} for the city of the address of this call, or
+     *                {@code null} for no city criterion
+     * @param country the country of that city, or {@code null}
+     * @return a failure {@code complex} without the right « contenus complexes », {@code disabled} while the map is
+     *         switched off, {@code located} when the address gives no city
+     */
+    public result<List<modelGroup>> search(String idUser, @Nullable String query, @Nullable String city,
+                                           @Nullable String country) {
         final Map<String, String> parameters = new LinkedHashMap<>();
         parameters.put("idUser", idUser);
-        parameters.put("query", query);
+        if (query != null && !query.isBlank()) parameters.put("query", query);
+        if (city != null && !city.isBlank()) {
+            parameters.put("city", city);
+            if (country != null && !country.isBlank()) parameters.put("country", country);
+        }
         final serverResponse response = transport.call("searchGroups", parameters);
         if (!response.successful()) return result.failure(response.reason());
         return result.success(reader.list(response.data(), "NameGroup", modelGroup.class));
+    }
+
+    /** The value of {@code city} that means « dans ma ville »: the city of the address of the call. */
+    public static final String CITY_MINE = "mine";
+
+    /** The cities where the reader can find groups, the most groups first (200 at most). */
+    public result<List<modelCity>> cities(String idUser) {
+        final serverResponse response = transport.call("selectGroupCities", Map.of("idUser", idUser));
+        if (!response.successful()) return result.failure(response.reason());
+        return result.success(reader.list(response.data(), "GroupCity", modelCity.class));
     }
 
     /**
