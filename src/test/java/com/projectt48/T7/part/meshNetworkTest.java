@@ -334,6 +334,52 @@ public class meshNetworkTest {
         assertTrue(again.invites.isEmpty());
     }
 
+    @Test
+    public void aCreatorWhoLostTheRightLosesTheGroupOnEveryPhone() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        final phone cid = phone("cid");
+        final String group = groupOf(bob, ana, cid);
+        ana.network.send(group, "avant");
+        pump();
+        hif.revoked.add("bob");
+        // only ana checks: the others learn it from her, and each asks HiF before deleting
+        ana.network.check();
+        pump();
+        for (phone each : List.of(bob, ana, cid)) {
+            assertEquals(each.account, List.of(group + ":revoked"), each.gone);
+            assertTrue(each.account, each.network.groups().isEmpty());
+            assertTrue(each.account, each.store.charters.isEmpty());
+            assertTrue(each.account, each.store.messages.isEmpty());
+        }
+    }
+
+    @Test
+    public void aRevokedNoticeHiFDoesNotConfirmDeletesNothing() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        final String group = groupOf(bob, ana);
+        wire.inject("bob", "{\"t\":\"revoked\"}");
+        pump();
+        assertTrue(bob.gone.isEmpty());
+        assertEquals(1, bob.network.groups().size());
+        assertTrue(bob.linked.contains(group + ":ana"));
+    }
+
+    @Test
+    public void theCheckChangesNothingForAGroupThatStands() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        final String group = groupOf(bob, ana);
+        final int links = wire.links;
+        bob.network.check();
+        ana.network.check();
+        pump();
+        assertEquals(links, wire.links);
+        assertTrue(bob.linked.contains(group + ":ana"));
+        assertTrue(bob.gone.isEmpty() && ana.gone.isEmpty());
+    }
+
     // ================================================================== helpers
 
     /** A group of the first phone, with the others in it and linked. */
@@ -421,6 +467,7 @@ public class meshNetworkTest {
         int creations;
         int messagesSeen;
         boolean relayOff;
+        final Set<String> revoked = new HashSet<>();
 
         meshNetwork.server serverFor(String account) {
             return new meshNetwork.server() {
@@ -488,6 +535,7 @@ public class meshNetworkTest {
                 final modelMeshCharter charter = meshDocument.parse(compact).content(modelMeshCharter.class);
                 final modelMeshReceipt receipt = meshDocument.parse(charter.receipt()).content(modelMeshReceipt.class);
                 if (receipt.iat() != lastCreation.getOrDefault(charter.creator(), -1L)) return "stale";
+                if (revoked.contains(charter.creator())) return "revoked";
                 if (!charter.members().contains(from) || !charter.members().contains(to) || from.equals(to)) {
                     return "member";
                 }

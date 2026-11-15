@@ -30,8 +30,9 @@ public interface meshListener {
     }
 
     /**
-     * This device does not hold the group any more: the creator took this account out ({@code removed}), or created
-     * another group, which makes this one silent ({@code stale}).
+     * This device does not hold the group any more, and deleted it: the creator took this account out
+     * ({@code removed}), closed the group ({@code closed}), created another group, which makes this one silent
+     * ({@code stale}), or lost the right to hold one ({@code revoked}).
      */
     default void onGone(String group, String why) {
     }

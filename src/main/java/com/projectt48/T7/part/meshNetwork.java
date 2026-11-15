@@ -323,6 +323,28 @@ public final class meshNetwork {
         }
     }
 
+    /**
+     * Asks HiF whether each group still stands, through a knock that changes nothing (a knock that comes back): a
+     * group HiF refuses (its creator lost the right, or made another group) is deleted. The host calls it now and
+     * then ({@code api.mesh} every 30 minutes): linked members do not go through HiF otherwise.
+     */
+    public void check() {
+        events.execute(() -> {
+            synchronized (meshNetwork.this) {
+                for (group held : new ArrayList<>(groups.values())) {
+                    String member = null;
+                    for (String candidate : held.charter.members()) {
+                        if (candidate.equals(me)) continue;
+                        final link current = held.links.get(candidate);
+                        if (member == null || (current != null && current.open)) member = candidate;
+                        if (current != null && current.open) break;
+                    }
+                    if (member != null) knock(held, member, true);
+                }
+            }
+        });
+    }
+
     // ================================================================== what comes from the stream
 
     /** The stream is open and signed: knock at the members not linked. */
@@ -429,7 +451,17 @@ public final class meshNetwork {
         }
         final link waiting = held.links.get(member);
         if (waiting != null && !waiting.open) close(held, member);
-        if ("stale".equals(reason)) {
+        if ("revoked".equals(reason)) {
+            // the creator lost the right (owner, 2026-11-15): the group is deleted everywhere. The members linked
+            // now are told; each one asks HiF before deleting, so no member can delete the group of another
+            final JsonObject notice = new JsonObject();
+            notice.addProperty("t", "revoked");
+            final String text = notice.toString();
+            for (link current : held.links.values()) {
+                if (current.open && current.rtc != null) current.rtc.send(text);
+            }
+            gone(held, "revoked");
+        } else if ("stale".equals(reason)) {
             gone(held, "stale");
         } else if ("device".equals(reason) && me.equals(held.charter.creator())) {
             // this device's certificate ended: renewed, and the charter signed again
@@ -627,6 +659,8 @@ public final class meshNetwork {
                 final modelMeshCharter read = readCharter(charter);
                 if (read != null) adopt(held, charter, read);
             }
+            // a member says HiF refused the group: HiF is asked through a harmless knock, and its answer decides
+            case "revoked" -> knock(held, owner.peer, true);
             default -> {
                 // a kind this version does not know
             }

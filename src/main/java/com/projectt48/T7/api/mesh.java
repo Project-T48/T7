@@ -21,8 +21,9 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 /**
  * The serverless groups (HiF SANS-SERVEUR.md, owner 2026-11-15): groups whose members are linked to one another by
@@ -42,13 +43,18 @@ public final class mesh {
     public static final String REASON_STATUS = "status";
     /** The thirteenth circle. */
     public static final String REASON_CIRCLE13 = serverResponse.REASON_CIRCLE13;
+    /** The creator lost the right, or is fallen or banished: the group is deleted on every phone. */
+    public static final String REASON_REVOKED = "revoked";
     /** HiF's relay is off: the links go direct only, where both members allow it. */
     public static final String REASON_OFF = "off";
 
     private final transport transport;
     private final stream stream;
     private volatile @Nullable meshNetwork network;
-    private volatile @Nullable ExecutorService executor;
+    private volatile @Nullable ScheduledExecutorService executor;
+
+    /** How often each group is checked with HiF (its creator may have lost the right). */
+    static final long CHECK_MINUTES = 30;
 
     mesh(transport transport, stream stream) {
         this.transport = transport;
@@ -66,7 +72,7 @@ public final class mesh {
                                           meshListener listener) {
         final meshNetwork running = network;
         if (running != null) return running;
-        final ExecutorService events = Executors.newSingleThreadExecutor(task -> {
+        final ScheduledExecutorService events = Executors.newSingleThreadScheduledExecutor(task -> {
             final Thread thread = new Thread(task, "T7-mesh");
             thread.setDaemon(true);
             return thread;
@@ -78,6 +84,7 @@ public final class mesh {
         network = created;
         stream.mesh(created);
         if (stream.privateKey() != null) created.online();
+        events.scheduleWithFixedDelay(created::check, CHECK_MINUTES, CHECK_MINUTES, TimeUnit.MINUTES);
         return created;
     }
 
@@ -92,7 +99,7 @@ public final class mesh {
         network = null;
         stream.mesh(null);
         if (running != null) running.stop();
-        final ExecutorService events = executor;
+        final ScheduledExecutorService events = executor;
         executor = null;
         if (events != null) events.shutdown();
     }
