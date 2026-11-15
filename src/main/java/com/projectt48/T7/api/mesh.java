@@ -101,7 +101,8 @@ public final class mesh {
         if (running != null) running.stop();
         final ScheduledExecutorService events = executor;
         executor = null;
-        if (events != null) events.shutdown();
+        // what was queued is dropped: after a sign out nothing may write for the account any more
+        if (events != null) events.shutdownNow();
     }
 
     // ------------------------------------------------------------------ HiF
