@@ -154,20 +154,59 @@ public class meshNetworkTest {
     }
 
     @Test
-    public void aNewGroupSilencesThePreviousOne() {
+    public void oneGroupAtATimeDeletedBeforeAnotherIsCreated() {
         final phone bob = phone("bob");
         final phone ana = phone("ana");
         final String first = groupOf(bob, ana);
-        final String second = bob.network.create(modelMeshCharter.CATCH_UP).value().group();
-        pump();
-        assertEquals(List.of(first + ":stale"), bob.gone);
+        assertEquals("exists", bob.network.create(modelMeshCharter.CATCH_UP).reason());
         assertEquals(1, bob.network.groups().size());
+        assertTrue(bob.network.delete().successful());
+        pump();
+        assertTrue(bob.network.groups().isEmpty());
+        assertTrue(bob.store.charters.isEmpty());
+        assertEquals(List.of(first + ":closed"), ana.gone);
+        assertTrue(ana.network.groups().isEmpty());
+        final String second = bob.network.create(modelMeshCharter.CATCH_UP).value().group();
         assertEquals(second, bob.network.groups().get(0).group());
-        // ana still holds the first: its next contact is refused by HiF as stale, and it lets the group go
+    }
+
+    @Test
+    public void aMemberAwayLearnsTheDeletionFromHiF() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        final String group = groupOf(bob, ana);
         ana.leaveStream();
+        assertTrue(bob.network.leave(group).successful());
+        pump();
+        assertEquals(1, ana.network.groups().size());
         ana.comeBack();
         pump();
-        assertEquals(List.of(first + ":stale"), ana.gone);
+        assertEquals(List.of(group + ":deleted"), ana.gone);
+        assertTrue(ana.store.charters.isEmpty());
+    }
+
+    @Test
+    public void aGroupThisPhoneLostCanStillBeDeleted() {
+        final phone bob = phone("bob");
+        hif.serverFor("bob").create();
+        assertEquals("exists", bob.network.create(modelMeshCharter.DIRECT).reason());
+        assertTrue(bob.network.delete().successful());
+        assertTrue(bob.network.create(modelMeshCharter.DIRECT).successful());
+        // nothing left at HiF: deleting again is not an error
+        assertTrue(bob.network.delete().successful());
+        assertTrue(bob.network.delete().successful());
+    }
+
+    @Test
+    public void aDeletionHiFCouldNotMakeKeepsTheGroup() {
+        final phone bob = phone("bob");
+        final String group = bob.network.create(modelMeshCharter.CATCH_UP).value().group();
+        hif.deleteDown = true;
+        assertEquals("network", bob.network.delete().reason());
+        assertEquals(group, bob.network.groups().get(0).group());
+        hif.deleteDown = false;
+        assertTrue(bob.network.delete().successful());
+        assertTrue(bob.network.groups().isEmpty());
     }
 
     @Test
@@ -463,6 +502,8 @@ public class meshNetworkTest {
     private final class fakeHif {
         final meshDocument.key key = meshDocument.key.generate();
         final Map<String, Long> lastCreation = new HashMap<>();
+        final Map<String, Long> lastDeletion = new HashMap<>();
+        boolean deleteDown;
         final Map<String, Integer> certificates = new HashMap<>();
         int creations;
         int messagesSeen;
@@ -487,6 +528,9 @@ public class meshNetworkTest {
 
                 @Override
                 public result<meshNetwork.created> create() {
+                    if (lastCreation.getOrDefault(account, 0L) > lastDeletion.getOrDefault(account, 0L)) {
+                        return result.failure("exists");
+                    }
                     creations++;
                     final String group = "g" + creations;
                     lastCreation.put(account, now[0]);
@@ -494,6 +538,17 @@ public class meshNetworkTest {
                             new modelMeshReceipt(group, account, now[0])).compact();
                     now[0] += 1;
                     return result.success(new meshNetwork.created(group, receipt, 2.5, now[0] - 1));
+                }
+
+                @Override
+                public result<Long> delete() {
+                    if (deleteDown) return result.failure("network");
+                    final long created = lastCreation.getOrDefault(account, 0L);
+                    if (created == 0 || lastDeletion.getOrDefault(account, 0L) >= created) {
+                        return result.failure("none");
+                    }
+                    lastDeletion.put(account, now[0]);
+                    return result.success(now[0]);
                 }
 
                 @Override
@@ -535,6 +590,7 @@ public class meshNetworkTest {
                 final modelMeshCharter charter = meshDocument.parse(compact).content(modelMeshCharter.class);
                 final modelMeshReceipt receipt = meshDocument.parse(charter.receipt()).content(modelMeshReceipt.class);
                 if (receipt.iat() != lastCreation.getOrDefault(charter.creator(), -1L)) return "stale";
+                if (lastDeletion.getOrDefault(charter.creator(), 0L) >= receipt.iat()) return "deleted";
                 if (revoked.contains(charter.creator())) return "revoked";
                 if (!charter.members().contains(from) || !charter.members().contains(to) || from.equals(to)) {
                     return "member";

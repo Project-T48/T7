@@ -45,6 +45,12 @@ public final class mesh {
     public static final String REASON_CIRCLE13 = serverResponse.REASON_CIRCLE13;
     /** The creator lost the right, or is fallen or banished: the group is deleted on every phone. */
     public static final String REASON_REVOKED = "revoked";
+    /** The creator deleted the group: it is deleted on every phone. */
+    public static final String REASON_DELETED = "deleted";
+    /** One group at a time: this account's group must be deleted before another is created. */
+    public static final String REASON_EXISTS = "exists";
+    /** HiF holds no group of this account (nothing to delete). */
+    public static final String REASON_NONE = "none";
     /** HiF's relay is off: the links go direct only, where both members allow it. */
     public static final String REASON_OFF = "off";
 
@@ -148,6 +154,18 @@ public final class mesh {
                     return result.success(new meshNetwork.created(read.get("group").getAsString(),
                             read.get("receipt").getAsString(), read.get("cost").getAsDouble(),
                             read.get("iat").getAsLong()));
+                } catch (RuntimeException unreadable) {
+                    return result.failure(serverResponse.REASON_UNREADABLE);
+                }
+            }
+
+            @Override
+            public result<Long> delete() {
+                final serverResponse response = transport.call("mesh", Map.of("action", "delete"));
+                if (!response.successful()) return result.failure(response.reason());
+                final JsonObject read = reader.firstObject(response.data(), "Mesh");
+                try {
+                    return result.success(read.get("deletedAt").getAsLong());
                 } catch (RuntimeException unreadable) {
                     return result.failure(serverResponse.REASON_UNREADABLE);
                 }

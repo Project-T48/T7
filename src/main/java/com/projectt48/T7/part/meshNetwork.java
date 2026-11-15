@@ -58,8 +58,11 @@ public final class meshNetwork {
         /** The certificate of this device key. */
         result<String> certify(String nameT8, String publicKey);
 
-        /** A new group: its receipt. */
+        /** A new group: its receipt; failure {@code exists} while this account's group exists. */
         result<created> create();
+
+        /** Deletes this account's group: when; failure {@code none} when it has none. */
+        result<Long> delete();
 
         /** The public keys of HiF, by kid. */
         result<Map<String, String>> keys();
@@ -189,8 +192,8 @@ public final class meshNetwork {
     }
 
     /**
-     * Creates a group: HiF takes the price and signs the receipt; this account is its only member. The previous group
-     * this account created goes silent (one group at a time).
+     * Creates a group: HiF takes the price and signs the receipt; this account is its only member. One group at a time
+     * (owner, 2026-11-15): HiF refuses with {@code exists} while this account's group exists, {@link #delete()} first.
      *
      * @param history {@link modelMeshCharter#CATCH_UP} or {@link modelMeshCharter#DIRECT}
      */
@@ -202,9 +205,6 @@ public final class meshNetwork {
         if (problem != null) return result.failure(problem);
         final result<created> receipt = hif.create();
         if (!receipt.successful() || receipt.value() == null) return result.failure(receipt.reason());
-        for (group previous : new ArrayList<>(groups.values())) {
-            if (me.equals(previous.charter.creator())) gone(previous, "stale");
-        }
         final created made = receipt.value();
         final modelMeshCharter charter = new modelMeshCharter(made.group(), me, 1, List.of(me), history,
                 made.receipt(), certificate, clock.getAsLong());
@@ -277,23 +277,54 @@ public final class meshNetwork {
 
     /**
      * Leaves a group. A member says so to every member (and leaves a signed note that reaches an absent creator by
-     * the catching up); the creator closes the group for everyone.
+     * the catching up); for the creator, leaving is {@link #delete() deleting} the group.
+     *
+     * @return failure {@code group} when this device does not hold it, or the reason of the deletion
      */
-    public synchronized void leave(String groupId) {
+    public synchronized result<Boolean> leave(String groupId) {
         final group held = groups.get(groupId);
-        if (held == null) return;
+        if (held == null) return result.failure("group");
+        if (me.equals(held.charter.creator())) return delete();
         refusedGroups.add(groupId);
-        final boolean creator = me.equals(held.charter.creator());
-        if (!creator && device != null && certificate != null) {
-            publish(held, modelMeshMessage.LEAVE, "");
-        }
+        if (device != null && certificate != null) publish(held, modelMeshMessage.LEAVE, "");
         for (String member : held.charter.members()) {
             if (!member.equals(me)) {
-                hif.signal(new modelMeshSignal(held.compact, null, member, modelMeshSignal.BYE,
-                        bye(creator ? "closed" : "left")));
+                hif.signal(new modelMeshSignal(held.compact, null, member, modelMeshSignal.BYE, bye("left")));
             }
         }
         forget(held);
+        return result.success(true);
+    }
+
+    /**
+     * Deletes the group this account created, so that it may create another one (owner, 2026-11-15: one at a time,
+     * deleted before another is created). The members are told first, by a {@code bye} « closed » that HiF still
+     * passes and keeps for a device that just dropped; then HiF deletes it, and a member not reached learns it at its
+     * next contact ({@code deleted}). Works also when this device lost the group: HiF holds it until then.
+     *
+     * @return success when HiF holds no group of this account any more ({@code none} included); else HiF's reason,
+     * and the group stays here so that the deletion can be tried again
+     */
+    public synchronized result<Boolean> delete() {
+        final List<group> mine = new ArrayList<>();
+        for (group held : groups.values()) {
+            if (me.equals(held.charter.creator())) mine.add(held);
+        }
+        for (group held : mine) {
+            for (String member : held.charter.members()) {
+                if (!member.equals(me)) {
+                    hif.signal(new modelMeshSignal(held.compact, null, member, modelMeshSignal.BYE, bye("closed")));
+                }
+            }
+        }
+        final result<Long> deleted = hif.delete();
+        // « none »: HiF holds no group of this account (deleted already, or revoked): this device catches up
+        if (!deleted.successful() && !"none".equals(deleted.reason())) return result.failure(deleted.reason());
+        for (group held : mine) {
+            refusedGroups.add(held.charter.group());
+            forget(held);
+        }
+        return result.success(true);
     }
 
     /** Sends a text to the group: kept here, and sent to every member linked now. */
@@ -325,8 +356,8 @@ public final class meshNetwork {
 
     /**
      * Asks HiF whether each group still stands, through a knock that changes nothing (a knock that comes back): a
-     * group HiF refuses (its creator lost the right, or made another group) is deleted. The host calls it now and
-     * then ({@code api.mesh} every 30 minutes): linked members do not go through HiF otherwise.
+     * group HiF refuses (its creator deleted it, or lost the right) is deleted. The host calls it now and then
+     * ({@code api.mesh} every 30 minutes): linked members do not go through HiF otherwise.
      */
     public void check() {
         events.execute(() -> {
@@ -451,16 +482,16 @@ public final class meshNetwork {
         }
         final link waiting = held.links.get(member);
         if (waiting != null && !waiting.open) close(held, member);
-        if ("revoked".equals(reason)) {
-            // the creator lost the right (owner, 2026-11-15): the group is deleted everywhere. The members linked
-            // now are told; each one asks HiF before deleting, so no member can delete the group of another
+        if ("revoked".equals(reason) || "deleted".equals(reason)) {
+            // the creator deleted the group, or lost the right (owner, 2026-11-15): it is deleted everywhere. The
+            // members linked now are told; each one asks HiF before deleting, so no member can delete another's copy
             final JsonObject notice = new JsonObject();
             notice.addProperty("t", "revoked");
             final String text = notice.toString();
             for (link current : held.links.values()) {
                 if (current.open && current.rtc != null) current.rtc.send(text);
             }
-            gone(held, "revoked");
+            gone(held, reason);
         } else if ("stale".equals(reason)) {
             gone(held, "stale");
         } else if ("device".equals(reason) && me.equals(held.charter.creator())) {
@@ -659,7 +690,8 @@ public final class meshNetwork {
                 final modelMeshCharter read = readCharter(charter);
                 if (read != null) adopt(held, charter, read);
             }
-            // a member says HiF refused the group: HiF is asked through a harmless knock, and its answer decides
+            // a member says HiF refused the group (deleted, revoked): HiF is asked through a harmless knock, and its
+            // answer decides
             case "revoked" -> knock(held, owner.peer, true);
             default -> {
                 // a kind this version does not know
