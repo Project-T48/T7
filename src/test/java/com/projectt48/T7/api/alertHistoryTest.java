@@ -36,6 +36,20 @@ public class alertHistoryTest {
     }
 
     @Test
+    public void onePageAsksForItsKindOnly() {
+        final fakeServer server = new fakeServer().answer("selectAlerts", fakeServer.ok(""))
+                .answer("selectAlerts", fakeServer.ok(""));
+        final fakeServer.memory session = new fakeServer.memory("tok", null);
+        final alertHistory history = new alertHistory(server.transport(session));
+        assertTrue(history.missed(0, enumAlertType.eventReminder).successful());
+        assertEquals("eventReminder", server.requests.get(0).form().get("kind"));
+        assertEquals("0", server.requests.get(0).form().get("after"));
+        // no kind: every kind, the parameter absent
+        assertTrue(history.missed(5, null).successful());
+        assertFalse(server.requests.get(1).form().containsKey("kind"));
+    }
+
+    @Test
     public void noAlertAndNoRetentionGiveAnEmptyListAndTheDefaultDays() {
         final fakeServer server = new fakeServer().answer("selectAlerts", fakeServer.ok(""))
                 .answer("selectAlerts", fakeServer.refused("unknown"));

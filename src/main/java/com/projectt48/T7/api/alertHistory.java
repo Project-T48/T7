@@ -3,6 +3,7 @@
  */
 package com.projectt48.T7.api;
 
+import com.projectt48.T6.enums.enumAlertType;
 import com.projectt48.T6.model.modelAlert;
 import com.projectt48.T7.part.reader;
 import com.projectt48.T7.part.transport;
@@ -34,7 +35,21 @@ public final class alertHistory {
      * Failure reasons: those of the transport, {@code unknown} (no session of an account), {@code sql}.
      */
     public result<missedAlerts> missed(long after) {
-        final serverResponse response = transport.call("selectAlerts", Map.of("after", String.valueOf(Math.max(0, after))));
+        return read(transport.call("selectAlerts", Map.of("after", String.valueOf(Math.max(0, after)))));
+    }
+
+    /**
+     * Likewise, of one kind only (HiF beta-55): a page of the host's Alerts section whose switch comes back on takes
+     * back what was kept meanwhile. Failure reasons: those of {@link #missed(long)}, and {@code var} for a kind HiF
+     * does not keep.
+     */
+    public result<missedAlerts> missed(long after, enumAlertType kind) {
+        if (kind == null) return missed(after);
+        return read(transport.call("selectAlerts",
+                Map.of("after", String.valueOf(Math.max(0, after)), "kind", kind.name())));
+    }
+
+    private static result<missedAlerts> read(serverResponse response) {
         if (!response.successful()) return result.failure(response.reason());
         final List<modelAlert> alerts = reader.list(response.data(), "Alerts", modelAlert.class);
         final int keepDays = reader.integer(response.data(), "Retention", "keepDays", DEFAULT_KEEP_DAYS);
