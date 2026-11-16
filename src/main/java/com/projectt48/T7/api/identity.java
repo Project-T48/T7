@@ -11,6 +11,7 @@ import com.projectt48.T7.part.reader;
 import com.projectt48.T7.part.transport;
 import com.projectt48.T7.records.identityEntry;
 import com.projectt48.T7.records.identityHeld;
+import com.projectt48.T7.records.migrationExport;
 import com.projectt48.T7.records.result;
 import com.projectt48.T7.records.serverResponse;
 import org.jspecify.annotations.Nullable;
@@ -97,6 +98,95 @@ public final class identity {
         session.renewalToken(null);
         return result.success(new identityEntry(idUser, entered.get("version").getAsLong(), text(entered, "circle"),
                 text(entered, "master"), entered.get("online").getAsBoolean(), entered.get("unverified").getAsBoolean()));
+    }
+
+    // ---------------------------------------------------------------- normal migration (HiF IDENTITY.md §5.4)
+
+    /** Prefix of a migration document's refusal; the rest is a stable reason ({@code EXPIRED}, {@code SIGNATURE}...). */
+    public static final String DOCUMENT_REFUSED = "documentRefused:";
+
+    /**
+     * Step 1, on the old master, session open: the identity file, to carry to the new server ({@link #arrive}).
+     * Failure reasons: {@code unknown} (not the master of this identity), {@code identity}.
+     */
+    public result<List<String>> leaveIdentity() {
+        return documents(transport.call("identityLeave", Map.of("step", "identity")));
+    }
+
+    /**
+     * Step 3, on the old master, session open: the new server's token and the password typed again; gives the export
+     * and its one-time code. Failure reasons: {@code password}, {@code self}, {@code aud}, {@code unknown},
+     * {@link #DOCUMENT_REFUSED} and a reason, {@code identity}.
+     */
+    public result<migrationExport> leave(List<String> token, String password) {
+        final serverResponse response = transport.call("identityLeave",
+                Map.of("step", "token", "documents", array(token), "password", password == null ? "" : password));
+        if (!response.successful()) return result.failure(response.reason());
+        final JsonObject migration = reader.firstObject(response.data(), "Migration");
+        final List<String> documents = migration == null ? null : texts(migration, "documents");
+        final String code = migration == null ? null : text(migration, "code");
+        if (documents == null || documents.isEmpty() || code == null || code.isBlank()) {
+            return result.failure(serverResponse.REASON_UNREADABLE);
+        }
+        return result.success(new migrationExport(documents, code));
+    }
+
+    /**
+     * Step 5, on the old master, session open: the new server's receipt. The old master signs the move, becomes a
+     * secondary and closes its sessions (this client's among them); gives the move, to carry to the new server
+     * ({@link #complete}). Failure reasons: {@code none}, {@code expired}, {@code code}, {@code unknown},
+     * {@link #DOCUMENT_REFUSED} and a reason, {@code identity}.
+     */
+    public result<List<String>> depart(List<String> receipt) {
+        return documents(transport.call("identityLeave", Map.of("step", "receipt", "documents", array(receipt))));
+    }
+
+    /**
+     * Step 2, on the new server, no session: the identity file of the old master; gives the migration token. Failure
+     * reasons: {@code selfMaster}, {@code server_full}, {@code server_busy}, {@link #DOCUMENT_REFUSED} and a reason,
+     * {@code identity}.
+     */
+    public result<List<String>> arrive(List<String> identityFile) {
+        return documents(transport.call("identityArrive", Map.of("step", "identity", "documents", array(identityFile))));
+    }
+
+    /**
+     * Step 4, on the new server, no session: the export, its code and the password chosen for the new server; the
+     * account is created there; gives the receipt. Failure reasons: {@code none}, {@code expired}, {@code code},
+     * {@code password}, {@code emailTaken}, {@code registrationClosed}, {@code pending}, {@code refused},
+     * {@code selfMaster}, {@link #DOCUMENT_REFUSED} and a reason, {@code identity}.
+     */
+    public result<List<String>> receive(List<String> export, String code, String password) {
+        return documents(transport.call("identityArrive",
+                Map.of("step", "export", "documents", array(export), "code", code == null ? "" : code,
+                        "password", password == null ? "" : password)));
+    }
+
+    /**
+     * Step 6, on the new server, no session: the move signed by the old master; the identity becomes master there.
+     * Gives the global id. Failure reasons: {@code none}, {@link #DOCUMENT_REFUSED} and a reason, {@code identity}.
+     */
+    public result<String> complete(List<String> move) {
+        final serverResponse response = transport.call("identityArrive", Map.of("step", "move", "documents", array(move)));
+        if (!response.successful()) return result.failure(response.reason());
+        final JsonObject migration = reader.firstObject(response.data(), "Migration");
+        final String id = migration == null ? null : text(migration, "id");
+        return id == null || id.isBlank() ? result.failure(serverResponse.REASON_UNREADABLE) : result.success(id);
+    }
+
+    /** The documents a migration step gives ({@code Migration: [{documents}]}). */
+    private static result<List<String>> documents(serverResponse response) {
+        if (!response.successful()) return result.failure(response.reason());
+        final JsonObject migration = reader.firstObject(response.data(), "Migration");
+        final List<String> documents = migration == null ? null : texts(migration, "documents");
+        return documents == null || documents.isEmpty()
+                ? result.failure(serverResponse.REASON_UNREADABLE) : result.success(documents);
+    }
+
+    private static String array(List<String> documents) {
+        final JsonArray array = new JsonArray();
+        for (String document : documents) array.add(document);
+        return array.toString();
     }
 
     /** La raison stable d'un motif d'échec de {@link #enter}, ou {@code null} si ce n'est pas un refus d'entrée. */

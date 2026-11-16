@@ -6,6 +6,7 @@ package com.projectt48.T7.api;
 import com.projectt48.T7.part.fakeServer;
 import com.projectt48.T7.records.identityEntry;
 import com.projectt48.T7.records.identityHeld;
+import com.projectt48.T7.records.migrationExport;
 import com.projectt48.T7.records.result;
 import org.junit.Test;
 
@@ -70,5 +71,63 @@ public class identityTest {
         assertEquals("REPLAYED", identity.refusalReason(entry.reason()));
         assertNull(identity.refusalReason("selfMaster"));
         assertNull(session.token);
+    }
+
+    @Test
+    public void theOldMasterGivesTheIdentityFileTheExportWithItsCodeAndTheMove() {
+        final fakeServer server = new fakeServer()
+                .answer("identityLeave", fakeServer.ok("\"Migration\":[{\"step\":\"identity\",\"documents\":[\"bi.r.th\",\"ca.r.d\"]}]"))
+                .answer("identityLeave", fakeServer.ok("\"Migration\":[{\"step\":\"token\",\"documents\":[\"ex.p.ort\"],\"code\":\"K7Q2M9XA\"}]"))
+                .answer("identityLeave", fakeServer.ok("\"Migration\":[{\"step\":\"receipt\",\"documents\":[\"mo.v.e\"]}]"));
+        final fakeServer.memory session = new fakeServer.memory("tokA", null);
+        final identity identity = new identity(server.transport(session), session);
+
+        assertEquals(List.of("bi.r.th", "ca.r.d"), identity.leaveIdentity().value());
+        assertEquals("identity", server.requests.get(0).form().get("step"));
+        assertEquals("tokA", server.requests.get(0).token());
+
+        assertEquals(new migrationExport(List.of("ex.p.ort"), "K7Q2M9XA"), identity.leave(List.of("to.k.en"), "secret12").value());
+        assertEquals("token", server.requests.get(1).form().get("step"));
+        assertEquals("[\"to.k.en\"]", server.requests.get(1).form().get("documents"));
+        assertEquals("secret12", server.requests.get(1).form().get("password"));
+
+        assertEquals(List.of("mo.v.e"), identity.depart(List.of("re.ce.ipt")).value());
+        assertEquals("receipt", server.requests.get(2).form().get("step"));
+    }
+
+    @Test
+    public void theNewServerGivesTheTokenTheReceiptAndTheId() {
+        final fakeServer server = new fakeServer()
+                .answer("identityArrive", fakeServer.ok("\"Migration\":[{\"step\":\"identity\",\"documents\":[\"to.k.en\"]}]"))
+                .answer("identityArrive", fakeServer.ok("\"Migration\":[{\"step\":\"export\",\"documents\":[\"re.ce.ipt\"]}]"))
+                .answer("identityArrive", fakeServer.ok("\"Migration\":[{\"step\":\"move\",\"id\":\"hif1abc\"}]"));
+        final fakeServer.memory session = new fakeServer.memory(null, null);
+        final identity identity = new identity(server.transport(session), session);
+
+        assertEquals(List.of("to.k.en"), identity.arrive(List.of("bi.r.th")).value());
+        assertEquals(List.of("re.ce.ipt"), identity.receive(List.of("ex.p.ort"), "K7Q2M9XA", "nouveau12").value());
+        assertEquals("export", server.requests.get(1).form().get("step"));
+        assertEquals("K7Q2M9XA", server.requests.get(1).form().get("code"));
+        assertEquals("nouveau12", server.requests.get(1).form().get("password"));
+        assertEquals("hif1abc", identity.complete(List.of("mo.v.e")).value());
+        assertEquals("move", server.requests.get(2).form().get("step"));
+        // nothing of a session is sent to the new server
+        assertNull(server.requests.get(0).token());
+    }
+
+    @Test
+    public void aMigrationRefusalKeepsItsReasonAndAnAnswerWithoutDocumentsIsUnreadable() {
+        final fakeServer server = new fakeServer()
+                .answer("identityArrive", fakeServer.refused("documentRefused:EXPIRED"))
+                .answer("identityLeave", fakeServer.refused("password"))
+                .answer("identityLeave", fakeServer.ok("\"Migration\":[{\"step\":\"token\",\"documents\":[\"ex.p.ort\"]}]"))
+                .answer("identityArrive", fakeServer.ok("\"Migration\":[{\"step\":\"move\"}]"));
+        final fakeServer.memory session = new fakeServer.memory("tokA", null);
+        final identity identity = new identity(server.transport(session), session);
+        assertEquals("documentRefused:EXPIRED", identity.arrive(List.of("x")).reason());
+        assertEquals("password", identity.leave(List.of("t"), "faux").reason());
+        // an export without its code cannot be carried
+        assertEquals("unreadable", identity.leave(List.of("t"), "secret12").reason());
+        assertEquals("unreadable", identity.complete(List.of("m")).reason());
     }
 }
