@@ -204,6 +204,32 @@ public final class reconnection {
         }
     }
 
+    /** The longest wait between two tries while the server is under maintenance. */
+    public static final long SERVER_AWAY_MAX_MS = 60_000;
+
+    /**
+     * HiF closed the stream for its maintenance (HiF APRES-TESTS.md §13): tried again on the timer, every minute at
+     * most, for as long as it lasts — a maintenance may last hours, far longer than the ordinary series of tries,
+     * which would give up after {@link #MAX_ATTEMPTS}.
+     *
+     * @param retryAfterMs      what the server said about calling again, 0 when it did not say
+     * @param restoreWithStream vrai si quelque chose doit revenir avec le flux
+     */
+    public void serverAway(long retryAfterMs, boolean restoreWithStream) {
+        synchronized (lock) {
+            wanted = true;
+            lostBefore = true;
+            restore |= restoreWithStream;
+            if (!watching) {
+                watching = true;
+                watch.start(this::networkBack);
+            }
+            scheduleLocked(retryAfterMs <= 0 ? SERVER_AWAY_MAX_MS : Math.min(SERVER_AWAY_MAX_MS, retryAfterMs));
+            // the series never runs out while the server is away: the next loss starts it again
+            attempts = 0;
+        }
+    }
+
     /**
      * Vrai la première fois que la perte d'une série est annoncée à l'utilisateur : les tentatives qui échouent
      * ensuite ne rejouent ni son ni écran d'erreur.

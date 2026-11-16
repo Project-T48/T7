@@ -7,6 +7,7 @@ import com.projectt48.T6.model.modelAlert;
 import com.projectt48.T6.model.modelCircleChange;
 import com.projectt48.T6.model.modelEventReminder;
 import com.projectt48.T6.model.modelEventRequest;
+import com.projectt48.T6.model.modelMaintenance;
 import com.projectt48.T6.model.modelKeyPrivateUser;
 
 import org.jspecify.annotations.Nullable;
@@ -59,6 +60,14 @@ public final class alerts {
      */
     public static @Nullable modelEventRequest eventDecision(@Nullable modelAlert alert, @Nullable modelKeyPrivateUser keys) {
         return body(alert, keys, enumAlertType.eventDecision, modelEventRequest.class);
+    }
+
+    /**
+     * The body of a verified {@code maintenance} alert (HiF APRES-TESTS.md §13): when the doors close and the end told;
+     * a start of 0 means called off. {@code null} when not that alert or not verified.
+     */
+    public static @Nullable modelMaintenance maintenance(@Nullable modelAlert alert, @Nullable modelKeyPrivateUser keys) {
+        return body(alert, keys, enumAlertType.maintenance, modelMaintenance.class);
     }
 
     private static <T> @Nullable T body(@Nullable modelAlert alert, @Nullable modelKeyPrivateUser keys,

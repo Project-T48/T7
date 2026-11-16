@@ -87,4 +87,21 @@ public class maintenanceTest {
         assertEquals(200, wrapped.request("GET", "https://h/session", Map.of(), null).code());
         assertFalse(watched.active());
     }
+    @Test
+    public void theEndToldByTheAdministrationIsKeptWhileItLasts() {
+        watched.seen(new httpCall.httpResponse(503,
+                "{\"error\":\"maintenance\",\"retryAfter\":60,\"until\":1800000000000}"));
+        assertEquals(1_800_000_000_000L, watched.until());
+        assertEquals("closing the stream keeps what the last answer said", 1_800_000_000_000L,
+                stillUntilAfterClosing());
+        watched.streamOpened();
+        assertEquals(0, watched.until());
+        assertEquals(0, maintenance.maintenanceUntil(MAINTENANCE));
+        assertEquals(0, maintenance.maintenanceUntil("{\"error\":\"other\",\"until\":5}"));
+    }
+
+    private long stillUntilAfterClosing() {
+        watched.streamClosed(1013, maintenance.REASON);
+        return watched.until();
+    }
 }

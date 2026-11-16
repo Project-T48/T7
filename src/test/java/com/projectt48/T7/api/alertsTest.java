@@ -107,4 +107,21 @@ public class alertsTest {
         assertEquals(enumAlertType.Level.weak, enumAlertType.eventRequest.level());
         assertEquals(enumAlertType.Level.weak, enumAlertType.eventDecision.level());
     }
+    @Test
+    public void aMaintenanceIsReadWithTheKeyOfItsKind() {
+        final modelKeyPrivateUser keys = keys("kc", "kr");
+        keys.getAlertKeys().put(enumAlertType.maintenance.name(), "km");
+        final modelAlert alert = modelAlert.signed("km", enumAlertType.maintenance, "a10", 1L,
+                "{\"startsAt\":1800000000000,\"endsAt\":1800003600000}");
+
+        final com.projectt48.T6.model.modelMaintenance notice = alerts.maintenance(alert, keys);
+        assertEquals(1_800_000_000_000L, notice.startsAt());
+        assertEquals(1_800_003_600_000L, notice.endsAt());
+        assertFalse(notice.calledOff());
+        assertTrue(alerts.maintenance(modelAlert.signed("km", enumAlertType.maintenance, "a11", 1L,
+                "{\"startsAt\":0,\"endsAt\":0}"), keys).calledOff());
+        assertNull("signed with another key", alerts.maintenance(modelAlert.signed("kc", enumAlertType.maintenance,
+                "a12", 1L, "{}"), keys));
+        assertEquals("a maintenance cannot be declined", enumAlertType.Level.strong, enumAlertType.maintenance.level());
+    }
 }

@@ -198,6 +198,8 @@ public final class stream {
                     release(mine);
                     final maintenance watched = maintenance;
                     if (watched != null) watched.streamClosed(code, reason);
+                    final obsolete versions = obsolete;
+                    if (versions != null) versions.streamClosed(code, reason);
                     if (closedForSession(code, reason)) {
                         switch (renewAfterRefusal(presented)) {
                             case RENEWED, UNAVAILABLE -> listener.onClose(CLOSE_RETRY, REASON_RENEWED);
@@ -267,6 +269,13 @@ public final class stream {
 
     void maintenance(maintenance watched) {
         this.maintenance = watched;
+    }
+
+    /** Where the stream tells that HiF closed it for a T8 too old; set once by the client. */
+    private volatile @Nullable obsolete obsolete;
+
+    void obsolete(obsolete watched) {
+        this.obsolete = watched;
     }
 
     /** Oublie la connexion, si c'est encore celle de cette ouverture. */

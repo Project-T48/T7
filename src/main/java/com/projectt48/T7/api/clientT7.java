@@ -44,6 +44,7 @@ public final class clientT7 {
     private final identity identity;
     private final mesh mesh;
     private final maintenance maintenance = new maintenance();
+    private final obsolete obsolete = new obsolete();
 
     /**
      * Client bâti sur le transport du JDK — le choix par défaut pour un hôte qui n'a pas de
@@ -64,10 +65,11 @@ public final class clientT7 {
      * intercepteurs et son épinglage de certificat.
      */
     public clientT7(String baseUrl, sessionStorage session, httpCall network, wsConnection wsNetwork) {
-        this.transport = new transport(baseUrl, session, maintenance.watch(network));
+        this.transport = new transport(baseUrl, session, maintenance.watch(obsolete.watch(network)));
         this.accounts = new accounts(this.transport, session);
         this.stream = new stream(wsAddress(baseUrl), session, wsNetwork, this.transport);
         this.stream.maintenance(maintenance);
+        this.stream.obsolete(obsolete);
         this.groups = new groups(this.transport);
         this.surveys = new surveys(this.transport);
         this.events = new events(this.transport);
@@ -151,6 +153,14 @@ public final class clientT7 {
      */
     public maintenance maintenance() {
         return maintenance;
+    }
+
+    /**
+     * The minimum version of T8 (HiF APRES-TESTS.md §13): the host gives its own version (sent on every call), and
+     * plugs a listener told when HiF refuses it as too old.
+     */
+    public obsolete obsolete() {
+        return obsolete;
     }
 
     /**

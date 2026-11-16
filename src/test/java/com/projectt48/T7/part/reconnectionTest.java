@@ -266,4 +266,21 @@ public class reconnectionTest {
 
         assertEquals(2_400L, (long) timer.delays.get(0));
     }
+    @Test
+    public void aServerUnderMaintenanceIsRetriedEveryMinuteAtMostWithoutEverGivingUp() {
+        policy.serverAway(30 * 60_000L, true);
+        assertEquals("never longer than a minute", List.of(reconnection.SERVER_AWAY_MAX_MS), timer.delays);
+        assertEquals(1, watch.starts);
+
+        for (int i = 0; i < reconnection.MAX_ATTEMPTS + 3; i++) {
+            timer.fire();
+            policy.serverAway(0, false);
+        }
+        assertNotNull("still trying after more than the usual number of attempts", timer.next);
+        assertEquals(reconnection.MAX_ATTEMPTS + 3, attempts.get());
+
+        policy.serverAway(20_000L, false);
+        assertEquals("sooner when the server says so", 20_000L, (long) timer.delays.get(timer.delays.size() - 1));
+        assertTrue("what must come back with the stream is kept", policy.established().restore());
+    }
 }

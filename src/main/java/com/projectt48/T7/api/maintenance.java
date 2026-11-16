@@ -10,8 +10,10 @@ import java.util.Map;
 
 /**
  * Whether the server is under maintenance: HiF in emergency mode (a database unreachable, or a maintenance asked by
- * its developers) answers every call with {@code 503 {"error":"maintenance","retryAfter":N}} and closes the stream
- * with {@code 1013 maintenance}.
+ * its developers), or under a maintenance of its administration (HiF APRES-TESTS.md §13), answers every call with
+ * {@code 503 {"error":"maintenance","retryAfter":N,"until":T}} and closes the stream with {@code 1013 maintenance}.
+ * {@code until} is the end the administration told, in milliseconds since the epoch (0 or absent: none); past it, the
+ * maintenance goes on until the administration reopens.
  *
  * <p>T7 sees it on every answer that goes through the client ({@link #watch}) and on the closing of the stream, and
  * tells the host once when it starts and once when it ends ({@link listener}): the host shows "server under
@@ -37,6 +39,7 @@ public final class maintenance {
 
     private volatile boolean active;
     private volatile long retryAfterSeconds;
+    private volatile long until;
     private volatile @Nullable listener listener;
 
     maintenance() {
@@ -50,6 +53,14 @@ public final class maintenance {
     /** What the server said about calling again, in seconds; 0 when it is not under maintenance. */
     public long retryAfterSeconds() {
         return active ? retryAfterSeconds : 0;
+    }
+
+    /**
+     * The end the administration told, in milliseconds since the epoch; 0 when it did not say, or when the server is
+     * not under maintenance. Read from the listener to show it.
+     */
+    public long until() {
+        return active ? until : 0;
     }
 
     /** Plugs the listener of the changes; {@code null} unplugs. */
@@ -82,30 +93,31 @@ public final class maintenance {
         if (response.code() == 503) {
             final long retryAfter = maintenanceRetryAfter(response.body());
             if (retryAfter >= 0) {
-                set(true, retryAfter);
+                set(true, retryAfter, maintenanceUntil(response.body()));
                 return response;
             }
         }
-        set(false, 0);
+        set(false, 0, 0);
         return response;
     }
 
     /** The stream was closed: by HiF for its maintenance, or for anything else (which says nothing about it). */
     void streamClosed(int code, @Nullable String reason) {
-        if (code == 1013 && REASON.equals(reason)) set(true, retryAfterSeconds);
+        if (code == 1013 && REASON.equals(reason)) set(true, retryAfterSeconds, until);
     }
 
     /** The stream opened: the server serves again. */
     void streamOpened() {
-        set(false, 0);
+        set(false, 0, 0);
     }
 
-    private void set(boolean nowActive, long retryAfter) {
+    private void set(boolean nowActive, long retryAfter, long end) {
         final boolean changed;
         synchronized (this) {
             changed = active != nowActive;
             active = nowActive;
             retryAfterSeconds = nowActive ? Math.max(0, retryAfter) : 0;
+            until = nowActive ? Math.max(0, end) : 0;
         }
         final listener current = listener;
         if (changed && current != null) {
@@ -114,6 +126,17 @@ public final class maintenance {
             } catch (RuntimeException ignored) {
                 // a host's listener must not break the call that brought the news
             }
+        }
+    }
+
+    /** The {@code until} of a maintenance body: the end told, 0 when absent or unreadable. */
+    static long maintenanceUntil(@Nullable String body) {
+        if (maintenanceRetryAfter(body) < 0) return 0;
+        try {
+            final JsonObject object = JsonParser.parseString(body).getAsJsonObject();
+            return object.has("until") ? Math.max(0, object.get("until").getAsLong()) : 0;
+        } catch (RuntimeException unreadable) {
+            return 0;
         }
     }
 
