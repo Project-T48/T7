@@ -42,6 +42,7 @@ public final class clientT7 {
     private final server server;
     private final resources resources;
     private final identity identity;
+    private final alertHistory alertHistory;
     private final mesh mesh;
     private final maintenance maintenance = new maintenance();
     private final obsolete obsolete = new obsolete();
@@ -80,6 +81,7 @@ public final class clientT7 {
         this.server = new server(this.transport);
         this.resources = new resources(baseUrl);
         this.identity = new identity(this.transport, session);
+        this.alertHistory = new alertHistory(this.transport);
         this.mesh = new mesh(this.transport, this.stream);
     }
 
@@ -198,6 +200,11 @@ public final class clientT7 {
     /** L'identité par serveur maître : documents gardés, ticket d'entrée, entrée sur un secondaire. */
     public identity identity() {
         return identity;
+    }
+
+    /** The alerts a session missed, kept by HiF (route {@code selectAlerts}). */
+    public alertHistory alertHistory() {
+        return alertHistory;
     }
 
     /**

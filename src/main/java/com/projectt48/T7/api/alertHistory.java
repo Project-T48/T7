@@ -1,0 +1,43 @@
+/*
+ *
+ */
+package com.projectt48.T7.api;
+
+import com.projectt48.T6.model.modelAlert;
+import com.projectt48.T7.part.reader;
+import com.projectt48.T7.part.transport;
+import com.projectt48.T7.records.missedAlerts;
+import com.projectt48.T7.records.result;
+import com.projectt48.T7.records.serverResponse;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The alerts a session missed (owner of HiF, 2026-11-16): HiF sends an alert to the open sessions only, and keeps the
+ * ones a person reads (events, maintenance) for the days its administration chose. The host asks at each connection
+ * for those sent after the last it holds.
+ */
+public final class alertHistory {
+
+    /** The days HiF keeps the alerts when its answer does not say (its own default). */
+    public static final int DEFAULT_KEEP_DAYS = 30;
+
+    private final transport transport;
+
+    public alertHistory(transport transport) {
+        this.transport = transport;
+    }
+
+    /**
+     * The alerts sent after {@code after} (ms; 0 for all those kept), oldest first, 200 at most (the most recent).
+     * Failure reasons: those of the transport, {@code unknown} (no session of an account), {@code sql}.
+     */
+    public result<missedAlerts> missed(long after) {
+        final serverResponse response = transport.call("selectAlerts", Map.of("after", String.valueOf(Math.max(0, after))));
+        if (!response.successful()) return result.failure(response.reason());
+        final List<modelAlert> alerts = reader.list(response.data(), "Alerts", modelAlert.class);
+        final int keepDays = reader.integer(response.data(), "Retention", "keepDays", DEFAULT_KEEP_DAYS);
+        return result.success(new missedAlerts(alerts, keepDays > 0 ? keepDays : DEFAULT_KEEP_DAYS));
+    }
+}
