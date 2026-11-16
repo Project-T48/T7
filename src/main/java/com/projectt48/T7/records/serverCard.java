@@ -10,8 +10,15 @@ import org.jspecify.annotations.Nullable;
  * @param idHiF  the instance id of the server
  * @param origin its public HTTPS address ({@code https://host[:port]}), empty while the server has none set
  * @param kid    the id of the key the server signs with (base32 of a SHA-256 prefix), {@code null} when it did not say
+ * @param major  its major version (owner, 2026-11-16: an identity is shared only between HiF of the same major
+ *               version); 0 when it did not say
  */
-public record serverCard(String idHiF, String origin, @Nullable String kid) {
+public record serverCard(String idHiF, String origin, @Nullable String kid, int major) {
+
+    /** A card that does not say the major version. */
+    public serverCard(String idHiF, String origin, @Nullable String kid) {
+        this(idHiF, origin, kid, 0);
+    }
 
     /** The key id as the user reads it: groups of four characters, as HiF shows it ({@code MasterHistory}). */
     public String fingerprint() {

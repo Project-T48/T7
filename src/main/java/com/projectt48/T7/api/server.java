@@ -13,6 +13,7 @@ import com.projectt48.T6.model.modelCirclePurchase;
 import com.projectt48.T6.model.modelNew;
 import com.projectt48.T6.model.modelVersionModule;
 import com.projectt48.T7.part.reader;
+import org.jspecify.annotations.Nullable;
 import com.projectt48.T7.part.transport;
 import com.projectt48.T7.records.serverResponse;
 import com.projectt48.T7.records.result;
@@ -58,7 +59,28 @@ public final class server {
         if (id == null) return result.failure(serverResponse.REASON_UNREADABLE);
         final String origin = reader.text(response.data(), "Code_Return", "serverOrigin");
         final String kid = reader.text(response.data(), "Code_Return", "serverKid");
-        return result.success(new serverCard(id, origin == null ? "" : origin, kid == null || kid.isBlank() ? null : kid));
+        return result.success(new serverCard(id, origin == null ? "" : origin, kid == null || kid.isBlank() ? null : kid,
+                major(reader.text(response.data(), "Code_Return", "majorVersionHiF"),
+                        reader.text(response.data(), "Code_Return", "codeVersionHiF"))));
+    }
+
+    /**
+     * The major version a server gives (HiF beta-58), or the first number of its readable version for an older one; 0
+     * when neither can be read.
+     */
+    static int major(@Nullable String major, @Nullable String codeVersion) {
+        try {
+            if (major != null && !major.isBlank()) return Integer.parseInt(major.strip());
+        } catch (NumberFormatException unreadable) {
+            return 0;
+        }
+        if (codeVersion == null) return 0;
+        final int dot = codeVersion.indexOf('.');
+        try {
+            return Integer.parseInt((dot < 0 ? codeVersion : codeVersion.substring(0, dot)).strip());
+        } catch (NumberFormatException unreadable) {
+            return 0;
+        }
     }
 
     /**

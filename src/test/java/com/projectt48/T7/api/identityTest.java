@@ -42,10 +42,11 @@ public class identityTest {
                 .answer("identityTicket", fakeServer.refused("self"));
         final fakeServer.memory session = new fakeServer.memory("tok", null);
         final identity identity = new identity(server.transport(session), session);
-        final result<List<String>> bundle = identity.ticket("https://b.hif.test");
+        final result<List<String>> bundle = identity.ticket("https://b.hif.test", 2);
         assertEquals(List.of("b", "c", "t"), bundle.value());
         assertEquals("https://b.hif.test", server.requests.get(0).form().get("aud"));
-        assertEquals("self", identity.ticket("https://a.hif.test").reason());
+        assertEquals("the major version of the secondary goes with it", "2", server.requests.get(0).form().get("major"));
+        assertEquals("self", identity.ticket("https://a.hif.test", 2).reason());
     }
 
     @Test

@@ -31,6 +31,16 @@ public class serverCardTest {
     }
 
     @Test
+    public void theCardSaysTheMajorVersion() {
+        assertEquals(2, serverAnswering("{\"idHiF\":\"h1\",\"majorVersionHiF\":2,\"codeVersionHiF\":\"2.0.0-beta-58\"}")
+                .card().value().major());
+        assertEquals("an older HiF: the first number of its version", 2,
+                serverAnswering("{\"idHiF\":\"h1\",\"codeVersionHiF\":\"2.0.0-beta-57\"}").card().value().major());
+        assertEquals("nothing said", 0, serverAnswering("{\"idHiF\":\"h1\"}").card().value().major());
+        assertEquals("unreadable", 0, serverAnswering("{\"idHiF\":\"h1\",\"majorVersionHiF\":\"deux\"}").card().value().major());
+    }
+
+    @Test
     public void anOlderServerWithoutKeyGivesACardThatCannotBePinned() {
         final result<serverCard> card = serverAnswering("{\"idHiF\":\"h1\"}").card();
 

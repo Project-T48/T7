@@ -68,10 +68,13 @@ public final class identity {
     /**
      * Sur le maître, session ouverte : le paquet d'entrée sur le secondaire {@code aud} ({@code https://hôte[:port]}),
      * valable une minute et une seule fois. Motifs d'échec : {@code aud} (adresse invalide), {@code self} (le maître
-     * lui-même), {@code unknown}, {@code identity}.
+     * lui-même), {@code unknown}, {@code identity}, {@code incompatible} (another major version: the master never
+     * shares the identity with it).
+     *
+     * @param major the major version of the secondary, as its card says it ({@link server#card()})
      */
-    public result<List<String>> ticket(String aud) {
-        final serverResponse response = transport.call("identityTicket", Map.of("aud", aud));
+    public result<List<String>> ticket(String aud, int major) {
+        final serverResponse response = transport.call("identityTicket", Map.of("aud", aud, "major", String.valueOf(major)));
         if (!response.successful()) return result.failure(response.reason());
         final JsonObject ticket = reader.firstObject(response.data(), "Ticket");
         final List<String> bundle = ticket == null ? null : texts(ticket, "bundle");
