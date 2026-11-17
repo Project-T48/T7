@@ -176,6 +176,8 @@ public final class stream {
         final Map<String, String> headers = new LinkedHashMap<>();
         headers.put(HEADER_TOKEN, token);
         headers.put(HEADER_RESUME, resumeHeader());
+        final origin meant = origin;
+        if (meant != null && meant.expected() != null) headers.put(origin.HEADER, meant.expected());
 
         final int mine = ++generation;
         try {
@@ -214,6 +216,9 @@ public final class stream {
                 public void onError(Throwable cause) {
                     // une erreur de transport ferme la socket : le flux n'est plus ouvert
                     release(mine);
+                    final origin meantServer = origin;
+                    if (meantServer != null && cause instanceof wsConnection.refused refused
+                            && refused.status() == origin.HTTP_STATUS) meantServer.streamRefused();
                     if (sessionRefused(cause, presented)) {
                         listener.onSessionLost();
                         return;
@@ -273,6 +278,11 @@ public final class stream {
 
     /** Where the stream tells that HiF closed it for a T8 too old; set once by the client. */
     private volatile @Nullable obsolete obsolete;
+    private volatile @Nullable origin origin;
+
+    void origin(origin watched) {
+        this.origin = watched;
+    }
 
     void obsolete(obsolete watched) {
         this.obsolete = watched;

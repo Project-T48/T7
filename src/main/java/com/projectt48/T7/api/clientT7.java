@@ -46,6 +46,7 @@ public final class clientT7 {
     private final mesh mesh;
     private final maintenance maintenance = new maintenance();
     private final obsolete obsolete = new obsolete();
+    private final origin origin = new origin();
 
     /**
      * Client bâti sur le transport du JDK — le choix par défaut pour un hôte qui n'a pas de
@@ -66,11 +67,12 @@ public final class clientT7 {
      * intercepteurs et son épinglage de certificat.
      */
     public clientT7(String baseUrl, sessionStorage session, httpCall network, wsConnection wsNetwork) {
-        this.transport = new transport(baseUrl, session, maintenance.watch(obsolete.watch(network)));
+        this.transport = new transport(baseUrl, session, maintenance.watch(obsolete.watch(origin.watch(network))));
         this.accounts = new accounts(this.transport, session);
         this.stream = new stream(wsAddress(baseUrl), session, wsNetwork, this.transport);
         this.stream.maintenance(maintenance);
         this.stream.obsolete(obsolete);
+        this.stream.origin(origin);
         this.groups = new groups(this.transport);
         this.surveys = new surveys(this.transport);
         this.events = new events(this.transport);
@@ -163,6 +165,14 @@ public final class clientT7 {
      */
     public obsolete obsolete() {
         return obsolete;
+    }
+
+    /**
+     * The server meant (HiF APRES-TESTS.md §20): the host gives the public address of the server it means (sent on
+     * every call and on the opening of the stream), and plugs a listener told when another server answers.
+     */
+    public origin origin() {
+        return origin;
     }
 
     /**

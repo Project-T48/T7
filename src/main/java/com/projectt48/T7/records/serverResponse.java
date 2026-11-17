@@ -53,6 +53,12 @@ public record serverResponse(boolean successful, @Nullable String reason, @Nulla
      */
     public static final String REASON_UNDECRYPTABLE = "undecryptable";
 
+    /**
+     * Reason of a call that reached another server than the one meant: HiF answered 421, its public address is not the
+     * one the host gave ({@code clientT7.origin()}; HiF APRES-TESTS.md §20).
+     */
+    public static final String REASON_WRONG_SERVER = "wrongServer";
+
     /** Motif d'une réponse déchiffrée qui n'a pas la forme de HiF ({@code T8_value} et son {@code StateRequest}). */
     public static final String REASON_MALFORMED = "malformed";
 }

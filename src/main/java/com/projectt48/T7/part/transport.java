@@ -216,6 +216,10 @@ public final class transport {
         if (response.code() == 401) {
             return serverResponse.failure(serverResponse.REASON_SESSION);
         }
+        if (response.code() == 421) {
+            // another server than the one meant (HiF OriginFilter): never read as this server's answer
+            return incident(path, serverResponse.REASON_WRONG_SERVER, response.body());
+        }
         if (!response.successful() || response.body() == null) {
             return incident(path, "http-" + response.code(), response.body() == null ? "réponse vide" : null);
         }
