@@ -61,7 +61,30 @@ public final class server {
         final String kid = reader.text(response.data(), "Code_Return", "serverKid");
         return result.success(new serverCard(id, origin == null ? "" : origin, kid == null || kid.isBlank() ? null : kid,
                 major(reader.text(response.data(), "Code_Return", "majorVersionHiF"),
-                        reader.text(response.data(), "Code_Return", "codeVersionHiF"))));
+                        reader.text(response.data(), "Code_Return", "codeVersionHiF")),
+                profileOf(reader.firstObject(response.data(), "Code_Return"))));
+    }
+
+    /**
+     * The identity of the instance on its card (HiF beta-61): {@link com.projectt48.T7.records.instanceProfile#NONE}
+     * when it says nothing or cannot be read.
+     */
+    static com.projectt48.T7.records.instanceProfile profileOf(com.google.gson.@Nullable JsonObject card) {
+        try {
+            if (card == null || !card.has("instanceProfile") || !card.get("instanceProfile").isJsonObject()) {
+                return com.projectt48.T7.records.instanceProfile.NONE;
+            }
+            final com.google.gson.JsonObject profile = card.getAsJsonObject("instanceProfile");
+            return new com.projectt48.T7.records.instanceProfile(textOf(profile, "name"),
+                    textOf(profile, "description"), textOf(profile, "logo"));
+        } catch (RuntimeException unreadable) {
+            return com.projectt48.T7.records.instanceProfile.NONE;
+        }
+    }
+
+    private static String textOf(com.google.gson.JsonObject object, String field) {
+        final com.google.gson.JsonElement value = object.get(field);
+        return value == null || value.isJsonNull() || !value.isJsonPrimitive() ? "" : value.getAsString();
     }
 
     /**

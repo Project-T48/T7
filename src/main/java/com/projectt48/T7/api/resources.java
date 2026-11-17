@@ -151,6 +151,20 @@ public final class resources {
         return base + UPLOAD_ROUTE;
     }
 
+    /** The route of the instance's logo (HiF beta-61): public, read without a token. */
+    public static final String INSTANCE_LOGO_ROUTE = "instanceLogo";
+
+    /**
+     * The address of the logo of this HiF in {@code version} (its card gives it), a new address at each new logo;
+     * {@code null} without a logo. The version is a digest in hexadecimal: anything else is not one.
+     */
+    public @Nullable String instanceLogoUrl(@Nullable String version) {
+        if (version == null || version.isEmpty() || version.length() > 64 || !version.matches("[0-9a-fA-F]+")) {
+            return null;
+        }
+        return base + INSTANCE_LOGO_ROUTE + "?v=" + version;
+    }
+
     /**
      * The address of a stored user file.
      *

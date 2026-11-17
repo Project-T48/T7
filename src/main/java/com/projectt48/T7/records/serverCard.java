@@ -12,8 +12,19 @@ import org.jspecify.annotations.Nullable;
  * @param kid    the id of the key the server signs with (base32 of a SHA-256 prefix), {@code null} when it did not say
  * @param major  its major version (owner, 2026-11-16: an identity is shared only between HiF of the same major
  *               version); 0 when it did not say
+ * @param profile the identity of the instance: name, description, version of its logo (HiF beta-61); never
+ *                {@code null}, {@link instanceProfile#NONE} when it said nothing
  */
-public record serverCard(String idHiF, String origin, @Nullable String kid, int major) {
+public record serverCard(String idHiF, String origin, @Nullable String kid, int major, instanceProfile profile) {
+
+    public serverCard {
+        if (profile == null) profile = instanceProfile.NONE;
+    }
+
+    /** A card that does not say the identity of the instance. */
+    public serverCard(String idHiF, String origin, @Nullable String kid, int major) {
+        this(idHiF, origin, kid, major, instanceProfile.NONE);
+    }
 
     /** A card that does not say the major version. */
     public serverCard(String idHiF, String origin, @Nullable String kid) {

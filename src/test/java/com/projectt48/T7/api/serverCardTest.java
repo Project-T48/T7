@@ -70,4 +70,31 @@ public class serverCardTest {
         assertTrue(serverAnswering("{\"idHiF\":\"h1\"}").disabledContents().value().isEmpty());
         assertTrue(serverAnswering("{\"idHiF\":\"h1\",\"disabledContent\":\"\"}").disabledContents().value().isEmpty());
     }
+
+    @Test
+    public void theCardGivesTheIdentityOfTheInstance() {
+        final serverCard card = serverAnswering("{\"idHiF\":\"h1\",\"instanceProfile\":{\"name\":\" Hif des Alpes \","
+                + "\"description\":\"Une instance de montagne.\",\"logo\":\"0123456789abcdef\"}}").card().value();
+        assertEquals("Hif des Alpes", card.profile().name());
+        assertEquals("Une instance de montagne.", card.profile().description());
+        assertEquals("0123456789abcdef", card.profile().logo());
+        assertTrue(card.profile().hasLogo());
+    }
+
+    @Test
+    public void aServerThatSaysNothingOfItselfHasNoIdentity() {
+        assertTrue(serverAnswering("{\"idHiF\":\"h1\"}").card().value().profile().isEmpty());
+        assertTrue("unreadable", serverAnswering("{\"idHiF\":\"h1\",\"instanceProfile\":\"x\"}").card().value()
+                .profile().isEmpty());
+        assertTrue(new serverCard("h1", "", null, 2).profile().isEmpty());
+    }
+
+    @Test
+    public void theLogoHasAnAddressOfItsOwnPerVersion() {
+        final resources files = new resources("https://hif.example.org/");
+        assertEquals("https://hif.example.org/instanceLogo?v=0123456789abcdef", files.instanceLogoUrl("0123456789abcdef"));
+        assertNull(files.instanceLogoUrl(""));
+        assertNull(files.instanceLogoUrl(null));
+        assertNull("not a digest", files.instanceLogoUrl("../x"));
+    }
 }
