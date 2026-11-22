@@ -217,6 +217,15 @@ public final class meshDocument {
                 text(json, "device", c.device());
                 json.name("iat").value(c.iat());
                 json.name("level").value(c.level());
+            } else if (content instanceof com.projectt48.T6.model.identity.modelIdentityConsent consent) {
+                // the consent of this device to an emergency migration (HiF IDENTITY.md section 5.7)
+                text(json, "id", consent.id());
+                json.name("v").value(consent.v());
+                text(json, "origin", consent.origin());
+                text(json, "key", consent.key());
+                text(json, "basis", consent.basis());
+                json.name("iat").value(consent.iat());
+                text(json, "jti", consent.jti());
             } else if (content instanceof modelMeshMessage m) {
                 text(json, "group", m.group());
                 text(json, "author", m.author());
