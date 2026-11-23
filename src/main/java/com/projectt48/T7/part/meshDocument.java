@@ -37,8 +37,10 @@ public final class meshDocument {
 
     public static final int MAX_BYTES = 16 * 1024;
 
+    // both braces escaped: Android's ICU refuses a lone '}' the JDK accepts, and this field's failure killed T8 beta79
+    // right after login (androidRegexGuardTest)
     private static final Pattern HEADER =
-            Pattern.compile("\\{\"alg\":\"([A-Za-z0-9]+)\",\"typ\":\"([a-z.]+)\",\"kid\":\"([a-z2-7]{16})\"}");
+            Pattern.compile("\\{\"alg\":\"([A-Za-z0-9]+)\",\"typ\":\"([a-z.]+)\",\"kid\":\"([a-z2-7]{16})\"\\}");
     private static final char[] BASE32 = "abcdefghijklmnopqrstuvwxyz234567".toCharArray();
     private static final Base64.Encoder URL = Base64.getUrlEncoder().withoutPadding();
     private static final Base64.Decoder URL_DECODER = Base64.getUrlDecoder();
