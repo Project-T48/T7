@@ -36,7 +36,8 @@ public record serverCard(String idHiF, String origin, @Nullable String kid, int 
         if (kid == null || kid.isEmpty()) return "";
         final StringBuilder text = new StringBuilder();
         for (int i = 0; i < kid.length(); i += 4) {
-            if (!text.isEmpty()) text.append(' ');
+            // length(), not isEmpty(): StringBuilder.isEmpty is API 35, T8 died on it under Android 10 and 13
+            if (text.length() > 0) text.append(' ');
             text.append(kid, i, Math.min(kid.length(), i + 4));
         }
         return text.toString();
