@@ -14,6 +14,7 @@ import com.projectt48.T7.records.loginStep;
 import com.projectt48.T7.records.renewalOutcome;
 import com.projectt48.T7.records.loginStep.Kind;
 import com.projectt48.T7.records.result;
+import com.projectt48.T7.records.serverResponse;
 
 import org.junit.Test;
 
@@ -103,6 +104,44 @@ public class restAccountsTest {
     private final Session session = new Session();
     private final Fake network = new Fake();
     private final restAccounts accounts = new restAccounts(BASE, "HiF", session, network);
+
+    private final List<String> told = new ArrayList<>();
+
+    private restAccounts listened() {
+        accounts.incidents((path, reason, detail) -> told.add(path + "|" + reason + "|" + detail));
+        return accounts;
+    }
+
+    @Test
+    public void aRefusalIsToldWithTheStatusAndTheCodeNeverTheCredentials() {
+        network.answer(401, problem("INVALID_CREDENTIALS", 401));
+        assertEquals("invalid", listened().login("ana@example.org", "secret-pass").failure());
+        assertEquals(List.of("t10-rest/login|invalid|HTTP 401, code INVALID_CREDENTIALS"), told);
+        assertFalse(told.get(0).contains("ana@example.org"));
+        assertFalse(told.get(0).contains("secret-pass"));
+    }
+
+    @Test
+    public void anHtmlPageInsteadOfJsonIsTold() {
+        network.answer(200, "<!doctype html><html><body>Vaadin</body></html>");
+        assertEquals(serverResponse.REASON_UNREADABLE, listened().login("a@b.c", "password1").failure());
+        assertTrue(told.get(0), told.get(0).startsWith("t10-rest/login|unreadable|HTTP 200, page HTML"));
+        assertFalse(told.get(0).contains("Vaadin"));
+    }
+
+    @Test
+    public void aSilentNetworkIsTold() {
+        network.down();
+        assertEquals(serverResponse.REASON_NETWORK, listened().login("a@b.c", "password1").failure());
+        assertEquals(List.of("t10-rest/login|network|aucune réponse du serveur"), told);
+    }
+
+    @Test
+    public void aMissingTokenIsToldWithoutACall() {
+        assertEquals(serverResponse.REASON_SESSION, listened().session().reason());
+        assertTrue(told.get(0), told.get(0).startsWith("t10-rest/session|session|aucun jeton de session rangé"));
+        assertTrue(network.sent.isEmpty());
+    }
 
     private static String problem(String code, int status) {
         return "{\"type\":\"urn:t10:problem:x\",\"title\":\"t\",\"status\":" + status + ",\"code\":\"" + code + "\"}";

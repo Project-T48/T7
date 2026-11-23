@@ -85,17 +85,23 @@ public final class transport {
         // Le serveur ne reconnaît plus la session (redémarrage, expiration) : on la rouvre avec le jeton de
         // renouvellement, puis on rejoue l'appel une fois. Le rejouer est sans risque : un 401 vient du filtre
         // du serveur, avant que la requête ne soit exécutée.
+        // Each way out is told with HiF's reason and how the renewal went (HiF JOURNAL-CONNEXION.md, D): the same word
+        // « session » came from six places, with no line to say which.
+        final String refused = "HTTP 401 de HiF (" + refusalOf(response) + ")";
         return switch (renew(token)) {
             case RENEWED -> {
                 final httpCall.httpResponse again = exchange(chemin, parameters, session.sessionToken());
                 if (again.code() != 401) yield read(chemin, again);
                 session.sessionToken(null);
-                yield serverResponse.failure(serverResponse.REASON_SESSION);
+                yield incident(chemin, serverResponse.REASON_SESSION,
+                        "HTTP 401 encore après le renouvellement (" + refusalOf(again) + ")");
             }
             // la session est perdue, mais le serveur n'a pas pu dire si elle se rouvre : ce n'est pas encore
             // une déconnexion, le prochain appel réessaiera
-            case UNAVAILABLE -> serverResponse.failure(serverResponse.REASON_NETWORK);
-            case REFUSED, NONE -> serverResponse.failure(serverResponse.REASON_SESSION);
+            case UNAVAILABLE -> incident(chemin, serverResponse.REASON_NETWORK, refused + ", renouvellement injoignable");
+            case REFUSED -> incident(chemin, serverResponse.REASON_SESSION, refused + ", renouvellement refusé");
+            case NONE -> incident(chemin, serverResponse.REASON_SESSION,
+                    refused + ", aucun renouvellement possible (pas de jeton, ou rouverture de T10 non branchée)");
         };
     }
 
@@ -214,7 +220,7 @@ public final class transport {
             return incident(path, serverResponse.REASON_NETWORK, "serveur injoignable");
         }
         if (response.code() == 401) {
-            return serverResponse.failure(serverResponse.REASON_SESSION);
+            return incident(path, serverResponse.REASON_SESSION, "HTTP 401 de HiF (" + refusalOf(response) + ")");
         }
         if (response.code() == 421) {
             // another server than the one meant (HiF OriginFilter): never read as this server's answer
@@ -245,6 +251,17 @@ public final class transport {
         }
         return serverResponse.failure(reason);
     }
+
+    /**
+     * HiF's reason for a 401 ({@code TokenFilter} writes it as the body since HiF beta-74: {@code SESSION_EXPIRED},
+     * {@code noToken}…), or « motif non dit » for an older HiF, whose body is an error page.
+     */
+    static String refusalOf(httpCall.httpResponse response) {
+        final String body = response.body() == null ? "" : response.body().strip();
+        return REFUSAL.matcher(body).matches() ? body : "motif non dit";
+    }
+
+    private static final java.util.regex.Pattern REFUSAL = java.util.regex.Pattern.compile("[A-Za-z0-9_]{1,40}");
 
     /** L'exception et ses causes, en une ligne : « fileFormatException: Paramètres de chiffrement absents. ». */
     static String describe(Throwable error) {
@@ -284,6 +301,10 @@ public final class transport {
             }
             final String reason = status.has("error") && !status.get("error").isJsonNull()
                     ? status.get("error").getAsString() : "unknown";
+            if (serverResponse.REASON_SESSION.equals(reason)) {
+                // not an ordinary refusal: a session lost as the answer of a servlet (HiF JOURNAL-CONNEXION.md, D)
+                return incident(path, reason, "réponse de HiF : la servlet n'a trouvé aucune session vérifiée");
+            }
             return serverResponse.failure(reason);
 
         } catch (Exception e) {

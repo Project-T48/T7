@@ -6,6 +6,7 @@ package com.projectt48.T7.api;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.projectt48.T7.interfaces.httpCall;
+import com.projectt48.T7.interfaces.incidentListener;
 import com.projectt48.T7.interfaces.sessionStorage;
 import com.projectt48.T7.part.transport;
 import com.projectt48.T7.records.loginStep;
@@ -52,9 +53,15 @@ public final class restAccounts {
     private static final String BEARER = "Bearer ";
     private static final Pattern REALM_ID = Pattern.compile("[A-Za-z0-9._-]+");
 
+    /** The prefix of the paths given to the {@link incidentListener}: {@code t10-rest/login}, {@code t10-rest/session}… */
+    public static final String INCIDENT_PREFIX = "t10-rest/";
+
     private final String realmUrl;
     private final sessionStorage session;
     private final httpCall network;
+
+    private volatile incidentListener incidents = (path, reason, detail) -> {
+    };
 
     /**
      * @param baseUrl adresse du serveur, en HTTPS (la même que celle du {@code clientT7})
@@ -67,6 +74,17 @@ public final class restAccounts {
         this.realmUrl = transport.checkAddress(baseUrl) + "t10/rest/v1/realms/" + realmId + "/";
         this.session = session;
         this.network = network;
+    }
+
+    /**
+     * Plugs the listener of the refusals of T10-rest ({@code null}: nobody). Each refusal arrives with its path
+     * ({@code t10-rest/login}…), the reason given to the caller and what T10 said: the HTTP status and the problem code,
+     * or the shape of an unreadable answer. Never a token, a password, an email, a code nor the body itself (HiF
+     * JOURNAL-CONNEXION.md, C: a refused login left no trace on the phone but its final reason).
+     */
+    public void incidents(@Nullable incidentListener listener) {
+        incidents = listener != null ? listener : (path, reason, detail) -> {
+        };
     }
 
     /**
@@ -90,7 +108,7 @@ public final class restAccounts {
         final String device = session.deviceToken();
         if (device != null && !device.isBlank()) body.addProperty("deviceToken", device);
         if (pendingId != null) body.addProperty("pendingId", pendingId);
-        return read(post("login", body));
+        return read("login", post("login", body));
     }
 
     /** Donne le code du second facteur d'une connexion en attente. */
@@ -101,7 +119,7 @@ public final class restAccounts {
         body.addProperty("rememberDevice", true);
         final String device = session.deviceToken();
         if (device != null && !device.isBlank()) body.addProperty("deviceToken", device);
-        return read(post("login/otp", body));
+        return read("login/otp", post("login/otp", body));
     }
 
     /**
@@ -112,7 +130,7 @@ public final class restAccounts {
     public loginStep poll(String pollId) {
         final JsonObject body = new JsonObject();
         body.addProperty("pollId", pollId);
-        return read(post("handoff/poll", body));
+        return read("handoff/poll", post("handoff/poll", body));
     }
 
     /**
@@ -123,10 +141,13 @@ public final class restAccounts {
      */
     public result<String> session() {
         final String token = session.sessionToken();
-        if (token == null || token.isBlank()) return result.failure(serverResponse.REASON_SESSION);
+        if (token == null || token.isBlank()) {
+            tell("session", serverResponse.REASON_SESSION, "aucun jeton de session rangé : rien à présenter à T10");
+            return result.failure(serverResponse.REASON_SESSION);
+        }
 
         final httpCall.httpResponse response = send("GET", "session", bearer(token), null);
-        final loginStep failure = failureOf(response);
+        final loginStep failure = failureOf("session", response);
         if (failure != null) return result.failure(reasonOf(failure));
 
         final JsonObject answer = object(response.body());
@@ -173,7 +194,7 @@ public final class restAccounts {
      */
     public result<List<String>> backupKeys(String pendingId) {
         final httpCall.httpResponse response = post("orders/keys", pending(pendingId));
-        final loginStep failure = failureOf(response);
+        final loginStep failure = failureOf("orders/keys", response);
         if (failure != null) return result.failure(reasonOf(failure));
         final JsonObject answer = object(response.body());
         if (answer == null || !answer.has("keys") || !answer.get("keys").isJsonArray()) {
@@ -186,7 +207,7 @@ public final class restAccounts {
 
     /** Dit à T10 que la personne a noté ses clés de secours. */
     public result<Boolean> keysNoted(String pendingId) {
-        final loginStep failure = failureOf(post("orders/keys/noted", pending(pendingId)));
+        final loginStep failure = failureOf("orders/keys/noted", post("orders/keys/noted", pending(pendingId)));
         return failure != null ? result.failure(reasonOf(failure)) : result.success(true);
     }
 
@@ -200,7 +221,7 @@ public final class restAccounts {
         final JsonObject body = pending(pendingId);
         body.addProperty("format", format);
         final httpCall.httpResponse response = post("orders/export", body);
-        final loginStep failure = failureOf(response);
+        final loginStep failure = failureOf("orders/export", response);
         if (failure != null) return result.failure(reasonOf(failure));
         final JsonObject answer = object(response.body());
         final String content = answer != null ? text(answer, "content") : null;
@@ -215,20 +236,20 @@ public final class restAccounts {
         final JsonObject body = pending(pendingId);
         body.addProperty("order", order);
         body.addProperty("confirm", true);
-        return read(post("orders/erase", body));
+        return read("orders/erase", post("orders/erase", body));
     }
 
     /** Retire un ordre en attente (un effacement que la personne ne veut plus). */
     public result<Boolean> withdraw(String pendingId, String order) {
         final JsonObject body = pending(pendingId);
         body.addProperty("order", order);
-        final loginStep failure = failureOf(post("orders/withdraw", body));
+        final loginStep failure = failureOf("orders/withdraw", post("orders/withdraw", body));
         return failure != null ? result.failure(reasonOf(failure)) : result.success(true);
     }
 
     /** Les ordres sont passés : T10 rend l'état suivant ({@code OPEN} le plus souvent). */
     public loginStep ordersDone(String pendingId) {
-        return read(post("orders/done", pending(pendingId)));
+        return read("orders/done", post("orders/done", pending(pendingId)));
     }
 
     // =====================================================================
@@ -246,7 +267,10 @@ public final class restAccounts {
      */
     public loginStep renew() {
         final String renewal = session.renewalToken();
-        if (renewal == null || renewal.isBlank()) return loginStep.failed(serverResponse.REASON_SESSION);
+        if (renewal == null || renewal.isBlank()) {
+            tell("session/renew", serverResponse.REASON_SESSION, "aucun jeton de renouvellement rangé");
+            return loginStep.failed(serverResponse.REASON_SESSION);
+        }
         final JsonObject body = new JsonObject();
         body.addProperty("renewToken", renewal);
         final httpCall.httpResponse response = post("session/renew", body);
@@ -254,7 +278,7 @@ public final class restAccounts {
         // blocage, refus) : seule une réponse OPEN en donne un nouveau, rangé par read(). Représenter l'ancien le ferait
         // passer pour une copie. Une panne (5xx), un délai ou trop de demandes le gardent pour la prochaine fois.
         if (answered(response)) session.renewalToken(null);
-        return read(response);
+        return read("session/renew", response);
     }
 
     /**
@@ -305,20 +329,23 @@ public final class restAccounts {
         return headers;
     }
 
-    private loginStep read(httpCall.httpResponse response) {
-        final loginStep failure = failureOf(response);
+    private loginStep read(String path, httpCall.httpResponse response) {
+        final loginStep failure = failureOf(path, response);
         if (failure != null) return failure;
 
         final JsonObject answer = object(response.body());
         final String state = answer != null ? text(answer, "state") : null;
-        if (state == null) return loginStep.failed(serverResponse.REASON_UNREADABLE);
+        if (state == null) {
+            return unreadable(path, "HTTP " + response.code() + ", "
+                    + (answer != null ? "réponse JSON sans état" : shapeOf(response.body())));
+        }
 
         final String pendingId = text(answer, "pendingId");
         switch (state) {
             case "OPEN": {
                 final String token = text(answer, "token");
                 // une connexion ouverte sans jeton ne donnerait aucune session : mieux vaut le dire
-                if (token == null || token.isBlank()) return loginStep.failed(serverResponse.REASON_UNREADABLE);
+                if (token == null || token.isBlank()) return unreadable(path, "état OPEN sans jeton");
                 session.sessionToken(token);
                 final String device = text(answer, "deviceToken");
                 if (device != null) session.deviceToken(device);
@@ -362,8 +389,41 @@ public final class restAccounts {
             case "EXPIRED":
                 return loginStep.of(loginStep.Kind.EXPIRED);
             default:
-                return loginStep.failed(serverResponse.REASON_UNREADABLE);
+                return unreadable(path, "état inconnu de T7 : " + clip(state));
         }
+    }
+
+    /** An answer T7 cannot read, told to the listener. */
+    private loginStep unreadable(String path, String detail) {
+        tell(path, serverResponse.REASON_UNREADABLE, detail);
+        return loginStep.failed(serverResponse.REASON_UNREADABLE);
+    }
+
+    /** Tells the listener; a failing listener changes nothing. */
+    private void tell(String path, String reason, @Nullable String detail) {
+        try {
+            incidents.incident(INCIDENT_PREFIX + path, reason, detail);
+        } catch (RuntimeException ignored) {
+            // un écouteur qui tombe ne change pas la réponse
+        }
+    }
+
+    /**
+     * The shape of a body that is no problem JSON, never its content: an HTML page is what a server without T10-rest
+     * (or a realm not « Joignable en REST », or a proxy) answers.
+     */
+    static String shapeOf(@Nullable String body) {
+        if (body == null || body.isBlank()) return "corps vide";
+        final String start = body.stripLeading();
+        if (start.startsWith("<")) {
+            return "page HTML et non du JSON (T10-rest absent, realm pas « Joignable en REST », ou proxy ?)";
+        }
+        return object(body) != null ? "réponse JSON sans code" : "corps non JSON";
+    }
+
+    private static String clip(String text) {
+        final String plain = text.replaceAll("[^A-Za-z0-9_-]", "?");
+        return plain.length() > 40 ? plain.substring(0, 40) + "…" : plain;
     }
 
     /**
@@ -371,13 +431,20 @@ public final class restAccounts {
      * {@code application/problem+json} (RFC 9457) dont {@code code} est stable ; il est ramené aux mots de
      * {@code accounts.login} pour que l'application n'ait qu'un vocabulaire.
      */
-    private @Nullable loginStep failureOf(httpCall.httpResponse response) {
-        if (response.networkDown()) return loginStep.failed(serverResponse.REASON_NETWORK);
+    private @Nullable loginStep failureOf(String path, httpCall.httpResponse response) {
+        if (response.networkDown()) {
+            // the exception itself is in the host's journal (T8: httpCallOkHttp, tag T7-http)
+            tell(path, serverResponse.REASON_NETWORK, "aucune réponse du serveur");
+            return loginStep.failed(serverResponse.REASON_NETWORK);
+        }
         if (response.successful()) return null;
 
         final JsonObject problem = object(response.body());
         final String code = problem != null ? text(problem, "code") : null;
         final String reason = reasonOf(code, response.code());
+        // T10's own word, for the journal: the status and the stable code, never the body
+        tell(path, reason, "HTTP " + response.code() + ", "
+                + (code != null ? "code " + clip(code) : shapeOf(response.body())));
         if ("session".equals(reason)) {
             // T10 ne reconnaît plus ce jeton : le représenter n'y changerait rien
             session.sessionToken(null);
