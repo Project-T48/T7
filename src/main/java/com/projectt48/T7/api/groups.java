@@ -15,6 +15,7 @@ import com.projectt48.T7.part.reader;
 import com.projectt48.T7.part.transport;
 import com.projectt48.T7.records.serverResponse;
 import com.projectt48.T7.records.followedGroups;
+import com.projectt48.T7.records.groupsPage;
 import com.projectt48.T7.records.result;
 import org.jspecify.annotations.Nullable;
 
@@ -108,6 +109,27 @@ public final class groups {
                 Map.of("extraIdGroup", alreadyReceivedGroupIds != null ? alreadyReceivedGroupIds : ""));
         if (!response.successful()) return result.failure(response.reason());
         return result.success(reader.list(response.data(), "NameGroup", modelGroup.class));
+    }
+
+    /**
+     * Every group of one type, page by page, the most followed first (HiF 2.0.0-beta-88, {@code selectGroupPage}).
+     * A group just created, which nobody follows yet, comes on the last pages: {@link #mostFollowed} never showed it.
+     *
+     * @param from  where the page starts: 0, then the {@code next} of the page before
+     * @param count how many groups to read, 50 at most (HiF caps it)
+     * @return a failure {@code var} for a bad type or bound; a HiF older than 2.0.0-beta-88 does not know the route
+     */
+    public result<groupsPage> page(enumTypeGroup type, int from, int count) {
+        final Map<String, String> parameters = new LinkedHashMap<>();
+        parameters.put("typeGroup", type.name());
+        parameters.put("from", String.valueOf(from));
+        parameters.put("count", String.valueOf(count));
+        final serverResponse response = transport.call("selectGroupPage", parameters);
+        if (!response.successful()) return result.failure(response.reason());
+        return result.success(new groupsPage(
+                reader.list(response.data(), "NameGroup", modelGroup.class),
+                reader.integer(response.data(), "GroupPage", "next", from),
+                reader.bool(response.data(), "GroupPage", "more")));
     }
 
     /**
