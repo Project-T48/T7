@@ -1,6 +1,8 @@
-package com.projectt48.T7.host;
+package com.projectt48.T7.internal.host;
 
 import com.google.gson.Gson;
+import com.projectt48.T7.host.Journal;
+import com.projectt48.T7.host.Store;
 import com.google.gson.JsonParseException;
 import org.jspecify.annotations.Nullable;
 
@@ -53,7 +55,7 @@ public final class Stored<T> {
         try {
             return GSON.fromJson(json, type);
         } catch (JsonParseException | IllegalStateException | ClassCastException unreadable) {
-            Journal.safely(journal, Journal.Level.WARN, TAG,
+            Journals.warn(journal, TAG,
                     "store: the value of « " + key + " » cannot be read, it counts as absent", unreadable);
             return null;
         }

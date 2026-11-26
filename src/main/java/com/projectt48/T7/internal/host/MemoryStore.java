@@ -1,5 +1,6 @@
-package com.projectt48.T7.host;
+package com.projectt48.T7.internal.host;
 
+import com.projectt48.T7.host.Store;
 import org.jspecify.annotations.Nullable;
 
 import java.util.HashSet;
@@ -7,7 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** A {@link Store} kept in memory only: for tests, and for hosts that keep nothing between two starts. */
+/** The {@link Store} kept in memory only, behind {@link Store#inMemory()}. */
 public final class MemoryStore implements Store {
 
     private final Map<String, String> values = new ConcurrentHashMap<>();

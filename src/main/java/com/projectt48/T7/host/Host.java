@@ -10,6 +10,6 @@ public record Host(Store store, Clock clock, Journal journal) {
 
     /** A host with the real clock. */
     public static Host of(Store store, Journal journal) {
-        return new Host(store, new SystemClock(journal), journal);
+        return new Host(store, Clock.system(journal), journal);
     }
 }

@@ -1,5 +1,6 @@
-package com.projectt48.T7.host;
+package com.projectt48.T7.internal.host;
 
+import com.projectt48.T7.host.Store;
 import org.junit.Test;
 
 import java.util.Set;
@@ -25,8 +26,8 @@ public class StoreTest {
     @Test
     public void thePartOfATempleSeesOnlyItsOwnKeys() {
         final Store store = new MemoryStore();
-        final Store sanctuary = store.within("sanctuary");
-        final Store shrine = store.within("shrine-b");
+        final Store sanctuary = ScopedStore.of(store, "sanctuary");
+        final Store shrine = ScopedStore.of(store, "shrine-b");
         sanctuary.write("keys", "a");
         shrine.write("keys", "b");
         store.write("t7.format", "1");
@@ -40,22 +41,22 @@ public class StoreTest {
     @Test
     public void clearingAPartLeavesTheRestOfTheStore() {
         final Store store = new MemoryStore();
-        store.within("sanctuary").write("keys", "a");
-        store.within("shrine-b").write("keys", "b");
-        store.within("sanctuary").clear();
+        ScopedStore.of(store, "sanctuary").write("keys", "a");
+        ScopedStore.of(store, "shrine-b").write("keys", "b");
+        ScopedStore.of(store, "sanctuary").clear();
         assertEquals(Set.of("shrine-b.keys"), store.keys());
     }
 
     @Test
     public void partsNestWithoutMixingTheirKeys() {
         final Store store = new MemoryStore();
-        store.within("shrine-b").within("drafts").write("g1", "text");
+        ScopedStore.of(ScopedStore.of(store, "shrine-b"), "drafts").write("g1", "text");
         assertEquals("text", store.read("shrine-b.drafts.g1"));
-        assertEquals(Set.of("drafts.g1"), store.within("shrine-b").keys());
+        assertEquals(Set.of("drafts.g1"), ScopedStore.of(store, "shrine-b").keys());
     }
 
     @Test
     public void anEmptyPrefixIsRefused() {
-        assertThrows(IllegalArgumentException.class, () -> new MemoryStore().within(""));
+        assertThrows(IllegalArgumentException.class, () -> ScopedStore.of(new MemoryStore(), ""));
     }
 }

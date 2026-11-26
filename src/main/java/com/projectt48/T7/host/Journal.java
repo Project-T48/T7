@@ -11,7 +11,7 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>A line never carries a secret (password, key, token) nor the text of a message: the same rule as T8's journals.
  *
- * <p>Implementations must accept calls from any thread, and must not throw.
+ * <p>Implementations must accept calls from any thread. A journal that throws never stops T7.
  */
 @FunctionalInterface
 public interface Journal {
@@ -29,40 +29,9 @@ public interface Journal {
      * Writes one line.
      *
      * @param level   how much it matters
-     * @param tag     the channel, the Logcat tag on Android ({@code T8Typing}, {@code T7}…)
+     * @param tag     the channel, the Logcat tag on Android ({@code T8Typing}, {@code T7Store}…)
      * @param message what happened, in one sentence
      * @param error   the cause, when there is one
      */
     void log(Level level, String tag, String message, @Nullable Throwable error);
-
-    default void debug(String tag, String message) {
-        log(Level.DEBUG, tag, message, null);
-    }
-
-    default void info(String tag, String message) {
-        log(Level.INFO, tag, message, null);
-    }
-
-    default void warn(String tag, String message) {
-        log(Level.WARN, tag, message, null);
-    }
-
-    default void warn(String tag, String message, @Nullable Throwable error) {
-        log(Level.WARN, tag, message, error);
-    }
-
-    default void error(String tag, String message, @Nullable Throwable error) {
-        log(Level.ERROR, tag, message, error);
-    }
-
-    /**
-     * Writes one line and swallows whatever the host's journal throws: a failing journal must never stop T7.
-     */
-    static void safely(Journal journal, Level level, String tag, String message, @Nullable Throwable error) {
-        try {
-            journal.log(level, tag, message, error);
-        } catch (RuntimeException | LinkageError ignored) {
-            // nothing left to tell it with
-        }
-    }
 }

@@ -1,5 +1,11 @@
-package com.projectt48.T7.host;
+package com.projectt48.T7.internal.host;
 
+import com.projectt48.T7.host.Clock;
+import com.projectt48.T7.host.Host;
+import com.projectt48.T7.host.Journal;
+import com.projectt48.T7.host.Store;
+import com.projectt48.T7.testkit.FakeClock;
+import com.projectt48.T7.testkit.RecordingJournal;
 import org.junit.Test;
 
 import java.util.ArrayList;
@@ -98,7 +104,7 @@ public class ClockTest {
 
     @Test
     public void aHostWithTheRealClockKeepsWhatItWasGiven() {
-        final Store store = new MemoryStore();
+        final Store store = Store.inMemory();
         final Host host = Host.of(store, Journal.SILENT);
         assertTrue(host.clock() instanceof SystemClock);
         assertEquals(store, host.store());

@@ -1,5 +1,7 @@
-package com.projectt48.T7.host;
+package com.projectt48.T7.internal.host;
 
+import com.projectt48.T7.host.Journal;
+import com.projectt48.T7.host.Store;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -16,7 +18,7 @@ public final class StoreFormat {
     public static final int CURRENT = 1;
 
     /** The key that holds the number, in the store given to {@link #open}. */
-    static final String KEY = "t7.format";
+    public static final String KEY = "t7.format";
 
     private static final String TAG = "T7Store";
 
@@ -38,18 +40,18 @@ public final class StoreFormat {
         return open(store, journal, CURRENT);
     }
 
-    static Opening open(Store store, Journal journal, int current) {
+    public static Opening open(Store store, Journal journal, int current) {
         final @Nullable String raw = store.read(KEY);
         final int found = parse(raw);
         if (found == current) return new Opening(found, current, false);
         if (raw == null && store.keys().isEmpty()) {
             store.write(KEY, Integer.toString(current));
-            Journal.safely(journal, Journal.Level.INFO, TAG, "store: empty, format " + current + " written", null);
+            Journals.info(journal, TAG, "store: empty, format " + current + " written");
             return new Opening(0, current, false);
         }
         store.clear();
         store.write(KEY, Integer.toString(current));
-        Journal.safely(journal, Journal.Level.WARN, TAG, "store: format " + (raw == null ? "absent" : raw)
+        Journals.warn(journal, TAG, "store: format " + (raw == null ? "absent" : raw)
                 + " found, " + current + " expected: the content is erased and the user logs in again", null);
         return new Opening(found, current, true);
     }

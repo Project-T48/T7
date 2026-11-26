@@ -1,5 +1,8 @@
-package com.projectt48.T7.host;
+package com.projectt48.T7.internal.host;
 
+import com.projectt48.T7.host.Journal;
+import com.projectt48.T7.host.Store;
+import com.projectt48.T7.testkit.RecordingJournal;
 import org.junit.Test;
 
 import java.util.Set;
@@ -41,7 +44,7 @@ public class StoreFormatTest {
         final Store store = new MemoryStore();
         store.write(StoreFormat.KEY, "2");
         store.write("drafts", "{}");
-        store.within("sanctuary").write("keys", "old");
+        ScopedStore.of(store, "sanctuary").write("keys", "old");
         final RecordingJournal journal = new RecordingJournal();
 
         final StoreFormat.Opening opening = StoreFormat.open(store, journal, 3);

@@ -27,6 +27,8 @@ module com.projectt48.T7 {
     exports com.projectt48.T7.part;
     // what the host gives the client state: Store, Clock, Journal (HiF T8-VERS-T7.md, phase 0)
     exports com.projectt48.T7.host;
+    // T7 looks like an API (owner, 2026-11-26): the exported packages show interfaces, records and aliases only; the
+    // implementations live in com.projectt48.T7.internal…, never exported (ApiSurfaceTest)
 
     // Gson lit les modèles par réflexion : le paquet doit lui être ouvert
     opens com.projectt48.T7.records to com.google.gson;

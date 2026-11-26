@@ -1,7 +1,10 @@
-package com.projectt48.T7.host;
+package com.projectt48.T7.internal.host;
 
 import com.google.gson.reflect.TypeToken;
+import com.projectt48.T7.host.Journal;
+import com.projectt48.T7.host.Store;
 import com.projectt48.T7.records.formerState;
+import com.projectt48.T7.testkit.RecordingJournal;
 import org.junit.Test;
 
 import java.util.List;
@@ -58,7 +61,7 @@ public class StoredTest {
     @Test
     public void theValueLivesInThePartItWasGiven() {
         final Store store = new MemoryStore();
-        Stored.of(store.within("shrine-b"), "groups", new TypeToken<List<String>>() { }.getType(), Journal.SILENT)
+        Stored.of(ScopedStore.of(store, "shrine-b"), "groups", new TypeToken<List<String>>() { }.getType(), Journal.SILENT)
                 .save(List.of("g1"));
         assertEquals("[\"g1\"]", store.read("shrine-b.groups"));
     }

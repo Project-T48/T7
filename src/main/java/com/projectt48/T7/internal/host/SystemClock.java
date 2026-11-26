@@ -1,13 +1,15 @@
-package com.projectt48.T7.host;
+package com.projectt48.T7.internal.host;
+
+import com.projectt48.T7.host.Clock;
+import com.projectt48.T7.host.Journal;
 
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 /**
- * The real {@link Clock}: the system time, and one daemon thread ({@code t7Clock}) that runs the timers in order.
- *
- * <p>The same on Android and on a computer: a host needs nothing of its own for the timers.
+ * The real {@link Clock}, behind {@link Clock#system}: the system time, and one daemon thread ({@code t7Clock}) that
+ * runs the timers in order. The same on Android and on a computer.
  */
 public final class SystemClock implements Clock, AutoCloseable {
 
@@ -43,7 +45,7 @@ public final class SystemClock implements Clock, AutoCloseable {
             task.run();
         } catch (RuntimeException failure) {
             // the executor would keep the exception in the future, where nobody reads it
-            Journal.safely(journal, Journal.Level.ERROR, TAG, "clock: a scheduled task failed", failure);
+            Journals.error(journal, TAG, "clock: a scheduled task failed", failure);
         }
     }
 

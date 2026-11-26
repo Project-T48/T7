@@ -1,5 +1,6 @@
-package com.projectt48.T7.host;
+package com.projectt48.T7.testkit;
 
+import com.projectt48.T7.host.Journal;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
