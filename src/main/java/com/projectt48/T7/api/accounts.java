@@ -8,7 +8,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.projectt48.T6.model.modelUserExtra;
 import com.projectt48.T7.interfaces.sessionStorage;
-import com.projectt48.T7.part.transport;
+import com.projectt48.T7.internal.net.transport;
 import com.projectt48.T7.records.renewalOutcome;
 import com.projectt48.T7.records.serverResponse;
 import com.projectt48.T7.records.result;
@@ -37,7 +37,7 @@ public final class accounts {
     private final transport transport;
     private final sessionStorage session;
 
-    public accounts(transport transport, sessionStorage session) {
+    accounts(transport transport, sessionStorage session) {
         this.transport = transport;
         this.session = session;
     }

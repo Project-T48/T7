@@ -1,8 +1,9 @@
 /*
  *
  */
-package com.projectt48.T7.part;
+package com.projectt48.T7.internal.net;
 
+import com.projectt48.T7.net.Reconnection;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -55,7 +56,7 @@ public class reconnectionTest {
         }
     }
 
-    private static final class Watch implements reconnection.networkWatch {
+    private static final class Watch implements Reconnection.NetworkWatch {
         Runnable networkBack;
         int starts;
         int stops;
@@ -170,7 +171,7 @@ public class reconnectionTest {
         policy.lost(false);
         assertEquals(1, watch.starts);
 
-        final reconnection.recovery recovery = policy.established();
+        final Reconnection.Recovery recovery = policy.established();
 
         assertEquals(1, watch.stops);
         assertTrue(recovery.afterLoss());
@@ -198,12 +199,12 @@ public class reconnectionTest {
         policy.lost(true);
         policy.lost(false);
 
-        final reconnection.recovery recovery = policy.established();
+        final Reconnection.Recovery recovery = policy.established();
         assertTrue(recovery.afterLoss());
         assertTrue(recovery.restore());
 
         // une première ouverture n'a rien à remettre en place
-        final reconnection.recovery fresh = new reconnection(() -> { }, watch, timer, base -> 0).established();
+        final Reconnection.Recovery fresh = new reconnection(() -> { }, watch, timer, base -> 0).established();
         assertFalse(fresh.afterLoss());
         assertFalse(fresh.restore());
     }

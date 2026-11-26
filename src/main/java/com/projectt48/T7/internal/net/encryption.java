@@ -1,7 +1,7 @@
 /*
  *
  */
-package com.projectt48.T7.part;
+package com.projectt48.T7.internal.net;
 
 import com.projectt48.globalEncryptCore.enumClass.enumAlgoSymmetric;
 import com.projectt48.globalEncryptCore.enumClass.enumLevel;

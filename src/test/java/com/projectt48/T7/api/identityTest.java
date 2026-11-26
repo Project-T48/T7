@@ -3,7 +3,7 @@
  */
 package com.projectt48.T7.api;
 
-import com.projectt48.T7.part.fakeServer;
+import com.projectt48.T7.internal.net.fakeServer;
 import com.projectt48.T7.records.identityEntry;
 import com.projectt48.T7.records.identityHeld;
 import com.projectt48.T7.records.migrationExport;

@@ -403,7 +403,8 @@ public class resourcesTest {
             public void deviceToken(String token) {
             }
         };
-        final clientT7 client = new clientT7("https://hif.example.com/", storage);
+        final clientT7 client = new clientT7("https://hif.example.com/", storage,
+                com.projectt48.T7.net.Network.create(com.projectt48.T7.host.Journal.SILENT));
         assertSame(client.resources(), client.resources());
         assertEquals("https://hif.example.com/insertFileUser", client.resources().uploadUrl());
     }

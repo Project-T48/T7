@@ -5,8 +5,8 @@ package com.projectt48.T7.api;
 
 import com.projectt48.T6.enums.enumRefReturnDelete;
 import com.projectt48.T6.model.modelMessageGroup;
-import com.projectt48.T7.part.reader;
-import com.projectt48.T7.part.transport;
+import com.projectt48.T7.internal.net.reader;
+import com.projectt48.T7.internal.net.transport;
 import com.projectt48.T7.records.serverResponse;
 import com.projectt48.T7.records.result;
 import org.jspecify.annotations.Nullable;
@@ -29,7 +29,7 @@ public final class messages {
 
     private final transport transport;
 
-    public messages(transport transport) {
+    messages(transport transport) {
         this.transport = transport;
     }
 

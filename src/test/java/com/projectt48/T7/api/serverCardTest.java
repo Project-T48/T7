@@ -1,6 +1,6 @@
 package com.projectt48.T7.api;
 
-import com.projectt48.T7.part.fakeServer;
+import com.projectt48.T7.internal.net.fakeServer;
 import com.projectt48.T7.records.result;
 import com.projectt48.T7.records.serverCard;
 import org.junit.Test;

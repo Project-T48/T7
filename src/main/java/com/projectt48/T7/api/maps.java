@@ -3,8 +3,8 @@ package com.projectt48.T7.api;
 import com.projectt48.T6.model.modelCity;
 import com.projectt48.T6.model.modelMapZone;
 import com.projectt48.T6.model.modelMessageLocation;
-import com.projectt48.T7.part.reader;
-import com.projectt48.T7.part.transport;
+import com.projectt48.T7.internal.net.reader;
+import com.projectt48.T7.internal.net.transport;
 import com.projectt48.T7.records.result;
 import com.projectt48.T7.records.serverResponse;
 import org.jspecify.annotations.Nullable;
@@ -25,7 +25,7 @@ import java.util.Map;
  */
 public final class maps {
 
-    public static final String TOKEN_HEADER = com.projectt48.T7.part.transport.HEADER_TOKEN;
+    public static final String TOKEN_HEADER = com.projectt48.T7.internal.net.transport.HEADER_TOKEN;
     /** What the addresses of the style start with, until {@link #resolveStyle} replaces it. */
     public static final String BASE_PLACEHOLDER = "{base}";
     /** No city for the address (a private address, or HiF has no DB-IP file yet). */
@@ -58,7 +58,7 @@ public final class maps {
     private final transport transport;
     private final String baseUrl;
 
-    public maps(transport transport, String baseUrl) {
+    maps(transport transport, String baseUrl) {
         this.transport = transport;
         this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
     }

@@ -5,7 +5,7 @@ package com.projectt48.T7.api;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.projectt48.T7.part.fakeServer;
+import com.projectt48.T7.internal.net.fakeServer;
 import com.projectt48.T7.part.meshDocument;
 import com.projectt48.T7.records.emergencyOffer;
 import com.projectt48.T7.records.formerState;

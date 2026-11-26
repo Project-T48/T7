@@ -8,8 +8,8 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import com.projectt48.T7.interfaces.streamListener;
-import com.projectt48.T7.interfaces.wsConnection;
-import com.projectt48.T7.part.fakeServer;
+import com.projectt48.T7.internal.net.wsConnection;
+import com.projectt48.T7.internal.net.fakeServer;
 
 import org.junit.Test;
 

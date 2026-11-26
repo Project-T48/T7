@@ -11,8 +11,8 @@ import com.projectt48.T6.model.modelCity;
 import com.projectt48.T6.model.modelExtraGroupUser;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelRequestGroup;
-import com.projectt48.T7.part.reader;
-import com.projectt48.T7.part.transport;
+import com.projectt48.T7.internal.net.reader;
+import com.projectt48.T7.internal.net.transport;
 import com.projectt48.T7.records.serverResponse;
 import com.projectt48.T7.records.followedGroups;
 import com.projectt48.T7.records.groupsPage;
@@ -37,7 +37,7 @@ public final class groups {
 
     private final transport transport;
 
-    public groups(transport transport) {
+    groups(transport transport) {
         this.transport = transport;
     }
 

@@ -4,8 +4,8 @@ import com.google.gson.JsonObject;
 import com.projectt48.T6.enums.enumEventPrivate;
 import com.projectt48.T6.model.modelEventArrival;
 import com.projectt48.T6.model.modelGroupEvent;
-import com.projectt48.T7.part.reader;
-import com.projectt48.T7.part.transport;
+import com.projectt48.T7.internal.net.reader;
+import com.projectt48.T7.internal.net.transport;
 import com.projectt48.T7.records.result;
 import com.projectt48.T7.records.serverResponse;
 
@@ -100,7 +100,7 @@ public final class events {
 
     private final transport transport;
 
-    public events(transport transport) {
+    events(transport transport) {
         this.transport = transport;
     }
 

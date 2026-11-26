@@ -5,8 +5,8 @@ package com.projectt48.T7.api;
 
 import com.projectt48.T6.enums.enumRefUserUpdate;
 import com.projectt48.T6.model.modelUserWs;
-import com.projectt48.T7.part.reader;
-import com.projectt48.T7.part.transport;
+import com.projectt48.T7.internal.net.reader;
+import com.projectt48.T7.internal.net.transport;
 import com.projectt48.T7.records.serverResponse;
 import com.projectt48.T7.records.result;
 
@@ -27,7 +27,7 @@ public final class users {
 
     private final transport transport;
 
-    public users(transport transport) {
+    users(transport transport) {
         this.transport = transport;
     }
 

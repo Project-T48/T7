@@ -2,7 +2,7 @@ package com.projectt48.T7.api;
 
 import com.projectt48.T6.enums.enumGroupContent;
 import com.projectt48.T6.enums.enumTypeGroup;
-import com.projectt48.T7.part.fakeServer;
+import com.projectt48.T7.internal.net.fakeServer;
 import org.junit.Test;
 
 import java.util.EnumSet;

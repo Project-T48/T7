@@ -8,10 +8,10 @@ import static org.junit.Assert.assertTrue;
 
 import com.projectt48.T6.enums.enumRefCircleCommon;
 import com.projectt48.T6.model.modelItemWallet;
-import com.projectt48.T7.interfaces.httpCall;
+import com.projectt48.T7.internal.net.httpCall;
 import com.projectt48.T7.interfaces.sessionStorage;
-import com.projectt48.T7.part.reader;
-import com.projectt48.T7.part.transport;
+import com.projectt48.T7.internal.net.reader;
+import com.projectt48.T7.internal.net.transport;
 import com.projectt48.T7.records.result;
 import com.projectt48.T7.records.serverResponse;
 

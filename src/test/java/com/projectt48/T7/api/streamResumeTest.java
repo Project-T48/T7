@@ -8,9 +8,9 @@ import com.google.gson.JsonArray;
 import com.projectt48.T6.enums.enumWs;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T7.interfaces.streamListener;
-import com.projectt48.T7.interfaces.wsConnection;
-import com.projectt48.T7.part.encryption;
-import com.projectt48.T7.part.fakeServer;
+import com.projectt48.T7.internal.net.wsConnection;
+import com.projectt48.T7.internal.net.encryption;
+import com.projectt48.T7.internal.net.fakeServer;
 
 import org.junit.Before;
 import org.junit.Test;

@@ -12,9 +12,9 @@ import com.projectt48.T6.model.modelCircle;
 import com.projectt48.T6.model.modelCirclePurchase;
 import com.projectt48.T6.model.modelNew;
 import com.projectt48.T6.model.modelVersionModule;
-import com.projectt48.T7.part.reader;
+import com.projectt48.T7.internal.net.reader;
 import org.jspecify.annotations.Nullable;
-import com.projectt48.T7.part.transport;
+import com.projectt48.T7.internal.net.transport;
 import com.projectt48.T7.records.serverResponse;
 import com.projectt48.T7.records.result;
 import com.projectt48.T7.records.serverCard;
@@ -34,7 +34,7 @@ public final class server {
 
     private final transport transport;
 
-    public server(transport transport) {
+    server(transport transport) {
         this.transport = transport;
     }
 

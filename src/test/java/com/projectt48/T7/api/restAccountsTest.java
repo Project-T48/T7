@@ -8,7 +8,7 @@ import static org.junit.Assert.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.projectt48.T7.interfaces.httpCall;
+import com.projectt48.T7.internal.net.httpCall;
 import com.projectt48.T7.interfaces.sessionStorage;
 import com.projectt48.T7.records.loginStep;
 import com.projectt48.T7.records.renewalOutcome;

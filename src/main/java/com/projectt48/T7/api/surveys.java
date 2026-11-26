@@ -6,8 +6,8 @@ import com.google.gson.JsonObject;
 import com.projectt48.T6.model.modelSurvey;
 import com.projectt48.T6.model.modelSurveyAnswer;
 import com.projectt48.T6.model.modelSurveyResults;
-import com.projectt48.T7.part.reader;
-import com.projectt48.T7.part.transport;
+import com.projectt48.T7.internal.net.reader;
+import com.projectt48.T7.internal.net.transport;
 import com.projectt48.T7.records.result;
 import com.projectt48.T7.records.serverResponse;
 
@@ -64,7 +64,7 @@ public final class surveys {
 
     private final transport transport;
 
-    public surveys(transport transport) {
+    surveys(transport transport) {
         this.transport = transport;
     }
 

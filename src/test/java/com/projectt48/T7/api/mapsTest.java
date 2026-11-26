@@ -3,7 +3,7 @@ package com.projectt48.T7.api;
 import com.projectt48.T6.enums.enumTypeGroup;
 import com.projectt48.T6.model.modelCity;
 import com.projectt48.T6.model.modelMapZone;
-import com.projectt48.T7.part.fakeServer;
+import com.projectt48.T7.internal.net.fakeServer;
 import com.projectt48.T7.records.result;
 import org.junit.Test;
 

@@ -27,10 +27,10 @@ import com.projectt48.T6.model.modelUserUpdate;
 import com.projectt48.T6.model.mesh.modelMeshSignal;
 import com.projectt48.T7.interfaces.sessionStorage;
 import com.projectt48.T7.interfaces.streamListener;
-import com.projectt48.T7.interfaces.wsConnection;
-import com.projectt48.T7.part.encryption;
+import com.projectt48.T7.internal.net.wsConnection;
+import com.projectt48.T7.internal.net.encryption;
 import com.projectt48.T7.part.meshNetwork;
-import com.projectt48.T7.part.transport;
+import com.projectt48.T7.internal.net.transport;
 import com.projectt48.T7.records.renewalOutcome;
 import org.jspecify.annotations.Nullable;
 
@@ -123,7 +123,7 @@ public final class stream {
     /** Ce qui rouvre une session refusée ; {@code null} pour un flux bâti sans transport (tests). */
     private final @Nullable transport renewal;
 
-    public stream(String wsBaseUrl, sessionStorage session, wsConnection network) {
+    stream(String wsBaseUrl, sessionStorage session, wsConnection network) {
         this(wsBaseUrl, session, network, null);
     }
 
@@ -131,7 +131,7 @@ public final class stream {
      * @param renewal le transport du même client : c'est lui qui rouvre une session que le serveur a perdue, avant
      *                l'ouverture ou après un handshake refusé
      */
-    public stream(String wsBaseUrl, sessionStorage session, wsConnection network, @Nullable transport renewal) {
+    stream(String wsBaseUrl, sessionStorage session, wsConnection network, @Nullable transport renewal) {
         this.wsBaseUrl = checkAddress(wsBaseUrl);
         this.session = session;
         this.network = network;

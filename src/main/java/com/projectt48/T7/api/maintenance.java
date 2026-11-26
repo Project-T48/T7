@@ -3,7 +3,7 @@ package com.projectt48.T7.api;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.projectt48.T7.interfaces.httpCall;
+import com.projectt48.T7.internal.net.httpCall;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Map;
@@ -72,7 +72,7 @@ public final class maintenance {
      * Wraps a transport so that every answer is looked at: a host that builds its own {@link restAccounts} passes
      * its transport through here too, so that a refused login says "maintenance" as well.
      */
-    public httpCall watch(httpCall network) {
+    httpCall watch(httpCall network) {
         return new httpCall() {
             @Override
             public httpResponse post(String url, Map<String, String> headers, Map<String, String> form) {

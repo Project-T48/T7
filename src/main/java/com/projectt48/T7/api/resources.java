@@ -6,17 +6,23 @@ package com.projectt48.T7.api;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.projectt48.T7.part.transport;
+import com.projectt48.T7.internal.net.transport;
 import com.projectt48.T7.records.deleteOutcome;
 import com.projectt48.T7.records.deleteResult;
 import com.projectt48.T7.records.resourceLocation;
+import com.projectt48.T7.interfaces.sessionStorage;
+import com.projectt48.T7.internal.net.httpCall;
+import com.projectt48.T7.net.Transfer;
 import com.projectt48.T7.records.uploadOutcome;
 import com.projectt48.T7.records.uploadResult;
 import org.jspecify.annotations.Nullable;
 
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
+import java.io.File;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.regex.Pattern;
 
@@ -126,12 +132,28 @@ public final class resources {
     /** The base address, always ending with a single slash. */
     private final String base;
 
+    /** What sends the uploads: {@code null} for the resources built from an address alone. */
+    private final @Nullable httpCall network;
+    private final @Nullable sessionStorage session;
+    private final @Nullable obsolete versions;
+    private final @Nullable origin server;
+
     /**
      * @param baseUrl the HiF base address, HTTPS only (the token travels in a header): a trailing slash
      *                or none, and an optional path prefix
      * @throws IllegalArgumentException if the address is missing or not HTTPS
      */
     public resources(String baseUrl) {
+        this(baseUrl, null, null, null, null);
+    }
+
+    /** The resources of a {@code clientT7}: the same addresses, and the uploads through its network. */
+    resources(String baseUrl, @Nullable httpCall network, @Nullable sessionStorage session,
+              @Nullable obsolete versions, @Nullable origin server) {
+        this.network = network;
+        this.session = session;
+        this.versions = versions;
+        this.server = server;
         final String scheme = "https://";
         if (baseUrl == null || !baseUrl.startsWith(scheme)) {
             throw new IllegalArgumentException("HTTPS base address required: " + baseUrl);
@@ -149,6 +171,71 @@ public final class resources {
     /** The address uploads are posted to. */
     public String uploadUrl() {
         return base + UPLOAD_ROUTE;
+    }
+
+    /**
+     * Sends {@code file} to the resource server under the account's folder {@code dir}, named {@code fileName}
+     * (sanitised here, as the server stores it): the fields {@code dir} then {@code file}, with the session token,
+     * the version of the client and the expected address of the Temple, as every call carries them. Nothing leaves
+     * before {@link Transfer#result()}, which classifies the answer by {@link #classifyUpload}.
+     *
+     * <p>A name that cannot be kept, a missing file or one above {@link #DEFAULT_MAX_FILE_BYTES} is a {@code FAIL} without
+     * sending; no session token is a {@code LOGIN_AGAIN} without sending.
+     *
+     * @param mediaType the type of the file ({@code image/jpeg}…), which the host knows better than T7
+     * @param progress  told how far the sending went, or {@code null}
+     * @throws IllegalStateException for resources built from an address alone, without a network
+     */
+    public Transfer upload(String dir, String fileName, File file, String mediaType,
+                           Transfer.@Nullable Progress progress) {
+        final httpCall wire = network;
+        final sessionStorage stored = session;
+        if (wire == null || stored == null) {
+            throw new IllegalStateException("resources built without a network: use clientT7.resources()");
+        }
+        final String name = sanitizeFileName(fileName);
+        if (name == null || name.isEmpty() || dir == null || dir.isBlank() || !file.isFile() || isTooLarge(file.length())) {
+            return settled(new uploadResult(uploadOutcome.FAIL, 0, 0, null, 0));
+        }
+        final String token = stored.sessionToken();
+        if (token == null || token.isBlank()) return settled(new uploadResult(uploadOutcome.LOGIN_AGAIN, 401, 0, null, 0));
+        final Map<String, String> headers = new LinkedHashMap<>();
+        headers.put("Accept", "application/json");
+        headers.put(TOKEN_HEADER, token);
+        final obsolete version = versions;
+        if (version != null && version.clientVersion() > 0) headers.put(obsolete.HEADER, Integer.toString(version.clientVersion()));
+        final origin expected = server;
+        if (expected != null && expected.expected() != null) headers.put(origin.HEADER, expected.expected());
+        final Map<String, String> fields = new LinkedHashMap<>();
+        fields.put("dir", dir);
+        final httpCall.pendingUpload pending = wire.upload(uploadUrl(), headers, fields,
+                new httpCall.filePart("file", name, file, mediaType), progress);
+        return new Transfer() {
+            @Override
+            public uploadResult result() {
+                final httpCall.httpResponse answer = pending.await();
+                return classifyUpload(answer.code(), answer.retryAfter(), answer.body());
+            }
+
+            @Override
+            public void cancel() {
+                pending.cancel();
+            }
+        };
+    }
+
+    /** A transfer decided before anything is sent. */
+    private static Transfer settled(uploadResult result) {
+        return new Transfer() {
+            @Override
+            public uploadResult result() {
+                return result;
+            }
+
+            @Override
+            public void cancel() {
+            }
+        };
     }
 
     /** The route of the instance's logo (HiF beta-61): public, read without a token. */

@@ -5,8 +5,8 @@ package com.projectt48.T7.api;
 
 import com.projectt48.T6.enums.enumAlertType;
 import com.projectt48.T6.model.modelAlert;
-import com.projectt48.T7.part.reader;
-import com.projectt48.T7.part.transport;
+import com.projectt48.T7.internal.net.reader;
+import com.projectt48.T7.internal.net.transport;
 import com.projectt48.T7.records.missedAlerts;
 import com.projectt48.T7.records.result;
 import com.projectt48.T7.records.serverResponse;
@@ -26,7 +26,7 @@ public final class alertHistory {
 
     private final transport transport;
 
-    public alertHistory(transport transport) {
+    alertHistory(transport transport) {
         this.transport = transport;
     }
 

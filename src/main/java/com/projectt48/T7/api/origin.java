@@ -3,7 +3,7 @@ package com.projectt48.T7.api;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.projectt48.T7.interfaces.httpCall;
+import com.projectt48.T7.internal.net.httpCall;
 import org.jspecify.annotations.Nullable;
 
 import java.util.LinkedHashMap;
@@ -86,7 +86,7 @@ public final class origin {
     }
 
     /** Wraps a transport: the address goes with every call, and a refusal is noticed. */
-    public httpCall watch(httpCall network) {
+    httpCall watch(httpCall network) {
         return new httpCall() {
             @Override
             public httpResponse post(String url, Map<String, String> headers, Map<String, String> form) {

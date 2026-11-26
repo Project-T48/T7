@@ -4,7 +4,7 @@ import com.projectt48.T6.enums.enumEventPrivate;
 import com.projectt48.T6.enums.enumEventRegistration;
 import com.projectt48.T6.model.modelEventArrival;
 import com.projectt48.T6.model.modelGroupEvent;
-import com.projectt48.T7.part.fakeServer;
+import com.projectt48.T7.internal.net.fakeServer;
 import com.projectt48.T7.records.result;
 import org.junit.Test;
 

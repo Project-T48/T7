@@ -1,8 +1,9 @@
 /*
  *
  */
-package com.projectt48.T7.part;
+package com.projectt48.T7.internal.net;
 
+import com.projectt48.T7.net.Reconnection;
 import org.jspecify.annotations.Nullable;
 
 import java.util.concurrent.Executors;
@@ -19,7 +20,7 @@ import java.util.function.LongUnaryOperator;
  * tentative ({@code attempt}) — sur Android elle peut demander de relancer un service, ce que T7 ne connaît pas.
  * Les délais doublent (2, 4, 8, 16, 32 puis 60 s, avec une gigue de 20 % pour que les appareils coupés ensemble
  * ne reviennent pas ensemble), et les tentatives sont bornées : au-delà de {@link #MAX_ATTEMPTS} il n'y a plus de
- * minuteur. Seul un retour du réseau ({@link #networkBack()}, que l'hôte signale par {@link networkWatch}) remet
+ * minuteur. Seul un retour du réseau ({@link #networkBack()}, que l'hôte signale par {@link NetworkWatch}) remet
  * alors le compte à zéro et réessaie.
  *
  * <p>Une fermeture voulue ({@link #stop()}) ou un flux qui ne s'est jamais établi n'est jamais relancé : on ne
@@ -29,7 +30,7 @@ import java.util.function.LongUnaryOperator;
  * <p>Venue de T8 ({@code streamReconnector}), sans rien d'Android : le minuteur et la surveillance du réseau sont
  * fournis, ce qui la rend testable sans attendre.
  */
-public final class reconnection {
+public final class reconnection implements Reconnection {
 
     /** Les délais entre deux tentatives, en millisecondes : le dernier se répète. */
     static final long[] DELAYS_MS = {2_000, 4_000, 8_000, 16_000, 32_000, 60_000};
@@ -40,49 +41,14 @@ public final class reconnection {
     /** Le répit laissé au réseau qui revient, le temps que la résolution des noms soit prête. */
     static final long NETWORK_BACK_DELAY_MS = 1_500;
 
-    /**
-     * Comment l'hôte signale le retour du réseau. Surveillé seulement pendant une perte : {@link #start} quand le
-     * flux tombe, {@link #stop} quand il revient ou qu'on ne le veut plus.
-     */
-    public interface networkWatch {
-        /** Ne rien surveiller : seuls les minuteurs relancent. */
-        networkWatch NONE = new networkWatch() {
-            @Override
-            public void start(Runnable networkBack) {
-            }
-
-            @Override
-            public void stop() {
-            }
-        };
-
-        /**
-         * Commence à surveiller. {@code networkBack} est à appeler quand un réseau revient après avoir été perdu,
-         * ou qu'un autre réseau remplace le précédent (Wi-Fi vers 4G) — pas pour le réseau déjà là au départ.
-         */
-        void start(Runnable networkBack);
-
-        void stop();
-    }
-
     /** Ce qui programme une tentative : un exécuteur planifié en production, un faux réglable dans les tests. */
     public interface scheduler {
         /** Programme {@code task} dans {@code delayMs} ; rend de quoi l'annuler. */
         Runnable schedule(Runnable task, long delayMs);
     }
 
-    /**
-     * Ce qu'il faut remettre en place quand le flux revient.
-     *
-     * @param afterLoss vrai si ce flux fait suite à une perte (et non à une première ouverture)
-     * @param restore   vrai si l'hôte avait demandé, au moment de la perte, que quelque chose revienne avec le flux
-     *                  (sur T8 : la bulle de conversation)
-     */
-    public record recovery(boolean afterLoss, boolean restore) {
-    }
-
     private final Runnable attempt;
-    private final networkWatch watch;
+    private final NetworkWatch watch;
     private final scheduler timer;
     private final LongUnaryOperator jitter;
     private final Object lock = new Object();
@@ -108,14 +74,14 @@ public final class reconnection {
 
     /**
      * @param attempt ce que fait une tentative : rouvrir le flux. Appelée sur le fil du minuteur.
-     * @param watch   la surveillance du réseau de l'hôte, ou {@link networkWatch#NONE}
+     * @param watch   la surveillance du réseau de l'hôte, ou {@link NetworkWatch#NONE}
      */
-    public reconnection(Runnable attempt, networkWatch watch) {
+    public reconnection(Runnable attempt, NetworkWatch watch) {
         this(attempt, watch, daemonScheduler(), base -> ThreadLocalRandom.current().nextLong(base / 5 + 1));
     }
 
     /** Pour les tests : minuteur et gigue fournis. */
-    reconnection(Runnable attempt, networkWatch watch, scheduler timer, LongUnaryOperator jitter) {
+    reconnection(Runnable attempt, NetworkWatch watch, scheduler timer, LongUnaryOperator jitter) {
         this.attempt = attempt;
         this.watch = watch;
         this.timer = timer;
@@ -128,9 +94,10 @@ public final class reconnection {
      *
      * @return ce qu'il y a à remettre en place si ce flux fait suite à une perte
      */
-    public recovery established() {
+    @Override
+    public Recovery established() {
         synchronized (lock) {
-            final recovery recovery = new recovery(lostBefore, restore);
+            final Recovery recovery = new Recovery(lostBefore, restore);
             wanted = true;
             resetLocked();
             return recovery;
@@ -138,6 +105,7 @@ public final class reconnection {
     }
 
     /** Le flux a été fermé exprès, ou ne doit plus l'être : plus aucune tentative. */
+    @Override
     public void stop() {
         synchronized (lock) {
             wanted = false;
@@ -149,6 +117,7 @@ public final class reconnection {
      * Une relance demandée par l'utilisateur ou par l'écran : le compte des tentatives repart de zéro et un
      * minuteur en attente est abandonné — la connexion en cours le remplace.
      */
+    @Override
     public void manualStart() {
         synchronized (lock) {
             attempts = 0;
@@ -157,6 +126,7 @@ public final class reconnection {
     }
 
     /** Relance tout de suite, quel que soit l'état du flux : la perte n'est pas annoncée, on la veut. */
+    @Override
     public void restart(boolean restoreWithStream) {
         synchronized (lock) {
             wanted = true;
@@ -176,6 +146,7 @@ public final class reconnection {
      * @return faux si le flux n'a pas à être relancé — il n'a jamais marché, ou on l'a fermé exprès —, et que
      * l'appelant doit donc traiter la perte comme définitive
      */
+    @Override
     public boolean lost(boolean restoreWithStream) {
         synchronized (lock) {
             if (!wanted) return false;
@@ -197,6 +168,7 @@ public final class reconnection {
      *
      * @param restoreWithStream vrai si quelque chose doit revenir avec le flux
      */
+    @Override
     public void refusedForNow(boolean restoreWithStream) {
         synchronized (lock) {
             wanted = true;
@@ -215,6 +187,7 @@ public final class reconnection {
      * @param retryAfterMs      what the server said about calling again, 0 when it did not say
      * @param restoreWithStream vrai si quelque chose doit revenir avec le flux
      */
+    @Override
     public void serverAway(long retryAfterMs, boolean restoreWithStream) {
         synchronized (lock) {
             wanted = true;
@@ -234,6 +207,7 @@ public final class reconnection {
      * Vrai la première fois que la perte d'une série est annoncée à l'utilisateur : les tentatives qui échouent
      * ensuite ne rejouent ni son ni écran d'erreur.
      */
+    @Override
     public boolean claimAnnouncement() {
         synchronized (lock) {
             if (announced) return false;
@@ -246,6 +220,7 @@ public final class reconnection {
      * Abandonne les minuteurs : la relance est impossible pour l'instant (sur Android, l'application n'a plus le
      * droit de démarrer son service au premier plan). Un retour du réseau réessaiera.
      */
+    @Override
     public void giveUp() {
         synchronized (lock) {
             attempts = MAX_ATTEMPTS;
@@ -254,6 +229,7 @@ public final class reconnection {
     }
 
     /** Le réseau est revenu : la série repart du début, après un court répit. */
+    @Override
     public void networkBack() {
         synchronized (lock) {
             if (!wanted) return;
@@ -263,6 +239,7 @@ public final class reconnection {
     }
 
     /** Le nombre de tentatives programmées depuis la dernière remise à zéro. */
+    @Override
     public int attempts() {
         synchronized (lock) {
             return attempts;

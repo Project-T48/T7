@@ -10,8 +10,8 @@ import com.projectt48.T6.enums.enumIdentityDocument;
 import com.projectt48.T6.model.identity.modelIdentityConsent;
 import com.projectt48.T7.interfaces.sessionStorage;
 import com.projectt48.T7.part.meshDocument;
-import com.projectt48.T7.part.reader;
-import com.projectt48.T7.part.transport;
+import com.projectt48.T7.internal.net.reader;
+import com.projectt48.T7.internal.net.transport;
 import com.projectt48.T7.records.emergencyOffer;
 import com.projectt48.T7.records.formerState;
 import com.projectt48.T7.records.identityEntry;
@@ -47,7 +47,7 @@ public final class identity {
     private final transport transport;
     private final sessionStorage session;
 
-    public identity(transport transport, sessionStorage session) {
+    identity(transport transport, sessionStorage session) {
         this.transport = transport;
         this.session = session;
     }

@@ -1,14 +1,14 @@
 /*
  *
  */
-package com.projectt48.T7.part;
+package com.projectt48.T7.internal.net;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-import com.projectt48.T7.interfaces.httpCall;
+import com.projectt48.T7.internal.net.httpCall;
 import com.projectt48.T7.records.renewalOutcome;
 import com.projectt48.T7.records.serverResponse;
 

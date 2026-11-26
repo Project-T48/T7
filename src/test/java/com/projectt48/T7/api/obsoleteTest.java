@@ -1,6 +1,6 @@
 package com.projectt48.T7.api;
 
-import com.projectt48.T7.interfaces.httpCall;
+import com.projectt48.T7.internal.net.httpCall;
 import org.junit.Test;
 
 import java.util.ArrayList;

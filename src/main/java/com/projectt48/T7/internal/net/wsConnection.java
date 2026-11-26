@@ -1,19 +1,14 @@
 /*
  *
  */
-package com.projectt48.T7.interfaces;
+package com.projectt48.T7.internal.net;
 
 import java.util.Map;
 
 /**
- * Comment l'hôte ouvre une connexion WebSocket.
- *
- * <p>Même raison que pour {@link httpCall} : le WebSocket du JDK n'existe pas sur Android, et une
- * application a déjà le sien. T7 décrit l'ouverture, l'envoi et la fermeture ; l'hôte fournit la
- * mécanique.
- *
- * <p>T7 ne demande rien de plus que du texte : le chiffrement, l'enveloppe et le typage des
- * événements sont son travail, pas celui du transport.
+ * How T7 opens a WebSocket: the seam between the stream's protocol and the engine. The only implementation is
+ * {@link OkHttpNetwork}, one per {@link com.projectt48.T7.net.Network.Liveness}; the tests of T7 plug their scripted
+ * connections here. T7 asks for text only: the encryption, the envelope and the typing of the events are its own work.
  */
 public interface wsConnection {
 

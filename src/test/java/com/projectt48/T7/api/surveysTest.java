@@ -6,7 +6,7 @@ import com.projectt48.T6.model.modelSurvey;
 import com.projectt48.T6.model.modelSurveyAnswer;
 import com.projectt48.T6.model.modelSurveyQuestion;
 import com.projectt48.T6.model.modelSurveyResults;
-import com.projectt48.T7.part.fakeServer;
+import com.projectt48.T7.internal.net.fakeServer;
 import com.projectt48.T7.records.result;
 import org.junit.Test;
 

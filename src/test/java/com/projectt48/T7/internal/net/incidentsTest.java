@@ -1,6 +1,6 @@
-package com.projectt48.T7.part;
+package com.projectt48.T7.internal.net;
 
-import com.projectt48.T7.interfaces.httpCall;
+import com.projectt48.T7.internal.net.httpCall;
 import com.projectt48.T7.interfaces.sessionStorage;
 import com.projectt48.T7.records.serverResponse;
 import org.junit.Test;

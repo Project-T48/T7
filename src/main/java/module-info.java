@@ -1,32 +1,33 @@
 /**
- * T7 — l'API cliente de HiF.
+ * T7 — the client API of HiF, the core of every client (HiF T8-VERS-T7.md, decision M2).
  *
- * <p>Ce que fait T7 : chiffrer les appels, présenter le jeton de session, ouvrir l'enveloppe de
- * réponse, et rendre des résultats typés. Ce qu'il ne fait pas : décider où l'hôte range ses
- * secrets, sur quel thread il rend la main, ni comment il affiche quoi que ce soit.
+ * <p>What T7 does: encrypt the calls, present the session token, open the envelope of the answers and give typed
+ * results; carry the network of the process (calls, streams, files), written on OkHttp 5 (decision M5). What it does
+ * not do: decide where the host keeps its secrets, on which thread it takes the results back, nor how anything is
+ * drawn.
  *
- * <p>Il dépend du core {@code T6} pour les modèles échangés — il n'en redéfinit aucun — et de
- * {@code globalEncrypt-vector} pour le chiffrement, strictement le même des deux côtés du fil.
- *
- * <p>T7 n'impose aucun client HTTP : le transport est une interface que l'hôte remplit. Une
- * implémentation sur le client du JDK est fournie pour les hôtes sans préférence — mais pas pour
- * Android, dont le SDK n'embarque pas {@code java.net.http}. L'application Android branche le
- * sien, OkHttp, qu'elle a déjà.
+ * <p>It depends on the core {@code T6} for the exchanged models (it redefines none) and on
+ * {@code globalEncrypt-vector} for the encryption, strictly the same on both sides of the wire.
  */
 module com.projectt48.T7 {
     requires transitive com.projectt48.T6;
     requires com.projectt48.globalEncryptVector;
     requires com.projectt48.globalEncryptCore;
     requires com.google.gson;
-    requires java.net.http;
     requires transitive org.jspecify;
+    // the engine of the network (M5); transitive because Network.client() lends its client to the host (M6)
+    requires transitive okhttp3;
+    requires okio;
 
     exports com.projectt48.T7.api;
     exports com.projectt48.T7.interfaces;
     exports com.projectt48.T7.records;
+    // the Vigil (meshNetwork, meshDocument) only, until they move in phase 9 of HiF T8-VERS-T7.md
     exports com.projectt48.T7.part;
     // what the host gives the client state: Store, Clock, Journal (HiF T8-VERS-T7.md, phase 0)
     exports com.projectt48.T7.host;
+    // the network of the process: Network, Transfer, Reconnection (phase 1)
+    exports com.projectt48.T7.net;
     // T7 looks like an API (owner, 2026-11-26): the exported packages show interfaces, records and aliases only; the
     // implementations live in com.projectt48.T7.internal…, never exported (ApiSurfaceTest)
 

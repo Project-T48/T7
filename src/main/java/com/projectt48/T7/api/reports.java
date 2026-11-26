@@ -5,8 +5,8 @@ package com.projectt48.T7.api;
 
 import com.projectt48.T6.enums.enumRefReport;
 import com.projectt48.T6.model.modelReportedUser;
-import com.projectt48.T7.part.reader;
-import com.projectt48.T7.part.transport;
+import com.projectt48.T7.internal.net.reader;
+import com.projectt48.T7.internal.net.transport;
 import com.projectt48.T7.records.serverResponse;
 import com.projectt48.T7.records.result;
 
@@ -26,7 +26,7 @@ public final class reports {
 
     private final transport transport;
 
-    public reports(transport transport) {
+    reports(transport transport) {
         this.transport = transport;
     }
 

@@ -5,10 +5,10 @@ package com.projectt48.T7.api;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.projectt48.T7.interfaces.httpCall;
+import com.projectt48.T7.internal.net.httpCall;
 import com.projectt48.T7.interfaces.incidentListener;
 import com.projectt48.T7.interfaces.sessionStorage;
-import com.projectt48.T7.part.transport;
+import com.projectt48.T7.internal.net.transport;
 import com.projectt48.T7.records.loginStep;
 import com.projectt48.T7.records.renewalOutcome;
 import com.projectt48.T7.records.result;
@@ -67,7 +67,7 @@ public final class restAccounts {
      * @param baseUrl adresse du serveur, en HTTPS (la même que celle du {@code clientT7})
      * @param realmId le realm de T10 où l'on se connecte
      */
-    public restAccounts(String baseUrl, String realmId, sessionStorage session, httpCall network) {
+    restAccounts(String baseUrl, String realmId, sessionStorage session, httpCall network) {
         if (realmId == null || !REALM_ID.matcher(realmId).matches()) {
             throw new IllegalArgumentException("Identifiant de realm refusé : " + realmId);
         }

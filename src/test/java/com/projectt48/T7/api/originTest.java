@@ -1,11 +1,11 @@
 package com.projectt48.T7.api;
 
 import com.projectt48.T6.enums.enumRefReturnDelete;
-import com.projectt48.T7.interfaces.httpCall;
+import com.projectt48.T7.internal.net.httpCall;
 import com.projectt48.T7.interfaces.streamListener;
-import com.projectt48.T7.interfaces.wsConnection;
-import com.projectt48.T7.part.fakeServer;
-import com.projectt48.T7.part.transport;
+import com.projectt48.T7.internal.net.wsConnection;
+import com.projectt48.T7.internal.net.fakeServer;
+import com.projectt48.T7.internal.net.transport;
 import com.projectt48.T7.records.result;
 import com.projectt48.T7.records.serverResponse;
 import org.junit.Test;

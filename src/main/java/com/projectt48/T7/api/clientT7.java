@@ -3,32 +3,32 @@
  */
 package com.projectt48.T7.api;
 
-import com.projectt48.T7.interfaces.sessionStorage;
-import com.projectt48.T7.interfaces.httpCall;
 import com.projectt48.T7.interfaces.incidentListener;
-import com.projectt48.T7.interfaces.wsConnection;
-import com.projectt48.T7.part.httpCallJdk;
-import com.projectt48.T7.part.wsConnectionJdk;
-import com.projectt48.T7.part.transport;
+import com.projectt48.T7.interfaces.sessionStorage;
+import com.projectt48.T7.internal.net.OkHttpNetwork;
+import com.projectt48.T7.internal.net.httpCall;
+import com.projectt48.T7.internal.net.transport;
+import com.projectt48.T7.internal.net.wsConnection;
+import com.projectt48.T7.net.Network;
 
 /**
- * Le point d'entrée d'une application dans T7.
+ * The entry point of an application into T7, for one Temple.
  *
  * <pre>{@code
- * clientT7 client = new clientT7("https://hif-beta.project-t48.com/", myStorage);
+ * Network network = Network.create(journal);          // once per process
+ * clientT7 client = new clientT7("https://hif-beta.project-t48.com/", myStorage, network);
  * var outcome = client.accounts().login(email, password);
  * }</pre>
  *
- * <p>Deux choses seulement sont demandées à l'hôte : l'adresse du serveur, et où ranger les jetons.
- * Tout le reste — chiffrement, enveloppe, session, reprise après un 401 — se passe derrière cette
- * façade. C'est ce qui permet à la même bibliothèque de servir une application Android et une
- * application web sans qu'aucune ne connaisse le protocole.
- *
- * <p>Une instance est bâtie une fois et partagée : elle porte un client HTTP dont le pool de
- * connexions n'a d'intérêt que s'il est réutilisé.
+ * <p>The host gives the address of the Temple, where the tokens are kept, and the network of its process. All the
+ * rest (encryption, envelope, session, renewal after a 401) happens behind this facade: the same library serves an
+ * Android application and any other client without either knowing the protocol.
  */
 public final class clientT7 {
 
+    private final String baseUrl;
+    private final sessionStorage session;
+    private final httpCall network;
     private final transport transport;
     private final accounts accounts;
     private final stream stream;
@@ -49,24 +49,29 @@ public final class clientT7 {
     private final origin origin = new origin();
 
     /**
-     * Client bâti sur le transport du JDK — le choix par défaut pour un hôte qui n'a pas de
-     * préférence. <strong>Ne convient pas à Android</strong>, dont le SDK n'embarque pas
-     * {@code java.net.http} : une application Android passe par l'autre constructeur.
+     * The client of the Sanctuary: its stream is watched closely ({@link Network.Liveness#ACTIVE}).
      *
-     * @param baseUrl adresse du serveur, en HTTPS — une adresse en clair est refusée, la charge
-     *                chiffrée transportant sa propre clé
-     * @param session où l'hôte range le jeton de session et le jeton d'appareil
+     * @param baseUrl the address of the Temple, in HTTPS: an address in clear is refused, the encrypted payload
+     *                carrying its own key
+     * @param session where the host keeps the session token and the device token
+     * @param network the network of the process, from {@link Network#create}
      */
-    public clientT7(String baseUrl, sessionStorage session) {
-        this(baseUrl, session, new httpCallJdk(), new wsConnectionJdk());
+    public clientT7(String baseUrl, sessionStorage session, Network network) {
+        this(baseUrl, session, network, Network.Liveness.ACTIVE);
     }
 
     /**
-     * Client bâti sur les transports de l'hôte : c'est par là que l'application Android branche son
-     * OkHttp — pour HTTP comme pour le WebSocket —, et qu'une application déjà outillée garde ses
-     * intercepteurs et son épinglage de certificat.
+     * A client whose stream is watched as {@code liveness} says: {@link Network.Liveness#LIGHT} for a Shrine.
      */
-    public clientT7(String baseUrl, sessionStorage session, httpCall network, wsConnection wsNetwork) {
+    public clientT7(String baseUrl, sessionStorage session, Network network, Network.Liveness liveness) {
+        this(baseUrl, session, OkHttpNetwork.of(network).calls(), OkHttpNetwork.of(network).streams(liveness));
+    }
+
+    /** A client on given wires: the tests of T7 plug their scripted servers here. */
+    clientT7(String baseUrl, sessionStorage session, httpCall network, wsConnection wsNetwork) {
+        this.baseUrl = baseUrl;
+        this.session = session;
+        this.network = network;
         this.transport = new transport(baseUrl, session, maintenance.watch(obsolete.watch(origin.watch(network))));
         this.accounts = new accounts(this.transport, session);
         this.stream = new stream(wsAddress(baseUrl), session, wsNetwork, this.transport);
@@ -81,7 +86,7 @@ public final class clientT7 {
         this.users = new users(this.transport);
         this.reports = new reports(this.transport);
         this.server = new server(this.transport);
-        this.resources = new resources(baseUrl);
+        this.resources = new resources(baseUrl, network, session, obsolete, origin);
         this.identity = new identity(this.transport, session);
         this.alertHistory = new alertHistory(this.transport);
         this.mesh = new mesh(this.transport, this.stream);
@@ -181,6 +186,17 @@ public final class clientT7 {
      */
     public void incidents(@org.jspecify.annotations.Nullable incidentListener listener) {
         transport.incidents(listener);
+    }
+
+    /**
+     * The login through T10-rest on this Temple, in realm {@code realmId}: the same storage, the version of the
+     * client and the Eclipse watch on each answer, and the reopening of its sessions (tokens {@code t10r_}) plugged
+     * into this client. Built once per client and kept: each call builds a new one and plugs it in its place.
+     */
+    public restAccounts rest(String realmId) {
+        final restAccounts rest = new restAccounts(baseUrl, realmId, session, maintenance.watch(obsolete.watch(network)));
+        restRenewal(rest);
+        return rest;
     }
 
     /**

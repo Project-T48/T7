@@ -9,7 +9,7 @@ import org.jspecify.annotations.Nullable;
  * unable to measure itself, it answers {@link #BUSY}. A refused account or arrival by change of server: on
  * {@link #FULL} the host proposes another HiF, on {@link #BUSY} it asks to try again shortly. A refused stream is
  * closed with {@code 1013} and the reason: the host says so and tries again later
- * ({@link com.projectt48.T7.part.reconnection#refusedForNow}). Connections already open carry on; a second device of
+ * ({@link com.projectt48.T7.net.Reconnection#refusedForNow}). Connections already open carry on; a second device of
  * a connected user is a new connection like any other. The administration of the HiF may switch the limits off.
  */
 public final class capacity {

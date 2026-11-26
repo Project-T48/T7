@@ -6,7 +6,7 @@ package com.projectt48.T7.api;
 import com.google.gson.Gson;
 import com.projectt48.T6.enums.enumAlertType;
 import com.projectt48.T6.model.modelAlert;
-import com.projectt48.T7.part.fakeServer;
+import com.projectt48.T7.internal.net.fakeServer;
 import com.projectt48.T7.records.missedAlerts;
 import com.projectt48.T7.records.result;
 import org.junit.Test;

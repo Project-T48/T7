@@ -31,15 +31,19 @@ import static org.junit.Assert.assertTrue;
 public class ApiSurfaceTest {
 
     /**
-     * The packages exported today. {@code part} is an implementation package exported before the rule: it leaves the
-     * exports when the network is rewritten (phase 1 of HiF T8-VERS-T7.md).
+     * The packages exported today. {@code part} is an implementation package exported before the rule: since phase 1
+     * of HiF T8-VERS-T7.md it keeps only the Vigil, which leave it in phase 9.
      */
     private static final Set<String> EXPORTED = Set.of(
             "com.projectt48.T7.api",
             "com.projectt48.T7.interfaces",
             "com.projectt48.T7.records",
             "com.projectt48.T7.part",
-            "com.projectt48.T7.host");
+            "com.projectt48.T7.host",
+            "com.projectt48.T7.net");
+
+    /** What is left in {@code part} until phase 9: the Vigil. */
+    private static final Set<String> PART_UNTIL_PHASE_9 = Set.of("meshNetwork", "meshDocument");
 
     private static final Pattern EXPORTS = Pattern.compile("^\\s*exports\\s+([\\w.]+)\\s*;", Pattern.MULTILINE);
 
@@ -53,15 +57,61 @@ public class ApiSurfaceTest {
         assertEquals(new TreeSet<>(EXPORTED), exported);
         for (String name : exported) assertFalse(name + " is internal", name.contains(".internal"));
         final Module module = Store.class.getModule();
-        if (module.isNamed()) assertFalse(module.isExported("com.projectt48.T7.internal.host"));
+        if (module.isNamed()) {
+            assertFalse(module.isExported("com.projectt48.T7.internal.host"));
+            assertFalse(module.isExported("com.projectt48.T7.internal.net"));
+        }
     }
 
     @Test
-    public void theHostPackageHoldsOnlyInterfacesRecordsAndEnums() throws Exception {
-        for (Class<?> type : classesOf("com.projectt48.T7.host")) {
-            if (type.getName().endsWith("Test") || type.isAnonymousClass() || type.isSynthetic()) continue;
+    public void theHostAndNetPackagesHoldOnlyInterfacesRecordsAndEnums() throws Exception {
+        for (String name : List.of("com.projectt48.T7.host", "com.projectt48.T7.net")) {
+            for (Class<?> type : classesOf(name)) {
+                if (type.getName().endsWith("Test") || type.isAnonymousClass() || type.isSynthetic()) continue;
+                assertTrue(type.getName() + " is an implementation: it belongs in com.projectt48.T7.internal",
+                        type.isInterface() || type.isRecord() || type.isEnum());
+            }
+        }
+    }
+
+    @Test
+    public void thePartPackageKeepsOnlyTheVigil() throws Exception {
+        for (Class<?> type : classesOf("com.projectt48.T7.part")) {
+            if (type.getName().endsWith("Test") || type.getName().endsWith("Guard")) continue;
+            final String top = type.getName().substring("com.projectt48.T7.part.".length()).split("[$]")[0];
             assertTrue(type.getName() + " is an implementation: it belongs in com.projectt48.T7.internal",
-                    type.isInterface() || type.isRecord() || type.isEnum());
+                    PART_UNTIL_PHASE_9.contains(top));
+        }
+    }
+
+    /**
+     * The engine shows in one place only: the client lent by {@link com.projectt48.T7.net.Network#client()} to the
+     * display libraries (owner's decision M6, 2026-11-26).
+     */
+    @Test
+    public void theEngineShowsOnlyInTheLentClient() throws Exception {
+        final List<String> shown = new ArrayList<>();
+        for (String name : EXPORTED) {
+            for (Class<?> type : classesOf(name)) {
+                if (!Modifier.isPublic(type.getModifiers()) || type.getName().endsWith("Test")) continue;
+                for (Method method : type.getDeclaredMethods()) {
+                    if (!Modifier.isPublic(method.getModifiers())) continue;
+                    engine(shown, type, method.getName(), method.getReturnType());
+                    for (Class<?> parameter : method.getParameterTypes()) engine(shown, type, method.getName(), parameter);
+                }
+                for (Constructor<?> constructor : type.getDeclaredConstructors()) {
+                    if (!Modifier.isPublic(constructor.getModifiers())) continue;
+                    for (Class<?> parameter : constructor.getParameterTypes()) engine(shown, type, "<init>", parameter);
+                }
+            }
+        }
+        assertEquals(List.of("Network.client → okhttp3.OkHttpClient"), shown);
+    }
+
+    private static void engine(List<String> shown, Class<?> owner, String member, Class<?> type) {
+        while (type.isArray()) type = type.getComponentType();
+        if (type.getName().startsWith("okhttp3.") || type.getName().startsWith("okio.")) {
+            shown.add(owner.getSimpleName() + "." + member + " → " + type.getName());
         }
     }
 
@@ -92,6 +142,11 @@ public class ApiSurfaceTest {
     public void theAliasesOfTheHostHandOutHiddenImplementations() {
         assertTrue(Store.inMemory().getClass().getName().startsWith("com.projectt48.T7.internal."));
         assertTrue(Clock.system(Journal.SILENT).getClass().getName().startsWith("com.projectt48.T7.internal."));
+        assertTrue(com.projectt48.T7.net.Network.create(Journal.SILENT).getClass().getName()
+                .startsWith("com.projectt48.T7.internal."));
+        assertTrue(com.projectt48.T7.net.Reconnection.of(() -> {
+        }, com.projectt48.T7.net.Reconnection.NetworkWatch.NONE).getClass().getName()
+                .startsWith("com.projectt48.T7.internal."));
     }
 
     private static void check(List<String> leaks, Class<?> owner, String member, Class<?> type) {

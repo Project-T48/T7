@@ -1,7 +1,7 @@
 /*
  *
  */
-package com.projectt48.T7.part;
+package com.projectt48.T7.internal.net;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;

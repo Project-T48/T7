@@ -7,7 +7,7 @@ import java.util.function.Consumer;
 
 /**
  * The WebRTC of the host (HiF SANS-SERVEUR.md §2): T7 decides who links to whom and what travels; the host brings the
- * mechanics (libwebrtc on Android), with data channels only. Same reason as {@link wsConnection}: T7 runs on the JVM
+ * mechanics (libwebrtc on Android), with data channels only. T7 runs on the JVM
  * and on Android, and its tests run with a fake engine.
  *
  * <p>The descriptions are complete: the host waits until its candidates are gathered before handing an offer or an
