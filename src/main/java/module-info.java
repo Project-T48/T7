@@ -25,6 +25,8 @@ module com.projectt48.T7 {
     exports com.projectt48.T7.interfaces;
     exports com.projectt48.T7.records;
     exports com.projectt48.T7.part;
+    // what the host gives the client state: Store, Clock, Journal (HiF T8-VERS-T7.md, phase 0)
+    exports com.projectt48.T7.host;
 
     // Gson lit les modèles par réflexion : le paquet doit lui être ouvert
     opens com.projectt48.T7.records to com.google.gson;
