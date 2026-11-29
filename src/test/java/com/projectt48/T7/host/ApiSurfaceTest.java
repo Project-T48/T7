@@ -44,7 +44,8 @@ public class ApiSurfaceTest {
             "com.projectt48.T7.chat",
             "com.projectt48.T7.herald",
             "com.projectt48.T7.identity",
-            "com.projectt48.T7.temple");
+            "com.projectt48.T7.temple",
+            "com.projectt48.T7.account");
 
     /** What is left in {@code part} until phase 9: the Vigil. */
     private static final Set<String> PART_UNTIL_PHASE_9 = Set.of("meshNetwork", "meshDocument");
@@ -68,13 +69,15 @@ public class ApiSurfaceTest {
             assertFalse(module.isExported("com.projectt48.T7.internal.herald"));
             assertFalse(module.isExported("com.projectt48.T7.internal.identity"));
             assertFalse(module.isExported("com.projectt48.T7.internal.temple"));
+            assertFalse(module.isExported("com.projectt48.T7.internal.account"));
         }
     }
 
     @Test
     public void theNewPackagesHoldOnlyInterfacesRecordsAndEnums() throws Exception {
         for (String name : List.of("com.projectt48.T7.host", "com.projectt48.T7.net", "com.projectt48.T7.chat",
-                "com.projectt48.T7.herald", "com.projectt48.T7.identity", "com.projectt48.T7.temple")) {
+                "com.projectt48.T7.herald", "com.projectt48.T7.identity", "com.projectt48.T7.temple",
+                "com.projectt48.T7.account")) {
             for (Class<?> type : classesOf(name)) {
                 if (type.getName().endsWith("Test") || type.isAnonymousClass() || type.isSynthetic()) continue;
                 assertTrue(type.getName() + " is an implementation: it belongs in com.projectt48.T7.internal",
@@ -193,7 +196,11 @@ public class ApiSurfaceTest {
                         com.projectt48.T7.net.Reconnection.NetworkWatch.NONE),
                 // the Shrines' streams (phase 4)
                 com.projectt48.T7.temple.Temples.create(null, server -> new com.projectt48.T7.temple.TempleListener() {
-                }, Runnable::run, Runnable::run, Clock.system(Journal.SILENT), Journal.SILENT))) {
+                }, Runnable::run, Runnable::run, Clock.system(Journal.SILENT), Journal.SILENT),
+                // the account (phase 5)
+                com.projectt48.T7.account.AccountState.create(null, Journal.SILENT, () -> {
+                }),
+                com.projectt48.T7.account.CircleRule.of(null, null, null))) {
             assertTrue(made.getClass().getName(), made.getClass().getName().startsWith("com.projectt48.T7.internal."));
         }
     }
