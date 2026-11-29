@@ -43,7 +43,8 @@ public class ApiSurfaceTest {
             "com.projectt48.T7.net",
             "com.projectt48.T7.chat",
             "com.projectt48.T7.herald",
-            "com.projectt48.T7.identity");
+            "com.projectt48.T7.identity",
+            "com.projectt48.T7.temple");
 
     /** What is left in {@code part} until phase 9: the Vigil. */
     private static final Set<String> PART_UNTIL_PHASE_9 = Set.of("meshNetwork", "meshDocument");
@@ -66,13 +67,14 @@ public class ApiSurfaceTest {
             assertFalse(module.isExported("com.projectt48.T7.internal.chat"));
             assertFalse(module.isExported("com.projectt48.T7.internal.herald"));
             assertFalse(module.isExported("com.projectt48.T7.internal.identity"));
+            assertFalse(module.isExported("com.projectt48.T7.internal.temple"));
         }
     }
 
     @Test
     public void theNewPackagesHoldOnlyInterfacesRecordsAndEnums() throws Exception {
         for (String name : List.of("com.projectt48.T7.host", "com.projectt48.T7.net", "com.projectt48.T7.chat",
-                "com.projectt48.T7.herald", "com.projectt48.T7.identity")) {
+                "com.projectt48.T7.herald", "com.projectt48.T7.identity", "com.projectt48.T7.temple")) {
             for (Class<?> type : classesOf(name)) {
                 if (type.getName().endsWith("Test") || type.isAnonymousClass() || type.isSynthetic()) continue;
                 assertTrue(type.getName() + " is an implementation: it belongs in com.projectt48.T7.internal",
@@ -183,7 +185,12 @@ public class ApiSurfaceTest {
                 com.projectt48.T7.identity.ExodusFlow.create(null, address -> null, Store.inMemory(), Journal.SILENT),
                 com.projectt48.T7.identity.CrossingFlow.create(null, address -> null, address -> address),
                 com.projectt48.T7.identity.EmergencyExodusFlow.create(null, address -> null),
-                com.projectt48.T7.identity.RuinFlow.create(null, address -> null))) {
+                com.projectt48.T7.identity.RuinFlow.create(null, address -> null),
+                // the stream of a Temple (phase 3)
+                com.projectt48.T7.temple.TempleSession.create(() -> null, null,
+                        new com.projectt48.T7.temple.TempleListener() {
+                        }, Runnable::run, Clock.system(Journal.SILENT), Journal.SILENT,
+                        com.projectt48.T7.net.Reconnection.NetworkWatch.NONE))) {
             assertTrue(made.getClass().getName(), made.getClass().getName().startsWith("com.projectt48.T7.internal."));
         }
     }

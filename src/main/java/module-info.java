@@ -34,6 +34,8 @@ module com.projectt48.T7 {
     exports com.projectt48.T7.herald;
     // the identity carried by the phone: Exodus, Crossing, Ark, Ruin, the Narthexes visited (phase 2)
     exports com.projectt48.T7.identity;
+    // the stream of a Temple and its life: TempleSession (phase 3)
+    exports com.projectt48.T7.temple;
     // T7 looks like an API (owner, 2026-11-26): the exported packages show interfaces, records and aliases only; the
     // implementations live in com.projectt48.T7.internal…, never exported (ApiSurfaceTest)
 
