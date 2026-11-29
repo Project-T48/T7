@@ -40,7 +40,8 @@ public class ApiSurfaceTest {
             "com.projectt48.T7.records",
             "com.projectt48.T7.part",
             "com.projectt48.T7.host",
-            "com.projectt48.T7.net");
+            "com.projectt48.T7.net",
+            "com.projectt48.T7.chat");
 
     /** What is left in {@code part} until phase 9: the Vigil. */
     private static final Set<String> PART_UNTIL_PHASE_9 = Set.of("meshNetwork", "meshDocument");
@@ -60,12 +61,13 @@ public class ApiSurfaceTest {
         if (module.isNamed()) {
             assertFalse(module.isExported("com.projectt48.T7.internal.host"));
             assertFalse(module.isExported("com.projectt48.T7.internal.net"));
+            assertFalse(module.isExported("com.projectt48.T7.internal.chat"));
         }
     }
 
     @Test
-    public void theHostAndNetPackagesHoldOnlyInterfacesRecordsAndEnums() throws Exception {
-        for (String name : List.of("com.projectt48.T7.host", "com.projectt48.T7.net")) {
+    public void theNewPackagesHoldOnlyInterfacesRecordsAndEnums() throws Exception {
+        for (String name : List.of("com.projectt48.T7.host", "com.projectt48.T7.net", "com.projectt48.T7.chat")) {
             for (Class<?> type : classesOf(name)) {
                 if (type.getName().endsWith("Test") || type.isAnonymousClass() || type.isSynthetic()) continue;
                 assertTrue(type.getName() + " is an implementation: it belongs in com.projectt48.T7.internal",

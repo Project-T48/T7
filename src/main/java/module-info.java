@@ -28,9 +28,13 @@ module com.projectt48.T7 {
     exports com.projectt48.T7.host;
     // the network of the process: Network, Transfer, Reconnection (phase 1)
     exports com.projectt48.T7.net;
+    // the state of the chat: Limbo… (phase 2)
+    exports com.projectt48.T7.chat;
     // T7 looks like an API (owner, 2026-11-26): the exported packages show interfaces, records and aliases only; the
     // implementations live in com.projectt48.T7.internal…, never exported (ApiSurfaceTest)
 
     // Gson lit les modèles par réflexion : le paquet doit lui être ouvert
     opens com.projectt48.T7.records to com.google.gson;
+    // the stored forms of the client state (phase 2), read and written by Gson
+    opens com.projectt48.T7.internal.chat to com.google.gson;
 }
