@@ -1,0 +1,179 @@
+package com.projectt48.T7.internal.vigil;
+
+import com.projectt48.T6.model.mesh.modelMeshCharter;
+import com.projectt48.T6.model.mesh.modelMeshMessage;
+import com.projectt48.T7.api.clientT7;
+import com.projectt48.T7.host.Journal;
+import com.projectt48.T7.interfaces.meshListener;
+import com.projectt48.T7.internal.host.Journals;
+import com.projectt48.T7.part.meshNetwork;
+import com.projectt48.T7.vigil.Vigil;
+import com.projectt48.T7.vigil.VigilFiles;
+import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * The Vigils of one account running on one server: T8 {@code MeshHost}'s instance before phase 9 of HiF
+ * T8-VERS-T7.md. What T7's network reports comes here first, then goes to the {@link VigilRegistry}.
+ */
+final class VigilRun implements Vigil, meshListener {
+
+    /** What the registry does when this run reports something. */
+    interface Events {
+        /** Something changed that may change whether a Vigil is held: kept, then the screens read again. */
+        void changed(VigilRun run);
+
+        /** Something to show only: the screens read again. */
+        void shown();
+    }
+
+    /** The server whose stream carries the signals: {@code ""} for the main server. */
+    final String server;
+    /** The client of that server: its stream and its route {@code mesh}. */
+    final clientT7 client;
+    private final String me;
+    private final VigilFiles files;
+    private final Events events;
+    /** Stops the network on {@link #client}. */
+    private final Runnable stop;
+    private final Journal journal;
+    private volatile @Nullable meshNetwork network;
+    private final Set<String> links = Collections.synchronizedSet(new HashSet<>());
+    private volatile @Nullable String lastProblem;
+
+    VigilRun(String server, clientT7 client, String me, VigilFiles files, Events events, Runnable stop,
+             Journal journal) {
+        this.server = server;
+        this.client = client;
+        this.me = me;
+        this.files = files;
+        this.events = events;
+        this.stop = stop;
+        this.journal = journal;
+    }
+
+    void network(@Nullable meshNetwork network) {
+        this.network = network;
+    }
+
+    /** Closes the links on the client it was started on: T7 drops its network, a later start builds a new one. */
+    void close() {
+        try {
+            stop.run();
+        } catch (RuntimeException failed) {
+            Journals.warn(journal, VigilRegistry.TAG, "close : " + failed, null);
+        }
+        links.clear();
+    }
+
+    // ------------------------------------------------------------------ what the screens read
+
+    @Override
+    public String me() {
+        return me;
+    }
+
+    @Override
+    public String server() {
+        return server;
+    }
+
+    @Override
+    public @Nullable meshNetwork network() {
+        return network;
+    }
+
+    @Override
+    public List<modelMeshCharter> groups() {
+        final @Nullable meshNetwork running = network;
+        return running == null ? new ArrayList<>() : running.groups();
+    }
+
+    @Override
+    public List<modelMeshCharter> invitations() {
+        final @Nullable meshNetwork running = network;
+        return running == null ? new ArrayList<>() : running.invitations();
+    }
+
+    @Override
+    public @Nullable modelMeshCharter group(String id) {
+        for (modelMeshCharter charter : groups()) if (charter.group().equals(id)) return charter;
+        return null;
+    }
+
+    @Override
+    public List<modelMeshMessage> texts(String group) {
+        final List<modelMeshMessage> texts = new ArrayList<>();
+        for (modelMeshMessage message : files.timeline(group)) {
+            if (modelMeshMessage.TEXT.equals(message.kind())) texts.add(message);
+        }
+        return texts;
+    }
+
+    @Override
+    public @Nullable String name(String group) {
+        @Nullable String name = null;
+        for (modelMeshMessage message : files.timeline(group)) {
+            if (modelMeshMessage.NAME.equals(message.kind())) name = message.body();
+        }
+        return name;
+    }
+
+    @Override
+    public boolean linked(String group, String member) {
+        return links.contains(group + "\n" + member);
+    }
+
+    @Override
+    public @Nullable String takeProblem() {
+        final @Nullable String problem = lastProblem;
+        lastProblem = null;
+        return problem;
+    }
+
+    // ------------------------------------------------------------------ what T7 reports
+
+    @Override
+    public void onInvite(modelMeshCharter charter) {
+        events.changed(this);
+    }
+
+    @Override
+    public void onAnswer(String group, String member, boolean accepted) {
+        events.changed(this);
+    }
+
+    @Override
+    public void onCharter(modelMeshCharter charter) {
+        events.changed(this);
+    }
+
+    @Override
+    public void onMessage(modelMeshMessage message) {
+        events.shown();
+    }
+
+    @Override
+    public void onLink(String group, String member, boolean open) {
+        if (open) links.add(group + "\n" + member);
+        else links.remove(group + "\n" + member);
+        events.shown();
+    }
+
+    @Override
+    public void onGone(String group, String why) {
+        lastProblem = why;
+        events.changed(this);
+    }
+
+    @Override
+    public void onProblem(String group, String member, String reason) {
+        lastProblem = reason;
+        events.shown();
+    }
+}

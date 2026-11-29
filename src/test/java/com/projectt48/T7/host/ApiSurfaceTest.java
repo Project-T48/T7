@@ -46,7 +46,8 @@ public class ApiSurfaceTest {
             "com.projectt48.T7.identity",
             "com.projectt48.T7.temple",
             "com.projectt48.T7.account",
-            "com.projectt48.T7.startup");
+            "com.projectt48.T7.startup",
+            "com.projectt48.T7.vigil");
 
     /** What is left in {@code part} until phase 9: the Vigil. */
     private static final Set<String> PART_UNTIL_PHASE_9 = Set.of("meshNetwork", "meshDocument");
@@ -79,7 +80,7 @@ public class ApiSurfaceTest {
     public void theNewPackagesHoldOnlyInterfacesRecordsAndEnums() throws Exception {
         for (String name : List.of("com.projectt48.T7.host", "com.projectt48.T7.net", "com.projectt48.T7.chat",
                 "com.projectt48.T7.herald", "com.projectt48.T7.identity", "com.projectt48.T7.temple",
-                "com.projectt48.T7.account", "com.projectt48.T7.startup")) {
+                "com.projectt48.T7.account", "com.projectt48.T7.startup", "com.projectt48.T7.vigil")) {
             for (Class<?> type : classesOf(name)) {
                 if (type.getName().endsWith("Test") || type.isAnonymousClass() || type.isSynthetic()) continue;
                 assertTrue(type.getName() + " is an implementation: it belongs in com.projectt48.T7.internal",
@@ -153,7 +154,8 @@ public class ApiSurfaceTest {
     }
 
     @Test
-    public void theAliasesOfTheHostHandOutHiddenImplementations() {
+    public void theAliasesOfTheHostHandOutHiddenImplementations() throws IOException {
+        final File vigils = Files.createTempDirectory("vigils").toFile();
         assertTrue(Store.inMemory().getClass().getName().startsWith("com.projectt48.T7.internal."));
         assertTrue(Clock.system(Journal.SILENT).getClass().getName().startsWith("com.projectt48.T7.internal."));
         assertTrue(com.projectt48.T7.net.Network.create(Journal.SILENT).getClass().getName()
@@ -204,9 +206,16 @@ public class ApiSurfaceTest {
                 }),
                 com.projectt48.T7.account.CircleRule.of(null, null, null),
                 // the startup (phase 7)
-                com.projectt48.T7.startup.Startup.create(null, null, Journal.SILENT))) {
+                com.projectt48.T7.startup.Startup.create(null, null, Journal.SILENT),
+                // the Vigils (phase 9)
+                com.projectt48.T7.vigil.Vigils.create(null, null, Runnable::run, Runnable::run, () -> {
+                }, Journal.SILENT),
+                com.projectt48.T7.vigil.VigilFiles.create(vigils, "ada",
+                        null, Clock.system(Journal.SILENT), Journal.SILENT))) {
             assertTrue(made.getClass().getName(), made.getClass().getName().startsWith("com.projectt48.T7.internal."));
         }
+        com.projectt48.T7.vigil.VigilFiles.eraseAll(vigils, Journal.SILENT);
+        assertTrue(vigils.delete());
     }
 
     private static void check(List<String> leaks, Class<?> owner, String member, Class<?> type) {
