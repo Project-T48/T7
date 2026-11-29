@@ -190,7 +190,10 @@ public class ApiSurfaceTest {
                 com.projectt48.T7.temple.TempleSession.create(() -> null, null,
                         new com.projectt48.T7.temple.TempleListener() {
                         }, Runnable::run, Clock.system(Journal.SILENT), Journal.SILENT,
-                        com.projectt48.T7.net.Reconnection.NetworkWatch.NONE))) {
+                        com.projectt48.T7.net.Reconnection.NetworkWatch.NONE),
+                // the Shrines' streams (phase 4)
+                com.projectt48.T7.temple.Temples.create(null, server -> new com.projectt48.T7.temple.TempleListener() {
+                }, Runnable::run, Runnable::run, Clock.system(Journal.SILENT), Journal.SILENT))) {
             assertTrue(made.getClass().getName(), made.getClass().getName().startsWith("com.projectt48.T7.internal."));
         }
     }

@@ -28,6 +28,7 @@ import com.projectt48.T7.internal.host.Journals;
 import com.projectt48.T7.net.Reconnection;
 import com.projectt48.T7.temple.TempleListener;
 import com.projectt48.T7.temple.TempleSession;
+import com.projectt48.T7.temple.Temples;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -52,6 +53,15 @@ public final class TempleCore implements TempleSession {
     private final Clock clock;
     private final Journal journal;
     private final Reconnection reconnector;
+
+    /**
+     * The Shrine this session serves (its address), {@code null} for the Sanctuary (HiF T8-VERS-T7.md, phase 4). A
+     * Shrine's stream keeps what T8's {@code InstanceStreams} did: no automatic closing, a failed send does not close
+     * it, and every end that is not final by rule (refused version, another server at the address) is tried again.
+     */
+    private final @Nullable String shrine;
+    private final String tag;
+    private final String prefix;
 
     private final RegistrationWatch registrations = new RegistrationWatch();
     private final RenewedReopen renewedReopen = new RenewedReopen();
@@ -95,6 +105,15 @@ public final class TempleCore implements TempleSession {
 
     TempleCore(TempleWire wire, Host host, TempleListener listener, Executor writer, Clock clock, Journal journal,
                Function<Runnable, Reconnection> reconnection) {
+        this(wire, host, listener, writer, clock, journal, reconnection, null);
+    }
+
+    /** @param shrine the address of the Shrine served, {@code null} for the Sanctuary */
+    TempleCore(TempleWire wire, Host host, TempleListener listener, Executor writer, Clock clock, Journal journal,
+               Function<Runnable, Reconnection> reconnection, @Nullable String shrine) {
+        this.shrine = shrine;
+        this.tag = shrine == null ? TAG : Temples.TAG;
+        this.prefix = shrine == null ? "" : shrine + " : ";
         this.wire = wire;
         this.host = host;
         this.listener = listener;
@@ -139,7 +158,8 @@ public final class TempleCore implements TempleSession {
     }
 
     private void openStream(String idUser, String idMachine) {
-        scheduleAutoClosing();
+        // a Shrine's stream never closed on its own: HiF's beat and the light ping keep it (decision N1)
+        if (shrine == null) scheduleAutoClosing();
         final String version = host.version();
         final Connection current = new Connection();
         active = current;
@@ -177,7 +197,7 @@ public final class TempleCore implements TempleSession {
     /** An attempt of the reconnection, called by its timer (T7's {@link Reconnection}). */
     private void reconnectAttempt() {
         if (isOpen()) {
-            info("reconnexion : tentative " + reconnector.attempts() + " inutile, le flux est ouvert");
+            info("reconnexion : tentative " + attemptText() + " inutile, le flux est ouvert");
             return;
         }
         final @Nullable String idUser = host.account();
@@ -191,13 +211,11 @@ public final class TempleCore implements TempleSession {
         }
         if (host.serviceListening()) {
             // the service of the stream is still there: opening again is enough
-            info("reconnexion : tentative " + reconnector.attempts() + "/" + Reconnection.MAX_ATTEMPTS
-                    + ", le flux se rouvre");
+            info("reconnexion : tentative " + attemptText() + ", le flux se rouvre");
             openStream(idUser, idMachine);
             return;
         }
-        info("reconnexion : tentative " + reconnector.attempts() + "/" + Reconnection.MAX_ATTEMPTS
-                + ", le service du flux redémarre");
+        info("reconnexion : tentative " + attemptText() + ", le service du flux redémarre");
         // otherwise the service opens again, like the « relancer » button of the screen
         automaticStart = true;
         try {
@@ -393,7 +411,10 @@ public final class TempleCore implements TempleSession {
     private void send(enumWs flag, @Nullable Object model, @Nullable String actionKey) {
         writer.execute(() -> {
             try {
-                if (!wire.send(flag, model, actionKey)) disconnect("TempleSession.send");
+                if (wire.send(flag, model, actionKey)) return;
+                // a Shrine's stream stays: its own end comes through onClose and is tried again
+                if (shrine != null) warn("envoi " + flag + " refusé : le flux est fermé");
+                else disconnect("TempleSession.send");
             } catch (Exception e) {
                 warn("envoi " + flag + " : " + e);
             }
@@ -437,7 +458,7 @@ public final class TempleCore implements TempleSession {
         try {
             body.run();
         } catch (Exception e) {
-            Journals.error(journal, TAG, callback + " : " + e, e);
+            Journals.error(journal, tag, prefix + callback + " : " + e, e);
         } finally {
             host.onStreamThread(false);
         }
@@ -500,12 +521,11 @@ public final class TempleCore implements TempleSession {
         // defect D7 (tests of 2026-11-25): whether T7 retries, and how far it is, must be readable in Logcat
         if (!retrying) {
             info("perte définitive : aucune reconnexion ne suivra");
-        } else if (reconnector.attempts() >= Reconnection.MAX_ATTEMPTS) {
+        } else if (shrine == null && reconnector.attempts() >= Reconnection.MAX_ATTEMPTS) {
             warn("perte : les " + Reconnection.MAX_ATTEMPTS + " tentatives sont passées, seul un retour du "
                     + "réseau ou le bouton relancera");
         } else {
-            info("perte : T7 réessaie, tentative " + reconnector.attempts() + "/" + Reconnection.MAX_ATTEMPTS
-                    + " programmée");
+            info("perte : T7 réessaie, tentative " + attemptText() + " programmée");
         }
         if (retrying && !reconnector.claimAnnouncement()) {
             pendingSends.clear();
@@ -527,12 +547,18 @@ public final class TempleCore implements TempleSession {
         return true;
     }
 
+    /** The attempt number, out of the most for the Sanctuary; a Shrine tries for as long as it is wanted. */
+    private String attemptText() {
+        return shrine == null ? reconnector.attempts() + "/" + Reconnection.MAX_ATTEMPTS
+                : String.valueOf(reconnector.attempts());
+    }
+
     private void info(String message) {
-        Journals.info(journal, TAG, message);
+        Journals.info(journal, tag, prefix + message);
     }
 
     private void warn(String message) {
-        Journals.warn(journal, TAG, message, null);
+        Journals.warn(journal, tag, prefix + message, null);
     }
 
     // =====================================================================
@@ -738,6 +764,11 @@ public final class TempleCore implements TempleSession {
             // the server that stops or restarts says « come back later »: the stream opens again
             if (isTransient(code)) {
                 streamLost(enumWs.normalExitWs, true);
+                return;
+            }
+            // a Shrine's stream opens again after any other end, as T8's InstanceStreams did
+            if (shrine != null) {
+                streamLost(enumWs.normalExitWs, false);
                 return;
             }
             // The server also closes the streams opened with a revoked token (logout from another device): whatever
