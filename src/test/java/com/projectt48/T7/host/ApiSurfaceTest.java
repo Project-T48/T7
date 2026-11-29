@@ -161,7 +161,19 @@ public class ApiSurfaceTest {
                 com.projectt48.T7.herald.HeraldInbox.create(Store.inMemory(), Journal.SILENT, Runnable::run,
                         Runnable::run),
                 com.projectt48.T7.chat.MessageExpiry.create(id -> new com.projectt48.T7.chat.MessageExpiry.Limit(1, true),
-                        Clock.system(Journal.SILENT)))) {
+                        Clock.system(Journal.SILENT)),
+                com.projectt48.T7.chat.GroupRegistry.create(),
+                com.projectt48.T7.chat.OstracismRegistry.create(Clock.system(Journal.SILENT)),
+                com.projectt48.T7.chat.UserDirectory.create(new com.projectt48.T7.chat.UserDirectory.Requester() {
+                    @Override
+                    public boolean canRequest() {
+                        return false;
+                    }
+
+                    @Override
+                    public void send(List<String> idUsers) {
+                    }
+                }, () -> true))) {
             assertTrue(made.getClass().getName(), made.getClass().getName().startsWith("com.projectt48.T7.internal."));
         }
     }
