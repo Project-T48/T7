@@ -173,7 +173,8 @@ public class ApiSurfaceTest {
                     @Override
                     public void send(List<String> idUsers) {
                     }
-                }, () -> true))) {
+                }, () -> true),
+                com.projectt48.T7.chat.GroupRows.create())) {
             assertTrue(made.getClass().getName(), made.getClass().getName().startsWith("com.projectt48.T7.internal."));
         }
     }
