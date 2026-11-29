@@ -41,7 +41,8 @@ public class ApiSurfaceTest {
             "com.projectt48.T7.part",
             "com.projectt48.T7.host",
             "com.projectt48.T7.net",
-            "com.projectt48.T7.chat");
+            "com.projectt48.T7.chat",
+            "com.projectt48.T7.herald");
 
     /** What is left in {@code part} until phase 9: the Vigil. */
     private static final Set<String> PART_UNTIL_PHASE_9 = Set.of("meshNetwork", "meshDocument");
@@ -62,12 +63,14 @@ public class ApiSurfaceTest {
             assertFalse(module.isExported("com.projectt48.T7.internal.host"));
             assertFalse(module.isExported("com.projectt48.T7.internal.net"));
             assertFalse(module.isExported("com.projectt48.T7.internal.chat"));
+            assertFalse(module.isExported("com.projectt48.T7.internal.herald"));
         }
     }
 
     @Test
     public void theNewPackagesHoldOnlyInterfacesRecordsAndEnums() throws Exception {
-        for (String name : List.of("com.projectt48.T7.host", "com.projectt48.T7.net", "com.projectt48.T7.chat")) {
+        for (String name : List.of("com.projectt48.T7.host", "com.projectt48.T7.net", "com.projectt48.T7.chat",
+                "com.projectt48.T7.herald")) {
             for (Class<?> type : classesOf(name)) {
                 if (type.getName().endsWith("Test") || type.isAnonymousClass() || type.isSynthetic()) continue;
                 assertTrue(type.getName() + " is an implementation: it belongs in com.projectt48.T7.internal",
@@ -154,7 +157,9 @@ public class ApiSurfaceTest {
         final com.projectt48.T7.chat.Drafts drafts = com.projectt48.T7.chat.Drafts.create(() -> true,
                 Clock.system(Journal.SILENT), Runnable::run);
         for (Object made : List.of(board, drafts, com.projectt48.T7.chat.Murmur.create(() -> "m"),
-                com.projectt48.T7.chat.MurmurFrames.create(board, drafts, Clock.system(Journal.SILENT), Journal.SILENT))) {
+                com.projectt48.T7.chat.MurmurFrames.create(board, drafts, Clock.system(Journal.SILENT), Journal.SILENT),
+                com.projectt48.T7.herald.HeraldInbox.create(Store.inMemory(), Journal.SILENT, Runnable::run,
+                        Runnable::run))) {
             assertTrue(made.getClass().getName(), made.getClass().getName().startsWith("com.projectt48.T7.internal."));
         }
     }
