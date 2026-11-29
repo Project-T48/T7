@@ -32,6 +32,8 @@ module com.projectt48.T7 {
     exports com.projectt48.T7.chat;
     // the inbox of the Herald (phase 2)
     exports com.projectt48.T7.herald;
+    // the identity carried by the phone: Exodus, Crossing, Ark, Ruin, the Narthexes visited (phase 2)
+    exports com.projectt48.T7.identity;
     // T7 looks like an API (owner, 2026-11-26): the exported packages show interfaces, records and aliases only; the
     // implementations live in com.projectt48.T7.internal…, never exported (ApiSurfaceTest)
 
@@ -40,4 +42,5 @@ module com.projectt48.T7 {
     // the stored forms of the client state (phase 2), read and written by Gson
     opens com.projectt48.T7.internal.chat to com.google.gson;
     opens com.projectt48.T7.internal.herald to com.google.gson;
+    opens com.projectt48.T7.internal.identity to com.google.gson;
 }
