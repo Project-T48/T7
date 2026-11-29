@@ -45,7 +45,8 @@ public class ApiSurfaceTest {
             "com.projectt48.T7.herald",
             "com.projectt48.T7.identity",
             "com.projectt48.T7.temple",
-            "com.projectt48.T7.account");
+            "com.projectt48.T7.account",
+            "com.projectt48.T7.startup");
 
     /** What is left in {@code part} until phase 9: the Vigil. */
     private static final Set<String> PART_UNTIL_PHASE_9 = Set.of("meshNetwork", "meshDocument");
@@ -70,6 +71,7 @@ public class ApiSurfaceTest {
             assertFalse(module.isExported("com.projectt48.T7.internal.identity"));
             assertFalse(module.isExported("com.projectt48.T7.internal.temple"));
             assertFalse(module.isExported("com.projectt48.T7.internal.account"));
+            assertFalse(module.isExported("com.projectt48.T7.internal.startup"));
         }
     }
 
@@ -77,7 +79,7 @@ public class ApiSurfaceTest {
     public void theNewPackagesHoldOnlyInterfacesRecordsAndEnums() throws Exception {
         for (String name : List.of("com.projectt48.T7.host", "com.projectt48.T7.net", "com.projectt48.T7.chat",
                 "com.projectt48.T7.herald", "com.projectt48.T7.identity", "com.projectt48.T7.temple",
-                "com.projectt48.T7.account")) {
+                "com.projectt48.T7.account", "com.projectt48.T7.startup")) {
             for (Class<?> type : classesOf(name)) {
                 if (type.getName().endsWith("Test") || type.isAnonymousClass() || type.isSynthetic()) continue;
                 assertTrue(type.getName() + " is an implementation: it belongs in com.projectt48.T7.internal",
@@ -200,7 +202,9 @@ public class ApiSurfaceTest {
                 // the account (phase 5)
                 com.projectt48.T7.account.AccountState.create(null, Journal.SILENT, () -> {
                 }),
-                com.projectt48.T7.account.CircleRule.of(null, null, null))) {
+                com.projectt48.T7.account.CircleRule.of(null, null, null),
+                // the startup (phase 7)
+                com.projectt48.T7.startup.Startup.create(null, null, Journal.SILENT))) {
             assertTrue(made.getClass().getName(), made.getClass().getName().startsWith("com.projectt48.T7.internal."));
         }
     }

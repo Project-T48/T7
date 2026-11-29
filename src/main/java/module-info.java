@@ -38,6 +38,8 @@ module com.projectt48.T7 {
     exports com.projectt48.T7.temple;
     // the state of the account logged in and the circle rules: AccountState (phase 5)
     exports com.projectt48.T7.account;
+    // the loading before the client opens: Startup (phase 7)
+    exports com.projectt48.T7.startup;
     // T7 looks like an API (owner, 2026-11-26): the exported packages show interfaces, records and aliases only; the
     // implementations live in com.projectt48.T7.internal…, never exported (ApiSurfaceTest)
 
