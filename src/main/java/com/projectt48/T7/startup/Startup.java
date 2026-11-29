@@ -2,7 +2,6 @@ package com.projectt48.T7.startup;
 
 import com.projectt48.T6.enums.enumGroupContent;
 import com.projectt48.T6.enums.enumRefModuleVersion;
-import com.projectt48.T6.model.modelCircle;
 import com.projectt48.T6.model.modelNew;
 import com.projectt48.T6.model.modelReportedUser;
 import com.projectt48.T6.model.modelVersionModule;
@@ -55,8 +54,8 @@ public interface Startup {
         /** The contents the Temple switched off for everyone (the map first). */
         void disabledContents(Set<enumGroupContent> off);
 
-        /** Keeps the circles and the version they come with. */
-        void circles(List<modelCircle> circles, int version);
+        /** Keeps the version of the circles just kept in the {@link AccountState} (phase 8). */
+        void circlesVersion(int version);
 
         /** Keeps the news and the version they come with. */
         void news(List<modelNew> news, int version);
@@ -73,15 +72,14 @@ public interface Startup {
         /** The reported and banished accounts of the Temple. */
         void reported(List<modelReportedUser> reported);
 
-        /** The account's points, as the Temple computed them. */
-        void points(double points);
 
         /** The groups, sorted as the tabs show them. */
         void groups(StartupGroups groups);
     }
 
     /**
-     * @param account its rights are read once the points are (the points were just read: only the rights are left)
+     * @param account keeps the circles and the points read (phase 8); its rights are read once the points are (the
+     *                points were just read: only the rights are left)
      */
     static Startup create(Host host, AccountState account, Journal journal) {
         return new StartupRun(host, account, journal);

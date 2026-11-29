@@ -1,5 +1,6 @@
 package com.projectt48.T7.internal.account;
 
+import com.projectt48.T6.model.modelCircle;
 import com.projectt48.T6.model.modelCircleRights;
 import com.projectt48.T6.model.modelUserWs;
 import com.projectt48.T7.account.AccountState;
@@ -7,9 +8,13 @@ import com.projectt48.T7.account.CircleRule;
 import com.projectt48.T7.api.clientT7;
 import com.projectt48.T7.chat.UserDirectory;
 import com.projectt48.T7.host.Journal;
+import com.projectt48.T7.host.Store;
 import com.projectt48.T7.internal.host.Journals;
 import com.projectt48.T7.records.result;
 import org.jspecify.annotations.Nullable;
+
+import java.util.List;
+import java.util.function.Supplier;
 
 /** The {@link AccountState}: T8's {@code CircleRightsSync} before phase 5 of HiF T8-VERS-T7.md. */
 public final class AccountLedger implements AccountState {
@@ -35,11 +40,34 @@ public final class AccountLedger implements AccountState {
         }
     }
 
+    /** Where the account's values are kept: the host's store ({@link StoredAccount}), a fake in the tests. */
+    interface Keeper {
+
+        /** The account logged in; {@code null} or empty when none. */
+        @Nullable String account();
+
+        @Nullable modelCircleRights rights();
+
+        void rights(modelCircleRights rights);
+
+        double points();
+
+        void points(double points);
+
+        List<modelCircle> circles();
+
+        void circles(List<modelCircle> circles);
+    }
+
     private final Keeper keeper;
     private final Journal journal;
     private final Runnable rightsChanged;
 
-    public AccountLedger(Keeper keeper, Journal journal, Runnable rightsChanged) {
+    public AccountLedger(Store store, Supplier<@Nullable String> account, Journal journal, Runnable rightsChanged) {
+        this(new StoredAccount(store, account, journal), journal, rightsChanged);
+    }
+
+    AccountLedger(Keeper keeper, Journal journal, Runnable rightsChanged) {
         this.keeper = keeper;
         this.journal = journal;
         this.rightsChanged = rightsChanged;
@@ -114,5 +142,30 @@ public final class AccountLedger implements AccountState {
         if (rights != null) return rights.timeDisplay();
         final @Nullable modelUserWs user = users.await(idUser);
         return user != null ? user.getTimeDisplay() : 0;
+    }
+
+    @Override
+    public @Nullable modelCircleRights rights() {
+        return keeper.rights();
+    }
+
+    @Override
+    public double points() {
+        return keeper.points();
+    }
+
+    @Override
+    public void points(double points) {
+        keeper.points(points);
+    }
+
+    @Override
+    public List<modelCircle> circles() {
+        return keeper.circles();
+    }
+
+    @Override
+    public void circles(List<modelCircle> circles) {
+        keeper.circles(circles);
     }
 }

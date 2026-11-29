@@ -5,10 +5,12 @@ import com.projectt48.T6.model.modelCircleRights;
 import com.projectt48.T7.api.clientT7;
 import com.projectt48.T7.chat.UserDirectory;
 import com.projectt48.T7.host.Journal;
+import com.projectt48.T7.host.Store;
 import com.projectt48.T7.internal.account.AccountLedger;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * The state of the account logged in (HiF T8-VERS-T7.md, phase 5): its circle rights and its points, read again on
@@ -20,35 +22,32 @@ import java.util.List;
  * already known.
  *
  * <p>T8 {@code CircleRightsSync}, the reading part of {@code fonctionCompilCircleRule} and
- * {@code AccountData.shouldPurgeOnLogin} before phase 5. The values stay in the host's storage until phase 8.
+ * {@code AccountData.shouldPurgeOnLogin} before phase 5. Since phase 8, T7 keeps the values in the host's
+ * {@link Store}, under {@link #RIGHTS_KEY}, {@link #POINTS_KEY} and {@link #CIRCLES_KEY}: the rights and the points are
+ * the account's (the host erases them at logout), the catalogue of the circles is the server's.
  */
 public interface AccountState {
 
     /** The tag of the account's journal (T8 {@code CircleRightsSync} before phase 5). */
     String TAG = "CircleRightsSync";
 
-    /** Where the host keeps the account's values (its preferences, until phase 8 of HiF T8-VERS-T7.md). */
-    interface Keeper {
+    /** The key of the rights HiF last computed for the account logged in: an account's value. */
+    String RIGHTS_KEY = "accountRights";
 
-        /** The account logged in; {@code null} or empty when none. */
-        @Nullable String account();
+    /** The key of the account's balance of points: an account's value. */
+    String POINTS_KEY = "accountPoints";
 
-        /** The rights HiF last computed for the account logged in; {@code null} before. */
-        @Nullable modelCircleRights rights();
-
-        void rights(modelCircleRights rights);
-
-        void points(double points);
-
-        /** The catalogue of the circles, the same for every account; {@code null} before it was received. */
-        @Nullable List<modelCircle> circles();
-    }
+    /** The key of the catalogue of the circles, the same for every account: the server's value. */
+    String CIRCLES_KEY = "circles";
 
     /**
+     * @param store         where the values are kept (phase 8)
+     * @param account       the account logged in; {@code null} or empty when none
      * @param rightsChanged told after new rights were kept (the real-time connections follow the circle)
      */
-    static AccountState create(Keeper keeper, Journal journal, Runnable rightsChanged) {
-        return new AccountLedger(keeper, journal, rightsChanged);
+    static AccountState create(Store store, Supplier<@Nullable String> account, Journal journal,
+                               Runnable rightsChanged) {
+        return new AccountLedger(store, account, journal, rightsChanged);
     }
 
     /**
@@ -97,4 +96,19 @@ public interface AccountState {
      * of the chat asks it.
      */
     long timeDisplayOf(UserDirectory users, @Nullable String idUser);
+
+    /** The rights HiF last computed for the account logged in; {@code null} before. */
+    @Nullable modelCircleRights rights();
+
+    /** The account's balance of points as last read; {@code 0} before. */
+    double points();
+
+    /** Keeps a balance read by another call (the startup, the Exodus screen). */
+    void points(double points);
+
+    /** The catalogue of the circles; empty before it was received. */
+    List<modelCircle> circles();
+
+    /** Keeps the catalogue of the circles the server gave. */
+    void circles(List<modelCircle> circles);
 }

@@ -46,11 +46,11 @@ public class AccountLedgerTest {
     }, () -> true);
 
     /** Keeps what the ledger gives, as the host's preferences do. */
-    static final class Keeper implements AccountState.Keeper {
+    static final class Keeper implements AccountLedger.Keeper {
         @Nullable String account = "ada";
         @Nullable modelCircleRights rights;
         double points = -1;
-        @Nullable List<modelCircle> circles = List.of(circle("free", 1, 2 * HOUR), circle("gold", 3, 24 * HOUR));
+        List<modelCircle> circles = List.of(circle("free", 1, 2 * HOUR), circle("gold", 3, 24 * HOUR));
 
         @Override
         public @Nullable String account() {
@@ -73,8 +73,18 @@ public class AccountLedgerTest {
         }
 
         @Override
-        public @Nullable List<modelCircle> circles() {
+        public double points() {
+            return points;
+        }
+
+        @Override
+        public List<modelCircle> circles() {
             return circles;
+        }
+
+        @Override
+        public void circles(List<modelCircle> circles) {
+            this.circles = circles;
         }
     }
 

@@ -200,7 +200,7 @@ public class ApiSurfaceTest {
                 com.projectt48.T7.temple.Temples.create(null, server -> new com.projectt48.T7.temple.TempleListener() {
                 }, Runnable::run, Runnable::run, Clock.system(Journal.SILENT), Journal.SILENT),
                 // the account (phase 5)
-                com.projectt48.T7.account.AccountState.create(null, Journal.SILENT, () -> {
+                com.projectt48.T7.account.AccountState.create(Store.inMemory(), () -> null, Journal.SILENT, () -> {
                 }),
                 com.projectt48.T7.account.CircleRule.of(null, null, null),
                 // the startup (phase 7)

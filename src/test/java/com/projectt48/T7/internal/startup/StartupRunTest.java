@@ -5,6 +5,7 @@ import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.projectt48.T6.enums.enumRefModuleVersion;
 import com.projectt48.T6.enums.enumTypeGroup;
 import com.projectt48.T6.model.modelCircle;
+import com.projectt48.T6.model.modelCircleRights;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelNew;
 import com.projectt48.T6.model.modelReportedUser;
@@ -95,8 +96,8 @@ public class StartupRunTest {
         }
 
         @Override
-        public void circles(List<modelCircle> circles, int version) {
-            calls.add("circles " + circles.size() + " v" + version);
+        public void circlesVersion(int version) {
+            calls.add("circles v" + version);
         }
 
         @Override
@@ -121,18 +122,13 @@ public class StartupRunTest {
         }
 
         @Override
-        public void points(double points) {
-            calls.add("points " + points);
-        }
-
-        @Override
         public void groups(StartupGroups groups) {
             calls.add("groups");
             this.groups = groups;
         }
     }
 
-    /** Records the reading of the rights that follows the points. */
+    /** Records what the startup keeps in the account (phase 8) and the reading of the rights that follows the points. */
     static final class Account implements AccountState {
         final List<String> calls = new ArrayList<>();
 
@@ -160,6 +156,31 @@ public class StartupRunTest {
         @Override
         public long timeDisplayOf(UserDirectory users, @Nullable String idUser) {
             throw new AssertionError();
+        }
+
+        @Override
+        public @Nullable modelCircleRights rights() {
+            throw new AssertionError();
+        }
+
+        @Override
+        public double points() {
+            throw new AssertionError();
+        }
+
+        @Override
+        public void points(double points) {
+            calls.add("points " + points);
+        }
+
+        @Override
+        public List<modelCircle> circles() {
+            throw new AssertionError();
+        }
+
+        @Override
+        public void circles(List<modelCircle> circles) {
+            calls.add("circles " + circles.size());
         }
     }
 
@@ -246,10 +267,10 @@ public class StartupRunTest {
         final StartupResult result = run();
         assertEquals(Kind.READY, result.kind());
         assertTrue(result.failures().isEmpty());
-        assertEquals(List.of("progress VERSIONS", "serverVersions", "disabled 1", "progress CIRCLES", "circles 2 v3",
-                "news 1 v2", "resume ada", "reported 0", "progress GROUPS", "points 12.5", "groups",
-                "progress MEMBERS"), host.calls);
-        assertEquals("the points were read: only the rights are left", List.of("rights ada"), account.calls);
+        assertEquals(List.of("progress VERSIONS", "serverVersions", "disabled 1", "progress CIRCLES", "circles v3",
+                "news 1 v2", "resume ada", "reported 0", "progress GROUPS", "groups", "progress MEMBERS"), host.calls);
+        assertEquals("T7 keeps the circles and the points; the points were read: only the rights are left",
+                List.of("circles 2", "points 12.5", "rights ada"), account.calls);
         assertEquals(List.of("p1", "r1", "n1", "f1"), ids(host.groups.all()));
         assertEquals(List.of("p1", "n1"), ids(host.groups.publics()));
         assertEquals(List.of("r1"), ids(host.groups.protecteds()));
@@ -271,6 +292,7 @@ public class StartupRunTest {
         host.newsVersion = 5;
         assertEquals(Kind.READY, run().kind());
         assertFalse(host.calls.stream().anyMatch(call -> call.startsWith("circles") || call.startsWith("news")));
+        assertFalse(account.calls.stream().anyMatch(call -> call.startsWith("circles")));
     }
 
     @Test

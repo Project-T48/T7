@@ -181,7 +181,8 @@ public final class StartupRun implements Startup {
         if (host.circlesVersion() >= versions.getVersionCircle()) return true;
         final @Nullable List<modelCircle> circles = value(steps, StartupStep.CIRCLES, reader.circles());
         if (circles == null) return false;
-        host.circles(new ArrayList<>(circles), versions.getVersionCircle());
+        account.circles(new ArrayList<>(circles));
+        host.circlesVersion(versions.getVersionCircle());
         return true;
     }
 
@@ -198,7 +199,7 @@ public final class StartupRun implements Startup {
     private boolean loadGroups(Reader reader, clientT7 client, String idUser, Steps steps) {
         final @Nullable Double points = value(steps, StartupStep.POINTS, reader.points(idUser));
         if (points == null) return false;
-        host.points(points);
+        account.points(points);
         // the points were just read: only the rights are left
         account.refreshRights(client, idUser);
 

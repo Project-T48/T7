@@ -2,6 +2,7 @@ package com.projectt48.T7.internal.host;
 
 import com.projectt48.T7.host.Journal;
 import com.projectt48.T7.host.Store;
+import com.projectt48.T7.host.StoreOpening;
 import com.projectt48.T7.testkit.RecordingJournal;
 import org.junit.Test;
 
@@ -21,7 +22,7 @@ public class StoreFormatTest {
     public void anEmptyStoreReceivesTheFormatWithoutErasing() {
         final Store store = new MemoryStore();
         final RecordingJournal journal = new RecordingJournal();
-        final StoreFormat.Opening opening = StoreFormat.open(store, journal, 3);
+        final StoreOpening opening = StoreFormat.open(store, journal, 3);
         assertFalse(opening.erased());
         assertEquals(0, opening.found());
         assertEquals("3", store.read(StoreFormat.KEY));
@@ -33,7 +34,7 @@ public class StoreFormatTest {
         final Store store = new MemoryStore();
         store.write(StoreFormat.KEY, "3");
         store.write("drafts", "{}");
-        final StoreFormat.Opening opening = StoreFormat.open(store, new RecordingJournal(), 3);
+        final StoreOpening opening = StoreFormat.open(store, new RecordingJournal(), 3);
         assertFalse(opening.erased());
         assertEquals(3, opening.found());
         assertEquals("{}", store.read("drafts"));
@@ -47,7 +48,7 @@ public class StoreFormatTest {
         ScopedStore.of(store, "sanctuary").write("keys", "old");
         final RecordingJournal journal = new RecordingJournal();
 
-        final StoreFormat.Opening opening = StoreFormat.open(store, journal, 3);
+        final StoreOpening opening = StoreFormat.open(store, journal, 3);
 
         assertTrue(opening.erased());
         assertEquals(2, opening.found());
@@ -70,7 +71,7 @@ public class StoreFormatTest {
         final Store store = new MemoryStore();
         store.write("drafts", "{}");
         final RecordingJournal journal = new RecordingJournal();
-        final StoreFormat.Opening opening = StoreFormat.open(store, journal, 3);
+        final StoreOpening opening = StoreFormat.open(store, journal, 3);
         assertTrue(opening.erased());
         assertEquals(0, opening.found());
         assertEquals(1, journal.find(Journal.Level.WARN, "format absent found").size());
@@ -80,7 +81,7 @@ public class StoreFormatTest {
     public void anUnreadableNumberCountsAsNone() {
         final Store store = new MemoryStore();
         store.write(StoreFormat.KEY, "three");
-        final StoreFormat.Opening opening = StoreFormat.open(store, new RecordingJournal(), 3);
+        final StoreOpening opening = StoreFormat.open(store, new RecordingJournal(), 3);
         assertTrue(opening.erased());
         assertEquals(0, opening.found());
     }
@@ -100,5 +101,16 @@ public class StoreFormatTest {
     public void theRealFormatIsTheFirstOne() {
         assertEquals(1, StoreFormat.CURRENT);
         assertFalse(StoreFormat.open(new MemoryStore(), Journal.SILENT).erased());
+    }
+
+    @Test
+    public void theHostChecksThroughTheAliasOfStore() {
+        final MemoryStore store = new MemoryStore();
+        store.write("limbo", "[]");
+        final StoreOpening opening = Store.openFormat(store, Journal.SILENT);
+        assertTrue("content without a number: erased, the user logs in again (phase 8)", opening.erased());
+        assertEquals(StoreFormat.CURRENT, opening.current());
+        assertEquals(Set.of(Store.FORMAT_KEY), store.keys());
+        assertFalse("the next start finds the current number", Store.openFormat(store, Journal.SILENT).erased());
     }
 }
