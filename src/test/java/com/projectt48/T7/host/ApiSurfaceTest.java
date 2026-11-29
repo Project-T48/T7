@@ -159,7 +159,9 @@ public class ApiSurfaceTest {
         for (Object made : List.of(board, drafts, com.projectt48.T7.chat.Murmur.create(() -> "m"),
                 com.projectt48.T7.chat.MurmurFrames.create(board, drafts, Clock.system(Journal.SILENT), Journal.SILENT),
                 com.projectt48.T7.herald.HeraldInbox.create(Store.inMemory(), Journal.SILENT, Runnable::run,
-                        Runnable::run))) {
+                        Runnable::run),
+                com.projectt48.T7.chat.MessageExpiry.create(id -> new com.projectt48.T7.chat.MessageExpiry.Limit(1, true),
+                        Clock.system(Journal.SILENT)))) {
             assertTrue(made.getClass().getName(), made.getClass().getName().startsWith("com.projectt48.T7.internal."));
         }
     }
