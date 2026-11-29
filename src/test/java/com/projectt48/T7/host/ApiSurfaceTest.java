@@ -149,6 +149,14 @@ public class ApiSurfaceTest {
         assertTrue(com.projectt48.T7.net.Reconnection.of(() -> {
         }, com.projectt48.T7.net.Reconnection.NetworkWatch.NONE).getClass().getName()
                 .startsWith("com.projectt48.T7.internal."));
+        // the chat state of phase 2
+        final com.projectt48.T7.chat.MurmurBoard board = com.projectt48.T7.chat.MurmurBoard.create();
+        final com.projectt48.T7.chat.Drafts drafts = com.projectt48.T7.chat.Drafts.create(() -> true,
+                Clock.system(Journal.SILENT), Runnable::run);
+        for (Object made : List.of(board, drafts, com.projectt48.T7.chat.Murmur.create(() -> "m"),
+                com.projectt48.T7.chat.MurmurFrames.create(board, drafts, Clock.system(Journal.SILENT), Journal.SILENT))) {
+            assertTrue(made.getClass().getName(), made.getClass().getName().startsWith("com.projectt48.T7.internal."));
+        }
     }
 
     private static void check(List<String> leaks, Class<?> owner, String member, Class<?> type) {
