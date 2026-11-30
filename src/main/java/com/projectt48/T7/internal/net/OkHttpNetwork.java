@@ -21,6 +21,8 @@ import okio.Okio;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -164,6 +166,31 @@ public final class OkHttpNetwork implements Network {
         }
 
         @Override
+        public downloadResponse download(String url, Map<String, String> headers, Map<String, String> form,
+                                         OutputStream sink) {
+            final FormBody.Builder body = new FormBody.Builder();
+            for (Map.Entry<String, String> field : form.entrySet()) body.add(field.getKey(), field.getValue());
+            final Request request;
+            try {
+                request = withHeaders(new Request.Builder().url(url), headers).post(body.build()).build();
+            } catch (IllegalArgumentException refused) {
+                refusedRequest("POST", url, refused);
+                return downloadResponse.networkError();
+            }
+            // the delays of an upload: the server builds the file as it sends it, and may pause between two parts
+            try (Response response = uploads.newCall(request).execute()) {
+                if (!response.isSuccessful()) {
+                    return new downloadResponse(response.code(), 0, response.peekBody(MAX_UPLOAD_ANSWER).string(),
+                            response.header("Retry-After"), downloadFailure.NONE);
+                }
+                return copy(request, response, sink);
+            } catch (IOException | RuntimeException e) {
+                failed(request, e);
+                return downloadResponse.networkError();
+            }
+        }
+
+        @Override
         public pendingUpload upload(String url, Map<String, String> headers, Map<String, String> fields, filePart file,
                                     Transfer.@Nullable Progress progress) {
             final MultipartBody.Builder parts = new MultipartBody.Builder().setType(MultipartBody.FORM);
@@ -207,6 +234,43 @@ public final class OkHttpNetwork implements Network {
                 }
             };
         }
+    }
+
+    /** Copies the body of a download into the host's sink, telling a cut network from a sink that refuses. */
+    private httpCall.downloadResponse copy(Request request, Response response, OutputStream sink) {
+        final byte[] buffer = new byte[64 * 1024];
+        long copied = 0;
+        try (InputStream in = response.body().byteStream()) {
+            while (true) {
+                final int read;
+                try {
+                    read = in.read(buffer);
+                } catch (IOException cut) {
+                    failed(request, cut);
+                    return new httpCall.downloadResponse(response.code(), copied, null, null, httpCall.downloadFailure.NETWORK);
+                }
+                if (read < 0) break;
+                try {
+                    sink.write(buffer, 0, read);
+                } catch (IOException | RuntimeException refused) {
+                    Journals.warn(journal, TAG, "download " + where(request) + ": the host's sink refused the bytes after "
+                            + copied + " bytes: " + transport.describe(refused), null);
+                    return new httpCall.downloadResponse(response.code(), copied, null, null, httpCall.downloadFailure.SINK);
+                }
+                copied += read;
+            }
+        } catch (IOException closing) {
+            // the body was read whole: a failure to close it changes nothing for the file
+            Journals.info(journal, TAG, "download " + where(request) + ": closing the body failed, " + transport.describe(closing));
+        }
+        try {
+            sink.flush();
+        } catch (IOException | RuntimeException refused) {
+            Journals.warn(journal, TAG, "download " + where(request) + ": the host's sink refused to flush: "
+                    + transport.describe(refused), null);
+            return new httpCall.downloadResponse(response.code(), copied, null, null, httpCall.downloadFailure.SINK);
+        }
+        return new httpCall.downloadResponse(response.code(), copied, null, null, httpCall.downloadFailure.NONE);
     }
 
     private static Request.Builder withHeaders(Request.Builder request, Map<String, String> headers) {

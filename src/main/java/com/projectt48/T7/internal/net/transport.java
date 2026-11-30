@@ -12,6 +12,7 @@ import com.projectt48.T7.records.renewalOutcome;
 import com.projectt48.T7.records.serverResponse;
 import org.jspecify.annotations.Nullable;
 
+import java.io.OutputStream;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -201,17 +202,76 @@ public final class transport {
 
     /** Une requête : paramètres chiffrés un à un, jeton de session en en-tête s'il y en a un. */
     private httpCall.httpResponse exchange(String chemin, Map<String, String> parameters, @Nullable String token) {
+        return network.post(baseUrl + chemin, headers(token), form(parameters));
+    }
+
+    /** The fields of a request, each encrypted on its own; a field without value is left out. */
+    private Map<String, String> form(Map<String, String> parameters) {
         final Map<String, String> form = new LinkedHashMap<>();
         for (Map.Entry<String, String> parametre : parameters.entrySet()) {
             if (parametre.getValue() == null) continue;
             form.put(parametre.getKey(), encrypt.apply(parametre.getValue()));
         }
+        return form;
+    }
 
+    /** The headers of a request: the session token, when there is one. */
+    private static Map<String, String> headers(@Nullable String token) {
         final Map<String, String> headers = new LinkedHashMap<>();
         if (token != null && !token.isBlank()) {
             headers.put(HEADER_TOKEN, token);
         }
-        return network.post(baseUrl + chemin, headers, form);
+        return headers;
+    }
+
+    /**
+     * Calls a route whose answer is a file, not the encrypted envelope of the others (HiF {@code exportGroups}): the
+     * fields encrypted one by one and the session token in its header, as {@link #call} sends them, the body copied into
+     * {@code sink}. A 401 renews the session once and tries again, as {@link #call} does: TokenFilter refused before
+     * anything was written. No answer, a lost session, another server and a refusal go to the incident listener too.
+     *
+     * @param sink where the file goes; flushed, never closed
+     */
+    public httpCall.downloadResponse download(String chemin, Map<String, String> parameters, OutputStream sink) {
+        final String token = session.sessionToken();
+        final httpCall.downloadResponse response = network.download(baseUrl + chemin, headers(token), form(parameters), sink);
+        if (response.code() != 401) return reported(chemin, response);
+
+        final String refused = "HTTP 401 from HiF (" + refusalOf(new httpCall.httpResponse(401, response.body())) + ")";
+        return switch (renew(token)) {
+            case RENEWED -> {
+                final httpCall.downloadResponse again = network.download(baseUrl + chemin,
+                        headers(session.sessionToken()), form(parameters), sink);
+                if (again.code() != 401) yield reported(chemin, again);
+                session.sessionToken(null);
+                incident(chemin, serverResponse.REASON_SESSION, "HTTP 401 again after the renewal");
+                yield again;
+            }
+            case UNAVAILABLE -> {
+                incident(chemin, serverResponse.REASON_NETWORK, refused + ", renewal unreachable");
+                yield httpCall.downloadResponse.networkError();
+            }
+            case REFUSED -> {
+                incident(chemin, serverResponse.REASON_SESSION, refused + ", renewal refused");
+                yield response;
+            }
+            case NONE -> {
+                incident(chemin, serverResponse.REASON_SESSION, refused + ", no renewal possible");
+                yield response;
+            }
+        };
+    }
+
+    /** Tells the incident listener what went wrong with a download, and gives the answer back as it is. */
+    private httpCall.downloadResponse reported(String path, httpCall.downloadResponse response) {
+        if (response.code() == 0) {
+            incident(path, serverResponse.REASON_NETWORK, "server unreachable");
+        } else if (response.code() == 421) {
+            incident(path, serverResponse.REASON_WRONG_SERVER, response.body());
+        } else if (response.code() < 200 || response.code() >= 300) {
+            incident(path, "http-" + response.code(), response.body());
+        }
+        return response;
     }
 
     /** Lit une réponse : réseau, session, code HTTP, puis enveloppe déchiffrée. */

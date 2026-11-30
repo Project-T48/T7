@@ -11,6 +11,10 @@ import com.projectt48.T6.model.modelCity;
 import com.projectt48.T6.model.modelExtraGroupUser;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelRequestGroup;
+import com.projectt48.T7.chat.GroupExportRequest;
+import com.projectt48.T7.chat.GroupExportResult;
+import com.projectt48.T7.host.Journal;
+import com.projectt48.T7.internal.chat.GroupExportRun;
 import com.projectt48.T7.internal.net.reader;
 import com.projectt48.T7.internal.net.transport;
 import com.projectt48.T7.records.serverResponse;
@@ -19,6 +23,7 @@ import com.projectt48.T7.records.groupsPage;
 import com.projectt48.T7.records.result;
 import org.jspecify.annotations.Nullable;
 
+import java.io.OutputStream;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -269,6 +274,20 @@ public final class groups {
      */
     public result<enumRefReturnDelete> delete(String idGroup) {
         return messages.deleteCode(transport.call("deleteGroup", Map.of("idGroup", idGroup)));
+    }
+
+    /**
+     * Exports groups for the account of the session (HiF EXPORT.md, RGPD): HiF builds a zip of {@code <idGroup>.<format>}
+     * files, each the T6 {@code modelGroup} of a group with its messages, updates and raw media links (not the files),
+     * and a summary {@code hif-export.<format>}; this call writes it into {@code out} as it arrives. Groups never opened
+     * on this device are included: HiF reads them all.
+     *
+     * <p>Blocking for as long as HiF reads the groups: call it off the main thread. {@code out} is flushed, never closed.
+     * Only {@link GroupExportResult.Outcome#DONE} leaves a usable zip; after another outcome the host deletes the file.
+     * Every step and failure goes to {@code journal} under the tag {@code T7Export}.
+     */
+    public GroupExportResult export(GroupExportRequest request, OutputStream out, Journal journal) {
+        return GroupExportRun.run(transport, request, out, journal);
     }
 
     /**

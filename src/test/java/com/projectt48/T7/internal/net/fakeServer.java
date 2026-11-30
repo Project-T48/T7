@@ -44,6 +44,63 @@ public final class fakeServer implements httpCall {
         return queue.poll();
     }
 
+    /**
+     * A download written in advance: a status, the bytes of a 2xx (cut after {@code cutAfter} bytes when it is not
+     * negative), the text of a refusal, its {@code Retry-After}.
+     */
+    public record download(int code, byte[] bytes, int cutAfter, String body, String retryAfter) {
+
+        public static download file(byte[] bytes) {
+            return new download(200, bytes, -1, null, null);
+        }
+
+        public static download cut(byte[] bytes, int after) {
+            return new download(200, bytes, after, null, null);
+        }
+
+        public static download refusal(int code, String body, String retryAfter) {
+            return new download(code, new byte[0], -1, body, retryAfter);
+        }
+
+        public static download noAnswer() {
+            return new download(0, new byte[0], -1, null, null);
+        }
+    }
+
+    private final Map<String, Deque<download>> downloads = new HashMap<>();
+
+    /** Adds a download to the queue of the route. */
+    public fakeServer answerDownload(String route, download answer) {
+        downloads.computeIfAbsent(route, key -> new ArrayDeque<>()).add(answer);
+        return this;
+    }
+
+    @Override
+    public synchronized downloadResponse download(String url, Map<String, String> headers, Map<String, String> form,
+                                                  java.io.OutputStream sink) {
+        final String route = url.substring(url.lastIndexOf('/') + 1);
+        requests.add(new request(route, Map.copyOf(headers), Map.copyOf(form)));
+        final Deque<download> queue = downloads.get(route);
+        if (queue == null || queue.isEmpty()) throw new AssertionError("téléchargement non prévu pour " + route);
+        final download answer = queue.poll();
+        if (answer.code() == 0) return downloadResponse.networkError();
+        if (answer.code() < 200 || answer.code() >= 300) {
+            return new downloadResponse(answer.code(), 0, answer.body(), answer.retryAfter(), downloadFailure.NONE);
+        }
+        final int length = answer.cutAfter() >= 0 ? Math.min(answer.cutAfter(), answer.bytes().length) : answer.bytes().length;
+        try {
+            // in two writes, as a network gives a body
+            final int half = length / 2;
+            sink.write(answer.bytes(), 0, half);
+            sink.write(answer.bytes(), half, length - half);
+            sink.flush();
+        } catch (java.io.IOException | RuntimeException refused) {
+            return new downloadResponse(answer.code(), 0, null, null, downloadFailure.SINK);
+        }
+        return new downloadResponse(answer.code(), length, null, null,
+                answer.cutAfter() >= 0 ? downloadFailure.NETWORK : downloadFailure.NONE);
+    }
+
     public long count(String route) {
         return requests.stream().filter(request -> request.route().equals(route)).count();
     }

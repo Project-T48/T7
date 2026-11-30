@@ -7,6 +7,7 @@ import com.projectt48.T7.net.Transfer;
 import org.jspecify.annotations.Nullable;
 
 import java.io.File;
+import java.io.OutputStream;
 import java.util.Map;
 
 /**
@@ -45,6 +46,49 @@ public interface httpCall {
     default pendingUpload upload(String url, Map<String, String> headers, Map<String, String> fields, filePart file,
                                  Transfer.@Nullable Progress progress) {
         throw new UnsupportedOperationException("this transport does not send files");
+    }
+
+    /**
+     * Sends a POST in {@code application/x-www-form-urlencoded} whose answer is a file (HiF {@code exportGroups}): on a
+     * 2xx the body is copied into {@code sink} as it arrives, never held whole; on another status at most 64 KB of it is
+     * read as text, the reason of the refusal. The sink is flushed, never closed.
+     *
+     * @param sink where the file goes, given by the host
+     */
+    default downloadResponse download(String url, Map<String, String> headers, Map<String, String> form,
+                                      OutputStream sink) {
+        throw new UnsupportedOperationException("this transport does not download files");
+    }
+
+    /**
+     * What a download gives back.
+     *
+     * @param code       the HTTP status, {@code 0} when the request did not get an answer
+     * @param bytes      the bytes written into the sink
+     * @param body       the text of a refusal (not a 2xx), {@code null} otherwise
+     * @param retryAfter the {@code Retry-After} header, when there is one
+     * @param failure    what stopped the copy, if anything
+     */
+    record downloadResponse(int code, long bytes, @Nullable String body, @Nullable String retryAfter,
+                            downloadFailure failure) {
+
+        public static downloadResponse networkError() {
+            return new downloadResponse(0, 0, null, null, downloadFailure.NETWORK);
+        }
+
+        public boolean successful() {
+            return code >= 200 && code < 300 && failure == downloadFailure.NONE;
+        }
+    }
+
+    /** What stopped a download. */
+    enum downloadFailure {
+        /** Nothing: the whole body was copied (or a refusal was read). */
+        NONE,
+        /** No answer, or the answer was cut while it was being copied. */
+        NETWORK,
+        /** The host's sink refused the bytes (full disk, file closed). */
+        SINK
     }
 
     /** The file part of an upload. */

@@ -347,4 +347,67 @@ public class OkHttpNetworkTest {
         assertThrows(IllegalArgumentException.class, () -> OkHttpNetwork.of(foreign));
         assertSame(network, OkHttpNetwork.of(network));
     }
+
+    // ------------------------------------------------------------------ downloads (HiF exportGroups)
+
+    @Test
+    public void aDownloadCopiesTheBodyIntoTheSinkAndSendsItsForm() throws Exception {
+        final byte[] file = new byte[200_000];
+        for (int i = 0; i < file.length; i++) file[i] = (byte) i;
+        server.enqueue(new MockResponse.Builder().code(200).body(new okio.Buffer().write(file)).build());
+        final java.io.ByteArrayOutputStream sink = new java.io.ByteArrayOutputStream();
+
+        final httpCall.downloadResponse response = network.calls().download(url("/exportGroups"), Map.of("token", "t1"),
+                Map.of("format", "JSON"), sink);
+
+        assertTrue(response.successful());
+        assertEquals(file.length, response.bytes());
+        org.junit.Assert.assertArrayEquals(file, sink.toByteArray());
+        final RecordedRequest request = server.takeRequest();
+        assertEquals("t1", request.getHeaders().get("token"));
+        assertEquals("format=JSON", request.getBody().utf8());
+    }
+
+    @Test
+    public void aRefusedDownloadGivesItsReasonAndWritesNothing() {
+        server.enqueue(new MockResponse.Builder().code(429).setHeader("Retry-After", "600").body("busy").build());
+        final java.io.ByteArrayOutputStream sink = new java.io.ByteArrayOutputStream();
+
+        final httpCall.downloadResponse response = network.calls().download(url("/exportGroups"), Map.of(), Map.of(), sink);
+
+        assertEquals(429, response.code());
+        assertEquals("busy", response.body());
+        assertEquals("600", response.retryAfter());
+        assertEquals(0, sink.size());
+        assertFalse(response.successful());
+    }
+
+    @Test
+    public void aSinkThatRefusesIsToldApartFromTheNetwork() {
+        server.enqueue(new MockResponse.Builder().code(200).body("zip bytes").build());
+        final java.io.OutputStream full = new java.io.OutputStream() {
+            @Override
+            public void write(int b) throws IOException {
+                throw new IOException("no space left");
+            }
+        };
+
+        final httpCall.downloadResponse response = network.calls().download(url("/exportGroups"), Map.of(), Map.of(), full);
+
+        assertEquals(httpCall.downloadFailure.SINK, response.failure());
+        assertEquals(1, journal.find(Journal.Level.WARN, "the host's sink refused the bytes").size());
+    }
+
+    @Test
+    public void aDownloadFromAClosedServerIsANetworkError() {
+        final String gone = url("/exportGroups");
+        server.close();
+
+        final httpCall.downloadResponse response = network.calls().download(gone, Map.of("token", "secret"), Map.of(),
+                new java.io.ByteArrayOutputStream());
+
+        assertEquals(0, response.code());
+        assertEquals(httpCall.downloadFailure.NETWORK, response.failure());
+        assertFalse(journal.lines().get(0).message().contains("secret"));
+    }
 }
