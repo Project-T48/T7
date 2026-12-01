@@ -6,6 +6,7 @@ import com.google.gson.JsonParser;
 import com.projectt48.T7.internal.net.httpCall;
 import org.jspecify.annotations.Nullable;
 
+import java.io.OutputStream;
 import java.util.Map;
 
 /**
@@ -83,6 +84,15 @@ public final class maintenance {
             public httpResponse request(String method, String url, Map<String, String> headers,
                                         @Nullable String jsonBody) {
                 return seen(network.request(method, url, headers, jsonBody));
+            }
+
+            // the export of groups (HiF EXPORT.md): a 503 of the maintenance starts it, any other answer ends it
+            @Override
+            public downloadResponse download(String url, Map<String, String> headers, Map<String, String> form,
+                                             OutputStream sink) {
+                final downloadResponse response = network.download(url, headers, form, sink);
+                if (response.code() != 0) seen(new httpResponse(response.code(), response.body(), response.retryAfter()));
+                return response;
             }
         };
     }

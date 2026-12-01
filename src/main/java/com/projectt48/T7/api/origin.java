@@ -6,6 +6,7 @@ import com.google.gson.JsonParser;
 import com.projectt48.T7.internal.net.httpCall;
 import org.jspecify.annotations.Nullable;
 
+import java.io.OutputStream;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -97,6 +98,16 @@ public final class origin {
             public httpResponse request(String method, String url, Map<String, String> headers,
                                         @Nullable String jsonBody) {
                 return seen(network.request(method, url, withOrigin(headers), jsonBody));
+            }
+
+            // the export of groups (HiF EXPORT.md): the same header and the same watch, or the route would never be
+            // reached through a client (T8 beta122 on a device: « this transport does not download files »)
+            @Override
+            public downloadResponse download(String url, Map<String, String> headers, Map<String, String> form,
+                                             OutputStream sink) {
+                final downloadResponse response = network.download(url, withOrigin(headers), form, sink);
+                if (response.code() != 0) seen(new httpResponse(response.code(), response.body(), response.retryAfter()));
+                return response;
             }
         };
     }
