@@ -17,6 +17,13 @@ public final class Offers {
         return price <= wallet.spendable() ? ItemOffer.BUY : ItemOffer.SHORT;
     }
 
+    public static ItemOffer of(boolean owned, double entry, @Nullable modelItemWallet wallet, double price) {
+        if (owned) return ItemOffer.OWNED;
+        // as HiF's CircleRights.buy: a circle whose threshold is below 0 does not sell
+        if (entry < 0) return ItemOffer.CLOSED;
+        return of(false, wallet, price);
+    }
+
     public static int percent(double have, double price) {
         if (price <= 0) return 100;
         if (Double.isNaN(have) || have <= 0) return 0;

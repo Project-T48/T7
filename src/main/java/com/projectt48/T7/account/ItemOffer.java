@@ -16,6 +16,11 @@ import org.jspecify.annotations.Nullable;
 public enum ItemOffer {
     /** Already bought in this circle: a check mark. */
     OWNED,
+    /**
+     * The circle sells nothing: its entry threshold is below 0 (the fallen, the Masters), and HiF refuses a purchase
+     * there with {@code circle} (owner, 2026-12-01: every item was shown « Acheter »).
+     */
+    CLOSED,
     /** The wallet is not known yet (or could not be read): nothing can be bought. */
     UNKNOWN,
     /** A Master or a fallen account: the status prevents any purchase. */
@@ -27,6 +32,14 @@ public enum ItemOffer {
 
     public static ItemOffer of(boolean owned, @Nullable modelItemWallet wallet, double price) {
         return Offers.of(owned, wallet, price);
+    }
+
+    /**
+     * As {@link #of(boolean, modelItemWallet, double)} for an item of a circle whose entry threshold is {@code entry}:
+     * a circle below 0 sells nothing ({@link #CLOSED}).
+     */
+    public static ItemOffer of(boolean owned, double entry, @Nullable modelItemWallet wallet, double price) {
+        return Offers.of(owned, entry, wallet, price);
     }
 
     /** The part, from 0 to 100, of the price that can be spent; a free item is reached, never a division by zero. */

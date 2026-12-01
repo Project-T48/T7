@@ -129,6 +129,16 @@ public class AccountRulesTest {
         assertEquals(ItemOffer.SHORT, ItemOffer.of(false, ADA_WALLET, 25));
     }
 
+    /** A circle below 0 (the fallen, the Masters) sells nothing, even at price 0 (owner, 2026-12-01). */
+    @Test
+    public void aCircleBelowZeroSellsNothing() {
+        assertEquals(ItemOffer.CLOSED, ItemOffer.of(false, -1, ADA_WALLET, 0));
+        assertEquals("what its status gave stays checked", ItemOffer.OWNED, ItemOffer.of(true, -1, ADA_WALLET, 0));
+        assertEquals(ItemOffer.BUY, ItemOffer.of(false, 0, ADA_WALLET, 5));
+        assertEquals(ItemOffer.SHORT, ItemOffer.of(false, 90, ADA_WALLET, 25));
+        assertEquals(ItemOffer.UNKNOWN, ItemOffer.of(false, 90, null, 25));
+    }
+
     @Test
     public void theProgressAndWhatIsLeft() {
         assertEquals(40, ItemOffer.percent(10, 25));
