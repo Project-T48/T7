@@ -22,7 +22,7 @@ public interface HeraldCatalogue {
     /** The kinds shown, in the order of their pages. */
     List<enumAlertType> SHOWN = List.of(
             enumAlertType.eventRequest, enumAlertType.eventDecision, enumAlertType.eventReminder,
-            enumAlertType.maintenance);
+            enumAlertType.maintenance, enumAlertType.groupDeleted);
 
     static boolean shown(@Nullable enumAlertType type) {
         return HeraldRules.shown(type);

@@ -124,4 +124,24 @@ public class alertsTest {
                 "a12", 1L, "{}"), keys));
         assertEquals("a maintenance cannot be declined", enumAlertType.Level.strong, enumAlertType.maintenance.level());
     }
+
+    @Test
+    public void aDeletedGroupIsReadWithTheKeyOfItsKind() {
+        final modelKeyPrivateUser keys = keys("kc", "kr");
+        keys.getAlertKeys().put(enumAlertType.groupDeleted.name(), "kg");
+        final modelAlert alert = modelAlert.signed("kg", enumAlertType.groupDeleted, "a13", 1L,
+                "{\"idGroup\":\"g1\",\"name\":\"Les jardins\",\"idCreator\":\"alice\",\"deletedAt\":42}");
+
+        final com.projectt48.T6.model.modelGroupDeleted deleted = alerts.groupDeleted(alert, keys);
+        assertEquals("g1", deleted.idGroup());
+        assertEquals("Les jardins", deleted.name());
+        assertEquals("alice", deleted.idCreator());
+        assertEquals(42L, deleted.deletedAt());
+        assertNull("signed with another key", alerts.groupDeleted(modelAlert.signed("kc", enumAlertType.groupDeleted,
+                "a14", 1L, "{}"), keys));
+        assertNull("another kind", alerts.groupDeleted(modelAlert.signed("kg", enumAlertType.maintenance, "a15", 1L,
+                "{}"), keys));
+        assertEquals("a deleted group can be declined", enumAlertType.Level.weak, enumAlertType.groupDeleted.level());
+        assertTrue(com.projectt48.T7.herald.HeraldCatalogue.shown(enumAlertType.groupDeleted));
+    }
 }

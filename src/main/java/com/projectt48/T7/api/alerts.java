@@ -7,6 +7,7 @@ import com.projectt48.T6.model.modelAlert;
 import com.projectt48.T6.model.modelCircleChange;
 import com.projectt48.T6.model.modelEventReminder;
 import com.projectt48.T6.model.modelEventRequest;
+import com.projectt48.T6.model.modelGroupDeleted;
 import com.projectt48.T6.model.modelMaintenance;
 import com.projectt48.T6.model.modelKeyPrivateUser;
 
@@ -68,6 +69,14 @@ public final class alerts {
      */
     public static @Nullable modelMaintenance maintenance(@Nullable modelAlert alert, @Nullable modelKeyPrivateUser keys) {
         return body(alert, keys, enumAlertType.maintenance, modelMaintenance.class);
+    }
+
+    /**
+     * The body of a verified {@code groupDeleted} alert (the creator deleted a group this account was a member of;
+     * owner, 2026-12-01), {@code null} otherwise.
+     */
+    public static @Nullable modelGroupDeleted groupDeleted(@Nullable modelAlert alert, @Nullable modelKeyPrivateUser keys) {
+        return body(alert, keys, enumAlertType.groupDeleted, modelGroupDeleted.class);
     }
 
     private static <T> @Nullable T body(@Nullable modelAlert alert, @Nullable modelKeyPrivateUser keys,
