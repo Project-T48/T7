@@ -71,7 +71,9 @@ public final class surveys {
     /**
      * Opens a survey in a group.
      *
-     * @param survey its title, questions, results visibility and closing date; the other fields are ignored
+     * @param survey its title, questions, results visibility, closing date and places (the answers its author pays,
+     *               HiF 2.0.0-beta-19: without them HiF reads 0 and refuses with {@link #REASON_PLACES}); the other
+     *               fields are ignored
      * @return the id HiF gave it
      */
     public result<String> create(String idUser, String idGroup, modelSurvey survey) {
@@ -80,6 +82,7 @@ public final class surveys {
         definition.add("questions", GSON.toJsonTree(survey.getQuestions()));
         definition.addProperty("results", survey.getResults().name());
         definition.addProperty("closesAt", survey.getClosesAt());
+        definition.addProperty("places", survey.getPlaces());
 
         final Map<String, String> parameters = new LinkedHashMap<>();
         parameters.put("idUser", idUser);

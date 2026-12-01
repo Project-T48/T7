@@ -37,6 +37,7 @@ public class surveysTest {
         survey.setQuestions(List.of(question));
         survey.setResults(enumSurveyResults.atClose);
         survey.setClosesAt(123L);
+        survey.setPlaces(25);
 
         final result<String> created = on(server).create("u1", "g1", survey);
 
@@ -45,6 +46,8 @@ public class surveysTest {
         assertTrue(sent, sent.contains("\"title\":\"Lunch\"") && sent.contains("\"results\":\"atClose\"")
                 && sent.contains("\"closesAt\":123") && sent.contains("\"options\":[\"A\",\"B\"]")
                 && sent.contains("\"page\":2"));
+        // without its places HiF read 0 and refused every survey (owner, 2026-12-01: « 10 à 10000 »)
+        assertTrue(sent, sent.contains("\"places\":25"));
         assertEquals("g1", server.requests.get(0).form().get("idGroup"));
     }
 
