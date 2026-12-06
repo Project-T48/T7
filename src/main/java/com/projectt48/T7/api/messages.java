@@ -7,6 +7,7 @@ import com.projectt48.T6.enums.enumRefReturnDelete;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T7.internal.net.reader;
 import com.projectt48.T7.internal.net.transport;
+import com.projectt48.T7.records.messagePage;
 import com.projectt48.T7.records.serverResponse;
 import com.projectt48.T7.records.result;
 import org.jspecify.annotations.Nullable;
@@ -41,6 +42,15 @@ public final class messages {
 
     /** The reason {@link #send} fails with when the text holds a link and the group forbids links. */
     public static final String REASON_FORBIDDEN_LINK = "forbidden_link";
+
+    /**
+     * The reason {@link #before} fails with when HiF knows neither the message it was asked to start before nor its
+     * date (HiF {@code GroupMessageRows.REASON_UNKNOWN_CURSOR}).
+     */
+    public static final String REASON_UNKNOWN_CURSOR = "before";
+
+    /** The most messages one page holds on HiF; a larger page is asked as this one ({@code GroupMessageRows.MAX_PAGE}). */
+    public static final int MAX_PAGE = 500;
 
     /**
      * Enregistre un message dans un groupe.
@@ -153,6 +163,77 @@ public final class messages {
         final List<modelMessageGroup> messages = reader.list(response.data(), "MessageGroup", modelMessageGroup.class);
         for (modelMessageGroup message : messages) message.setIdGroup(idGroup);
         return result.success(messages);
+    }
+
+    /**
+     * The latest messages of a group, {@code limit} at most (owner, 2026-12-06: « une vraie pagination »; HiF
+     * 2.0.0-beta-97). The older ones come page by page with {@link #before}. A HiF older than beta-97 gives the whole
+     * history, and a page that never says {@code more}.
+     *
+     * @param limit the size of the page, 1 to {@link #MAX_PAGE}: a size out of these bounds is brought back into them
+     */
+    public result<messagePage> latest(String idGroup, int limit) {
+        final Map<String, String> parameters = new LinkedHashMap<>();
+        parameters.put("idGroup", idGroup);
+        parameters.put("limit", String.valueOf(pageSize(limit)));
+        return page(idGroup, transport.call("selectMessageOneGroup", parameters));
+    }
+
+    /**
+     * The {@code limit} messages of a group written before {@code oldest}, the oldest message the caller holds: the
+     * page above the ones it shows. Its date goes along, so that HiF still places the page when the message was deleted
+     * meanwhile; a message HiF does not know, without a date, fails with {@link #REASON_UNKNOWN_CURSOR}.
+     *
+     * @param limit the size of the page, 1 to {@link #MAX_PAGE}: a size out of these bounds is brought back into them
+     */
+    public result<messagePage> before(String idGroup, modelMessageGroup oldest, int limit) {
+        final Map<String, String> parameters = new LinkedHashMap<>();
+        parameters.put("idGroup", idGroup);
+        parameters.put("limit", String.valueOf(pageSize(limit)));
+        if (oldest.getIdMessage() != null && !oldest.getIdMessage().isEmpty()) {
+            parameters.put("before", oldest.getIdMessage());
+        }
+        if (oldest.getDate() > 0) parameters.put("beforeDate", String.valueOf(oldest.getDate()));
+        if (!parameters.containsKey("before") && !parameters.containsKey("beforeDate")) {
+            // nothing to place the page with: HiF would give the latest messages, not older ones
+            return result.failure(REASON_UNKNOWN_CURSOR);
+        }
+        return page(idGroup, transport.call("selectMessageOneGroup", parameters));
+    }
+
+    /**
+     * The latest messages of each group in one call, {@code limit} at most per group: what opening a session reads. An
+     * older page is asked group by group ({@link #before}).
+     *
+     * @return one page per group HiF answered for, in the order of its answer
+     */
+    public result<Map<String, messagePage>> latestOfGroups(List<String> idGroups, int limit) {
+        final Map<String, String> parameters = new LinkedHashMap<>();
+        parameters.put("idGroups", String.join(",", idGroups));
+        parameters.put("limit", String.valueOf(pageSize(limit)));
+        final serverResponse response = transport.call("selectMessageMultipleGroup", parameters);
+        if (!response.successful()) return result.failure(response.reason());
+
+        final List<String> withMore = reader.texts(response.data(), "HasMore");
+        final Map<String, messagePage> pages = new LinkedHashMap<>();
+        for (Map.Entry<String, List<modelMessageGroup>> entry
+                : reader.grouped(response.data(), "MessageGroup", "GroupId", modelMessageGroup.class).entrySet()) {
+            for (modelMessageGroup message : entry.getValue()) message.setIdGroup(entry.getKey());
+            pages.put(entry.getKey(), new messagePage(entry.getValue(), withMore.contains(entry.getKey())));
+        }
+        return result.success(pages);
+    }
+
+    /** A page size HiF takes: 1 to {@link #MAX_PAGE}. */
+    static int pageSize(int limit) {
+        return Math.max(1, Math.min(MAX_PAGE, limit));
+    }
+
+    private static result<messagePage> page(String idGroup, serverResponse response) {
+        if (!response.successful()) return result.failure(response.reason());
+        final List<modelMessageGroup> messages = reader.list(response.data(), "MessageGroup", modelMessageGroup.class);
+        for (modelMessageGroup message : messages) message.setIdGroup(idGroup);
+        return result.success(new messagePage(messages, reader.flag(response.data(), "HasMore")));
     }
 
     /**

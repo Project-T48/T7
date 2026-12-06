@@ -85,6 +85,33 @@ public final class reader {
     }
 
     /**
+     * A boolean at the top of the answer ({@code "HasMore": true}); {@code false} when absent or not a boolean.
+     */
+    public static boolean flag(@Nullable String data, String key) {
+        if (data == null || data.isBlank()) return false;
+        try {
+            final JsonElement held = JsonParser.parseString(data).getAsJsonObject().get(key);
+            return held != null && held.isJsonPrimitive() && held.getAsJsonPrimitive().isBoolean() && held.getAsBoolean();
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /**
+     * The texts of an array at the top of the answer ({@code "HasMore": ["g1"]}); empty when absent, and an element
+     * that is no text is skipped.
+     */
+    public static List<String> texts(@Nullable String data, String key) {
+        final List<String> texts = new ArrayList<>();
+        final JsonArray array = array(data, key);
+        if (array == null) return texts;
+        for (JsonElement element : array) {
+            if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isString()) texts.add(element.getAsString());
+        }
+        return texts;
+    }
+
+    /**
      * Un champ entier du premier élément, {@code defaut} si absent.
      */
     public static int integer(@Nullable String data, String key, String field, int fallback) {
