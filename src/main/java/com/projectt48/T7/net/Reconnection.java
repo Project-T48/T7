@@ -4,12 +4,12 @@ import com.projectt48.T7.internal.net.reconnection;
 
 /**
  * The reconnection policy of a stream: when to try again after a loss (2, 4, 8, 16, 32 then 60 s, with a little
- * jitter, at most {@link #MAX_ATTEMPTS} times), and once more as soon as the device's network comes back. The host
- * opens the stream in {@code attempt}; the policy only says when.
+ * jitter, {@link #MAX_ATTEMPTS} times, then once a minute for as long as the stream is wanted), and once more as soon as
+ * the device's network comes back. The host opens the stream in {@code attempt}; the policy only says when.
  */
 public interface Reconnection {
 
-    /** Attempts after a loss before only a return of the network brings a new one. */
+    /** The attempts of the quick series after a loss; one a minute follows while the stream is wanted. */
     int MAX_ATTEMPTS = reconnection.MAX_ATTEMPTS;
 
     /** What the device tells about its network: the host watches it (Android's connectivity, for instance). */
@@ -51,13 +51,16 @@ public interface Reconnection {
     /** The stream is no longer wanted: nothing is tried any more. */
     void stop();
 
-    /** The user opened the stream by hand: the count of attempts starts again, a pending one is dropped. */
+    /**
+     * The user (or the host's service) opened the stream: the count of attempts starts again, a pending one is
+     * dropped, and the stream is wanted: a failure before its key is tried again.
+     */
     void manualStart();
 
     /** Opens again now, the stream being wanted ({@code restoreWithStream}: ask the content again). */
     void restart(boolean restoreWithStream);
 
-    /** The stream was lost: the next attempt is scheduled. False when the stream was not wanted. */
+    /** The stream was lost: the next attempt is scheduled. False when nobody wants the stream (stopped). */
     boolean lost(boolean restoreWithStream);
 
     /** The server refused for now (full Temple): tried again later like a loss. */
@@ -69,7 +72,7 @@ public interface Reconnection {
     /** True only for the first caller after a loss: the loss is announced once. */
     boolean claimAnnouncement();
 
-    /** No more attempts on the delays: only a return of the network brings one. */
+    /** The host could not try (its service refused): the quick series ends, one try a minute and the network follow. */
     void giveUp();
 
     /** The device's network came back: one attempt soon, the count starting again. */

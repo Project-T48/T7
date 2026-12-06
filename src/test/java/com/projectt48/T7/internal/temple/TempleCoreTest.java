@@ -116,18 +116,25 @@ public class TempleCoreTest {
     }
 
     @Test
-    public void withoutItsKeyTheStreamClosesAfterThirtySeconds() {
+    public void withoutItsKeyTheStreamClosesAfterThirtySecondsAsALossTriedAgain() {
         session.connect("u-1", "d-1");
-        wire.last().onOpen();
+        final streamListener stuck = wire.last();
+        stuck.onOpen();
         clock.advance(TempleSession.KEY_WAIT_MS - 1);
         assertFalse(host.calls.contains("closing"));
         clock.advance(1);
-        assertTrue(host.calls.containsAll(List.of("closing", "closed")));
         assertEquals(1, wire.closes);
         assertFalse(session.isOpen());
         assertEquals(1, journal.find(Journal.Level.WARN, "la clé de session n'est pas arrivée en 30 s").size());
-        assertEquals(1,
-                journal.find(Journal.Level.INFO, "fermeture du flux demandée par fermeture automatique").size());
+        // bug of 2026-12-06: it was an end, which stopped the series of tries; it is a loss now
+        assertTrue(reconnect.calls.contains("lost true"));
+        assertTrue(session.isRetrying());
+        assertTrue(host.calls.contains("ended failureExitWs"));
+        assertFalse("the services stay for the next try", host.calls.contains("closing"));
+        // the late close of the stuck stream does not end the series
+        stuck.onClose(1000, "closed by T7");
+        assertFalse(reconnect.calls.contains("stop"));
+        assertTrue(session.isRetrying());
     }
 
     @Test
@@ -335,8 +342,11 @@ public class TempleCoreTest {
     public void aFullTempleIsSaidOnceAndTriedAgain() {
         establish();
         wire.last().onClose(1013, "server_full");
-        assertTrue(host.calls.containsAll(List.of("capacity server_full", "ended normalExitWs", "closing")));
+        assertTrue(host.calls.containsAll(List.of("capacity server_full", "ended normalExitWs")));
         assertTrue(reconnect.calls.contains("refusedForNow true"));
+        // bug of 2026-12-06: the screens see a retry, and the services stay for it
+        assertTrue(session.isRetrying());
+        assertFalse(host.calls.contains("closing"));
         host.calls.clear();
         reconnect.attempt.run();
         wire.last().onClose(1013, "server_full");
@@ -359,6 +369,10 @@ public class TempleCoreTest {
         wire.last().onClose(1013, "maintenance");
         assertTrue(reconnect.calls.contains("serverAway 45000"));
         assertTrue(host.calls.contains("ended normalExitWs"));
+        // bug of 2026-12-06: the screens closed the stream for good when they saw no retry, and each try had to start
+        // the services again from the background
+        assertTrue(session.isRetrying());
+        assertFalse(host.calls.contains("closing"));
     }
 
     @Test
@@ -392,10 +406,23 @@ public class TempleCoreTest {
         assertTrue(reconnect.calls.contains("lost true"));
         assertTrue(session.isRetrying());
         assertEquals(1, host.calls.stream().filter(call -> call.equals("ended normalExitWs")).count());
+        // bug of 2026-12-06: a loss tried again keeps the services, the try reopens the stream in them
+        assertFalse(host.calls.contains("closing"));
+        assertEquals(1, journal.find(Journal.Level.INFO, "perte réessayée : les services restent en place").size());
         reconnect.attempt.run();
         wire.last().onClose(1012, "restart");
         assertEquals(1, host.calls.stream().filter(call -> call.equals("ended normalExitWs")).count());
         assertFalse(journal.find(Journal.Level.INFO, "perte : T7 réessaie").isEmpty());
+    }
+
+    @Test
+    public void aTransientCloseNobodyRetriesStillClosesTheServices() {
+        establish();
+        reconnect.wanted = false;
+        wire.last().onClose(1012, "restart");
+        assertFalse(session.isRetrying());
+        assertTrue(host.calls.containsAll(List.of("ended normalExitWs", "closing", "closed")));
+        assertEquals(1, journal.find(Journal.Level.INFO, "perte définitive").size());
     }
 
     @Test
@@ -488,7 +515,7 @@ public class TempleCoreTest {
     }
 
     @Test
-    public void aRefusedServiceLeavesItToTheNetwork() {
+    public void aRefusedServiceLeavesItToTheSlowTriesAndTheNetwork() {
         host.serviceListening = false;
         host.refuseService = true;
         reconnect.attempt.run();

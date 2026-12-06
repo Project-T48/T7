@@ -17,8 +17,9 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Le rythme des reconnexions : seulement ce qui marchait, délais qui doublent, nombre borné, série relancée par le
- * retour du réseau. Le minuteur est un faux : on déclenche les tentatives à la main, sans attendre.
+ * Le rythme des reconnexions : ce qui marchait ou ce qu'on a demandé, délais qui doublent, puis une tentative par
+ * minute, série relancée par le retour du réseau. Le minuteur est un faux : on déclenche les tentatives à la main, sans
+ * attendre.
  */
 public class reconnectionTest {
 
@@ -110,11 +111,21 @@ public class reconnectionTest {
     }
 
     @Test
-    public void unFluxQuiNAJamaisMarcheNEstPasRelance() {
+    public void unFluxQueNulNADemandeNEstPasRelance() {
         assertFalse(policy.lost(false));
 
         assertTrue(timer.delays.isEmpty());
         assertEquals(0, watch.starts);
+    }
+
+    /** Bug of 2026-12-06: « La connexion au serveur a échoué, et rien ne la reprend ». */
+    @Test
+    public void aStreamAskedForIsTriedAgainEvenBeforeItsFirstKey() {
+        policy.manualStart();
+
+        assertTrue(policy.lost(false));
+        assertEquals(List.of(2_000L), timer.delays);
+        assertEquals(1, watch.starts);
     }
 
     @Test
@@ -131,19 +142,23 @@ public class reconnectionTest {
     }
 
     @Test
-    public void lesDelaisDoublentPuisSArretentApresLeNombreMaximal() {
+    public void lesDelaisDoublentPuisUneTentativeParMinuteSansFin() {
         policy.established();
 
         for (int i = 0; i < reconnection.MAX_ATTEMPTS; i++) {
             assertTrue(policy.lost(false));
             timer.fire();
         }
-        // la tentative de trop n'est pas programmée
-        assertTrue(policy.lost(false));
-        assertNull(timer.next);
+        // bug of 2026-12-06: after the quick series the tries went on only with the network or the button
+        for (int i = 0; i < 3; i++) {
+            assertTrue(policy.lost(false));
+            assertNotNull("after the quick series, one try a minute", timer.next);
+            timer.fire();
+        }
 
-        assertEquals(List.of(2_000L, 4_000L, 8_000L, 16_000L, 32_000L, 60_000L, 60_000L, 60_000L), timer.delays);
-        assertEquals(reconnection.MAX_ATTEMPTS, attempts.get());
+        assertEquals(List.of(2_000L, 4_000L, 8_000L, 16_000L, 32_000L, 60_000L, 60_000L, 60_000L,
+                reconnection.SLOW_RETRY_MS, reconnection.SLOW_RETRY_MS, reconnection.SLOW_RETRY_MS), timer.delays);
+        assertEquals(reconnection.MAX_ATTEMPTS + 3, attempts.get());
     }
 
     @Test
@@ -235,17 +250,26 @@ public class reconnectionTest {
     }
 
     @Test
-    public void abandonnerCoupeLesMinuteursMaisPasLeRetourDuReseau() {
+    public void abandonnerPasseAUneTentativeParMinuteEtGardeLeRetourDuReseau() {
         policy.established();
         policy.lost(false);
 
+        // the host could not try (its service refused in the background): in a minute it may be in front
         policy.giveUp();
-        assertNull(timer.next);
+        assertEquals(reconnection.SLOW_RETRY_MS, (long) timer.delays.get(timer.delays.size() - 1));
         policy.lost(false);
-        assertNull(timer.next);
+        assertEquals(reconnection.SLOW_RETRY_MS, (long) timer.delays.get(timer.delays.size() - 1));
 
         watch.networkBack.run();
-        assertNotNull(timer.next);
+        assertEquals(reconnection.NETWORK_BACK_DELAY_MS, (long) timer.delays.get(timer.delays.size() - 1));
+    }
+
+    @Test
+    public void abandonnerUnFluxQueNulNeVeutNeProgrammeRien() {
+        policy.giveUp();
+
+        assertNull(timer.next);
+        assertTrue(timer.delays.isEmpty());
     }
 
     @Test

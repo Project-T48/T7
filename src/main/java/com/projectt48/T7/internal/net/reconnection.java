@@ -19,13 +19,19 @@ import java.util.function.LongUnaryOperator;
  * <p>Cette classe ne sait pas se connecter : elle décide <em>quand</em> l'hôte doit essayer, et l'hôte fait la
  * tentative ({@code attempt}) — sur Android elle peut demander de relancer un service, ce que T7 ne connaît pas.
  * Les délais doublent (2, 4, 8, 16, 32 puis 60 s, avec une gigue de 20 % pour que les appareils coupés ensemble
- * ne reviennent pas ensemble), et les tentatives sont bornées : au-delà de {@link #MAX_ATTEMPTS} il n'y a plus de
- * minuteur. Seul un retour du réseau ({@link #networkBack()}, que l'hôte signale par {@link NetworkWatch}) remet
- * alors le compte à zéro et réessaie.
+ * ne reviennent pas ensemble) pendant {@link #MAX_ATTEMPTS} tentatives ; après cette série rapide, une tentative
+ * toutes les {@link #SLOW_RETRY_MS} ms, tant que le flux est voulu. Un retour du réseau ({@link #networkBack()}, que
+ * l'hôte signale par {@link NetworkWatch}) remet le compte à zéro et réessaie.
  *
- * <p>Une fermeture voulue ({@link #stop()}) ou un flux qui ne s'est jamais établi n'est jamais relancé : on ne
- * reconnecte que ce qui marchait. La session, elle, est l'affaire du flux : une tentative contre une session que
- * le serveur a perdue la rouvre d'abord avec le jeton de renouvellement ({@code stream.connect}).
+ * <p>Bug of 2026-12-06 (owner: « lorsque le système se met en dysfonctionnel aucun mécanisme n'existe hormis le fait
+ * de couper puis redémarrer le service »): the series stopped after {@link #MAX_ATTEMPTS} tries, and a stream that had
+ * never received its key was never tried again; only the button or a change of network brought it back. Now the
+ * stream the host asked for ({@link #manualStart()}) is wanted from that moment, and the tries never run out while it
+ * is.
+ *
+ * <p>Une fermeture voulue ({@link #stop()}) n'est jamais relancée. La session, elle, est l'affaire du flux : une
+ * tentative contre une session que le serveur a perdue la rouvre d'abord avec le jeton de renouvellement
+ * ({@code stream.connect}).
  *
  * <p>Venue de T8 ({@code streamReconnector}), sans rien d'Android : le minuteur et la surveillance du réseau sont
  * fournis, ce qui la rend testable sans attendre.
@@ -35,8 +41,11 @@ public final class reconnection implements Reconnection {
     /** Les délais entre deux tentatives, en millisecondes : le dernier se répète. */
     static final long[] DELAYS_MS = {2_000, 4_000, 8_000, 16_000, 32_000, 60_000};
 
-    /** Le nombre de tentatives à minuteur, après quoi seul un retour du réseau relance. */
+    /** Le nombre de tentatives de la série rapide, après quoi une tentative a lieu toutes les {@link #SLOW_RETRY_MS}. */
     public static final int MAX_ATTEMPTS = 8;
+
+    /** The wait between two tries once the quick series is over, or once the host could not try (bug of 2026-12-06). */
+    public static final long SLOW_RETRY_MS = 60_000;
 
     /** Le répit laissé au réseau qui revient, le temps que la résolution des noms soit prête. */
     static final long NETWORK_BACK_DELAY_MS = 1_500;
@@ -115,11 +124,13 @@ public final class reconnection implements Reconnection {
 
     /**
      * Une relance demandée par l'utilisateur ou par l'écran : le compte des tentatives repart de zéro et un
-     * minuteur en attente est abandonné — la connexion en cours le remplace.
+     * minuteur en attente est abandonné — la connexion en cours le remplace. The stream is wanted from now on: if it
+     * fails before its key, it is tried again (bug of 2026-12-06: it was a final failure, « rien ne la reprend »).
      */
     @Override
     public void manualStart() {
         synchronized (lock) {
+            wanted = true;
             attempts = 0;
             cancelPendingLocked();
         }
@@ -143,7 +154,7 @@ public final class reconnection implements Reconnection {
      * du réseau.
      *
      * @param restoreWithStream vrai si quelque chose doit revenir avec le flux
-     * @return faux si le flux n'a pas à être relancé — il n'a jamais marché, ou on l'a fermé exprès —, et que
+     * @return faux si le flux n'a pas à être relancé — personne ne l'a demandé, ou on l'a fermé exprès —, et que
      * l'appelant doit donc traiter la perte comme définitive
      */
     @Override
@@ -157,7 +168,8 @@ public final class reconnection implements Reconnection {
                 watching = true;
                 watch.start(this::networkBack);
             }
-            if (attempts < MAX_ATTEMPTS) scheduleLocked(nextDelayMs());
+            // after the quick series, one try a minute for as long as the stream is wanted (bug of 2026-12-06)
+            scheduleLocked(attempts < MAX_ATTEMPTS ? nextDelayMs() : slowDelayMs());
             return true;
         }
     }
@@ -217,14 +229,20 @@ public final class reconnection implements Reconnection {
     }
 
     /**
-     * Abandonne les minuteurs : la relance est impossible pour l'instant (sur Android, l'application n'a plus le
-     * droit de démarrer son service au premier plan). Un retour du réseau réessaiera.
+     * Abandonne la série rapide : la relance est impossible pour l'instant (sur Android, l'application n'a plus le
+     * droit de démarrer son service au premier plan depuis l'arrière-plan). Une tentative a lieu dans
+     * {@link #SLOW_RETRY_MS} — l'application revenue au premier plan peut alors le démarrer — et un retour du réseau
+     * réessaie aussi (bug of 2026-12-06: only the network brought it back).
      */
     @Override
     public void giveUp() {
         synchronized (lock) {
             attempts = MAX_ATTEMPTS;
-            cancelPendingLocked();
+            if (wanted) {
+                scheduleLocked(slowDelayMs());
+            } else {
+                cancelPendingLocked();
+            }
         }
     }
 
@@ -265,6 +283,10 @@ public final class reconnection implements Reconnection {
     private long nextDelayMs() {
         final long base = DELAYS_MS[Math.min(attempts, DELAYS_MS.length - 1)];
         return base + jitter.applyAsLong(base);
+    }
+
+    private long slowDelayMs() {
+        return SLOW_RETRY_MS + jitter.applyAsLong(SLOW_RETRY_MS);
     }
 
     private void scheduleLocked(long delayMs) {

@@ -222,8 +222,10 @@ public final class TempleCore implements TempleSession {
             host.startService();
         } catch (RuntimeException e) {
             automaticStart = false;
-            warn("relance du service du flux refusée : " + e + " ; un retour du réseau réessaiera");
-            // the application may no longer start this service: a return of the network will try again
+            warn("relance du service du flux refusée : " + e + " ; T7 réessaie dans "
+                    + com.projectt48.T7.internal.net.reconnection.SLOW_RETRY_MS / 1000 + " s, ou au retour du réseau");
+            // the application may not start this service from the background: one try a minute (the application may
+            // be in front by then) and a return of the network try again (bug of 2026-12-06)
             reconnector.giveUp();
         }
     }
@@ -267,9 +269,22 @@ public final class TempleCore implements TempleSession {
             autoClosing = clock.schedule(() -> {
                 // defect D10 (tests of 2026-11-24): the log only named the timer's executor
                 warn("fermeture automatique : la clé de session n'est pas arrivée en 30 s");
-                disconnect("fermeture automatique");
+                keyNeverCame();
             }, KEY_WAIT_MS);
         }
+    }
+
+    /**
+     * The session key did not come in time: the stream HiF accepted is of no use, and it is closed as a loss. It was
+     * closed as an end (bug of 2026-12-06): a try against a HiF still starting, or too slow to answer, stopped the whole
+     * series, and nothing took the stream back but the button. While the stream is wanted, T7 tries again.
+     */
+    private void keyNeverCame() {
+        if (active == null) return;
+        // the late close of this stream must not end the series
+        active = null;
+        closeOnWriter();
+        streamLost(enumWs.failureExitWs, false);
     }
 
     private void removeAutoClosing() {
@@ -521,9 +536,9 @@ public final class TempleCore implements TempleSession {
         // defect D7 (tests of 2026-11-25): whether T7 retries, and how far it is, must be readable in Logcat
         if (!retrying) {
             info("perte définitive : aucune reconnexion ne suivra");
-        } else if (shrine == null && reconnector.attempts() >= Reconnection.MAX_ATTEMPTS) {
-            warn("perte : les " + Reconnection.MAX_ATTEMPTS + " tentatives sont passées, seul un retour du "
-                    + "réseau ou le bouton relancera");
+        } else if (shrine == null && reconnector.attempts() > Reconnection.MAX_ATTEMPTS) {
+            info("perte : la série rapide de " + Reconnection.MAX_ATTEMPTS + " tentatives est passée, T7 réessaie "
+                    + "toutes les " + com.projectt48.T7.internal.net.reconnection.SLOW_RETRY_MS / 1000 + " s");
         } else {
             info("perte : T7 réessaie, tentative " + attemptText() + " programmée");
         }
@@ -533,7 +548,15 @@ public final class TempleCore implements TempleSession {
             return;
         }
         notifyExit(flag);
-        if (teardown) disconnect("TempleSession.streamLost");
+        if (!teardown) return;
+        if (retrying) {
+            // bug of 2026-12-06: the services were closed here, so each try had to start them again, which Android
+            // refuses to an application in the background; the series then waited for a change of network. A loss T7
+            // tries again keeps them, as the loss on error always did
+            info("perte réessayée : les services restent en place, la tentative rouvre le flux");
+            return;
+        }
+        disconnect("TempleSession.streamLost");
     }
 
     /** Said once per series of failed attempts; quiet afterwards, but the stream state follows. */
@@ -549,8 +572,10 @@ public final class TempleCore implements TempleSession {
 
     /** The attempt number, out of the most for the Sanctuary; a Shrine tries for as long as it is wanted. */
     private String attemptText() {
-        return shrine == null ? reconnector.attempts() + "/" + Reconnection.MAX_ATTEMPTS
-                : String.valueOf(reconnector.attempts());
+        final int attempts = reconnector.attempts();
+        if (shrine != null) return String.valueOf(attempts);
+        return attempts <= Reconnection.MAX_ATTEMPTS ? attempts + "/" + Reconnection.MAX_ATTEMPTS
+                : attempts + " (après la série rapide)";
     }
 
     private void info(String message) {
@@ -730,9 +755,10 @@ public final class TempleCore implements TempleSession {
             if (capacity.refusedStream(code, reason)) {
                 host.capacityRefused(reason);
                 reconnector.refusedForNow(host.bubbleListening());
+                // T7 tries again: the screens say so, and the services stay for the tries (bug of 2026-12-06)
+                lossRetried = true;
                 if (!announceAway()) return;
                 notifyExit(enumWs.normalExitWs);
-                disconnect("TempleSession.onClose");
                 return;
             }
             // HiF refuses this version (HiF APRES-TESTS.md §13): final, the update screen takes over
@@ -749,9 +775,11 @@ public final class TempleCore implements TempleSession {
             // long as it lasts, said once like the capacity
             if (code == 1013 && maintenance.REASON.equals(reason)) {
                 reconnector.serverAway(wire.retryAfterMs(), host.bubbleListening());
+                // T7 tries again: the screens say so (they closed the stream for good when they saw no retry), and
+                // the services stay for the tries (bug of 2026-12-06)
+                lossRetried = true;
                 if (!announceAway()) return;
                 notifyExit(enumWs.normalExitWs);
-                disconnect("TempleSession.onClose");
                 return;
             }
             // the key lock (HiF beta-83): the keys of the account are unavailable or a key did not match; the stream
