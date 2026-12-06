@@ -2,6 +2,7 @@ package com.projectt48.T7.map;
 
 import com.projectt48.T6.model.modelCircleRights;
 import com.projectt48.T6.model.modelCity;
+import com.projectt48.T6.model.modelMapZone;
 import com.projectt48.T7.internal.map.Cities;
 import org.jspecify.annotations.Nullable;
 
@@ -35,6 +36,49 @@ public interface CityRules {
      */
     static boolean allowed(@Nullable modelCircleRights rights) {
         return Cities.allowed(rights);
+    }
+
+    /**
+     * Where HiF's map stands for a place (owner, 2026-12-06: « un système indiquant clairement que HiF ne couvre pas la
+     * zone de demande au lieu d'induire en erreur l'user sur un possible bug »). T7 1.17.0.
+     */
+    enum Coverage {
+        /** HiF serves the map here (or cannot tell: HiF decides). */
+        COVERED,
+        /** HiF has no extract of map at all yet: only the points can be shown. */
+        NO_TILES,
+        /** HiF serves map zones, but not this one: say it, never show an empty map as if it were loading. */
+        OUTSIDE
+    }
+
+    /**
+     * The city is shown and the map is offered, but HiF does not serve its zone: no mini-map, and the host says why
+     * (it looked like a mini-map that failed to load).
+     */
+    static boolean uncovered(@Nullable modelCity city, boolean mapOffered) {
+        return Cities.uncovered(city, mapOffered);
+    }
+
+    /**
+     * Is this position inside the rectangle of the zones HiF serves (a first check before HiF's own, which knows each
+     * zone)? A zone without a rectangle lets everything through: HiF decides. T8 {@code MapRules.inside} before T7
+     * 1.17.0.
+     */
+    static boolean inside(@Nullable modelMapZone zone, double latitude, double longitude) {
+        return Cities.inside(zone, latitude, longitude);
+    }
+
+    /** What HiF's map gives at this place: {@link Coverage#NO_TILES} first, then {@link Coverage#OUTSIDE}. */
+    static Coverage coverage(@Nullable modelMapZone zone, double latitude, double longitude) {
+        return Cities.coverage(zone, latitude, longitude);
+    }
+
+    /**
+     * What HiF's map gives where the caller is (the city HiF read from its IP). A caller HiF could not place is
+     * {@link Coverage#COVERED} unless HiF has no tiles: the map opens on HiF's own zone.
+     */
+    static Coverage coverageHere(@Nullable modelMapZone zone) {
+        return Cities.coverageHere(zone);
     }
 
     /** A position on Earth, and not the « 0, 0 » of a device that knows nothing. */
