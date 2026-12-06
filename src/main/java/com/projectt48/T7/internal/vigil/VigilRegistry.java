@@ -2,6 +2,7 @@ package com.projectt48.T7.internal.vigil;
 
 import com.projectt48.T7.api.clientT7;
 import com.projectt48.T7.host.Journal;
+import com.projectt48.T6.model.mesh.modelMeshMessage;
 import com.projectt48.T7.interfaces.meshListener;
 import com.projectt48.T7.interfaces.meshStore;
 import com.projectt48.T7.interfaces.rtcEngine;
@@ -208,6 +209,17 @@ public final class VigilRegistry implements Vigils, VigilRun.Events {
     private void remember(VigilRun run) {
         if (shared != run) return;
         keeper.held(!run.groups().isEmpty());
+    }
+
+    @Override
+    public void heard(VigilRun run, modelMeshMessage message) {
+        // only the network that runs now: one closed a moment ago is not the account's any more
+        if (shared != run) return;
+        try {
+            host.heard(run.server, message);
+        } catch (RuntimeException failed) {
+            Journals.warn(journal, TAG, "heard : " + failed, null);
+        }
     }
 
     @Override

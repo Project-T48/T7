@@ -1,5 +1,6 @@
 package com.projectt48.T7.vigil;
 
+import com.projectt48.T6.model.mesh.modelMeshMessage;
 import com.projectt48.T7.api.clientT7;
 import com.projectt48.T7.host.Journal;
 import com.projectt48.T7.interfaces.rtcEngine;
@@ -50,6 +51,15 @@ public interface Vigils {
 
         /** Erases the files of the Vigils of every account of this device. */
         void eraseFiles();
+
+        /**
+         * A text of another member of the Vigil, checked, on {@code server} ({@code ""} for the main server), on T7's
+         * thread: the host may tell it outside of its screens (owner, 2026-12-06: the channel « Messages » covers the
+         * ephemeral group, and nothing posted there). Texts caught up from the other members come here too: their
+         * {@code iat} says when they were written.
+         */
+        default void heard(String server, modelMeshMessage message) {
+        }
     }
 
     /** A favourite's session: its client and the account there. */

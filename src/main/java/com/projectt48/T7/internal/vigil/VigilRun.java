@@ -30,6 +30,9 @@ final class VigilRun implements Vigil, meshListener {
 
         /** Something to show only: the screens read again. */
         void shown();
+
+        /** A text of another member: the host may tell it. */
+        void heard(VigilRun run, modelMeshMessage message);
     }
 
     /** The server whose stream carries the signals: {@code ""} for the main server. */
@@ -155,6 +158,7 @@ final class VigilRun implements Vigil, meshListener {
 
     @Override
     public void onMessage(modelMeshMessage message) {
+        if (modelMeshMessage.TEXT.equals(message.kind()) && !me.equals(message.author())) events.heard(this, message);
         events.shown();
     }
 

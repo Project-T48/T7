@@ -1,5 +1,6 @@
 package com.projectt48.T7.internal.vigil;
 
+import com.projectt48.T6.model.mesh.modelMeshMessage;
 import com.projectt48.T7.api.clientT7;
 import com.projectt48.T7.host.Journal;
 import com.projectt48.T7.interfaces.meshListener;
@@ -103,6 +104,13 @@ public class VigilRegistryTest {
         public void eraseFiles() {
             erased++;
         }
+
+        final List<String> heard = new ArrayList<>();
+
+        @Override
+        public void heard(String server, modelMeshMessage message) {
+            heard.add(server + "|" + message.author() + ":" + message.body());
+        }
     }
 
     /** The settings of the device. */
@@ -140,6 +148,18 @@ public class VigilRegistryTest {
         public void direct(boolean direct) {
             this.direct = direct;
         }
+    }
+
+    /** Owner, 2026-12-06: the texts of the other members reach the host, which may notify them. */
+    @Test
+    public void theTextsOfTheOtherMembersReachTheHost() {
+        vigils.start("ada");
+        final VigilRun run = (VigilRun) vigils.current();
+        run.onMessage(new modelMeshMessage("g", "bob", 1, modelMeshMessage.TEXT, "salut", 10));
+        // never the account's own texts, nor a change of name
+        run.onMessage(new modelMeshMessage("g", "ada", 2, modelMeshMessage.TEXT, "moi", 11));
+        run.onMessage(new modelMeshMessage("g", "bob", 3, modelMeshMessage.NAME, "Nom", 12));
+        assertEquals(List.of("|bob:salut"), host.heard);
     }
 
     @Test
