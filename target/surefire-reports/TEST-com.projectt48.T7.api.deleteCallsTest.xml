@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<testsuite tests="10" failures="0" name="com.projectt48.T7.api.deleteCallsTest" time="0.916" errors="0" skipped="0">
+<testsuite tests="10" failures="0" name="com.projectt48.T7.api.deleteCallsTest" time="0.92" errors="0" skipped="0">
   <properties>
     <property name="projectt48.t6.version" value="1.0.0"/>
     <property name="java.runtime.name" value="Java(TM) SE Runtime Environment"/>
@@ -15,7 +15,7 @@
     <property name="user.script" value=""/>
     <property name="user.country" value="FR"/>
     <property name="sun.java.launcher" value="SUN_STANDARD"/>
-    <property name="stdin.encoding" value="Cp1252"/>
+    <property name="stdin.encoding" value="cp850"/>
     <property name="java.vm.specification.name" value="Java Virtual Machine Specification"/>
     <property name="user.dir" value="P:\project\HiF-system\core\T7"/>
     <property name="java.vm.compressedOopsMode" value="Zero based"/>
@@ -65,13 +65,13 @@
     <property name="sun.cpu.isalist" value="amd64"/>
   </properties>
   <testcase classname="com.projectt48.T7.api.deleteCallsTest" name="okAndNotFoundAreSuccessfulAnswersWithTheirOwnMeaning" time="0.002"/>
-  <testcase classname="com.projectt48.T7.api.deleteCallsTest" name="aMissingSessionAnswerClearsTheTokenAndSaysSession" time="0.89"/>
+  <testcase classname="com.projectt48.T7.api.deleteCallsTest" name="aMissingSessionAnswerClearsTheTokenAndSaysSession" time="0.903"/>
   <testcase classname="com.projectt48.T7.api.deleteCallsTest" name="aRefusedStateKeepsTheServersReason" time="0.001"/>
-  <testcase classname="com.projectt48.T7.api.deleteCallsTest" name="aForbiddenCallIsAnHttpFailure" time="0.006"/>
-  <testcase classname="com.projectt48.T7.api.deleteCallsTest" name="tooManyDeletionsIsAnHttpFailureTheCallerCanRecognise" time="0.008"/>
+  <testcase classname="com.projectt48.T7.api.deleteCallsTest" name="aForbiddenCallIsAnHttpFailure" time="0.003"/>
+  <testcase classname="com.projectt48.T7.api.deleteCallsTest" name="tooManyDeletionsIsAnHttpFailureTheCallerCanRecognise" time="0.004"/>
   <testcase classname="com.projectt48.T7.api.deleteCallsTest" name="aCodeThatIsNotInTheEnumIsUnreadableNotASuccess" time="0.001"/>
   <testcase classname="com.projectt48.T7.api.deleteCallsTest" name="aSuccessfulStateWithoutACodeIsUnreadable" time="0.001"/>
-  <testcase classname="com.projectt48.T7.api.deleteCallsTest" name="deletingAGroupCallsTheRouteWithTheGroupOnly" time="0.002"/>
-  <testcase classname="com.projectt48.T7.api.deleteCallsTest" name="deletingAMessageCallsTheRouteWithTheGroupAndTheMessageOnly" time="0.003"/>
-  <testcase classname="com.projectt48.T7.api.deleteCallsTest" name="noNetworkIsReportedAsNetwork" time="0.002"/>
+  <testcase classname="com.projectt48.T7.api.deleteCallsTest" name="deletingAGroupCallsTheRouteWithTheGroupOnly" time="0.001"/>
+  <testcase classname="com.projectt48.T7.api.deleteCallsTest" name="deletingAMessageCallsTheRouteWithTheGroupAndTheMessageOnly" time="0.004"/>
+  <testcase classname="com.projectt48.T7.api.deleteCallsTest" name="noNetworkIsReportedAsNetwork" time="0"/>
 </testsuite>

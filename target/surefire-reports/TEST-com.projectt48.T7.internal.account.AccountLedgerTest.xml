@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<testsuite tests="8" failures="0" name="com.projectt48.T7.internal.account.AccountLedgerTest" time="0.004" errors="0" skipped="0">
+<testsuite tests="10" failures="0" name="com.projectt48.T7.internal.account.AccountLedgerTest" time="0.004" errors="0" skipped="0">
   <properties>
     <property name="projectt48.t6.version" value="1.0.0"/>
     <property name="java.runtime.name" value="Java(TM) SE Runtime Environment"/>
@@ -15,7 +15,7 @@
     <property name="user.script" value=""/>
     <property name="user.country" value="FR"/>
     <property name="sun.java.launcher" value="SUN_STANDARD"/>
-    <property name="stdin.encoding" value="Cp1252"/>
+    <property name="stdin.encoding" value="cp850"/>
     <property name="java.vm.specification.name" value="Java Virtual Machine Specification"/>
     <property name="user.dir" value="P:\project\HiF-system\core\T7"/>
     <property name="java.vm.compressedOopsMode" value="Zero based"/>
@@ -64,12 +64,14 @@
     <property name="sun.cpu.endian" value="little"/>
     <property name="sun.cpu.isalist" value="amd64"/>
   </properties>
-  <testcase classname="com.projectt48.T7.internal.account.AccountLedgerTest" name="nothingIsAskedWithoutAnAccount" time="0.001"/>
+  <testcase classname="com.projectt48.T7.internal.account.AccountLedgerTest" name="nothingIsAskedWithoutAnAccount" time="0.002"/>
+  <testcase classname="com.projectt48.T7.internal.account.AccountLedgerTest" name="anAnswerWithoutTheHeldCircleKeepsTheRightsKnown" time="0.001"/>
   <testcase classname="com.projectt48.T7.internal.account.AccountLedgerTest" name="anotherAccountsRuleIsWhatItsProfileSays" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.account.AccountLedgerTest" name="aFailedReadingKeepsTheKnownPoints" time="0.001"/>
+  <testcase classname="com.projectt48.T7.internal.account.AccountLedgerTest" name="aFailedReadingKeepsTheKnownPoints" time="0"/>
   <testcase classname="com.projectt48.T7.internal.account.AccountLedgerTest" name="anotherAccountLoggingInErasesThePreviousOnesData" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.account.AccountLedgerTest" name="anUnknownProfileIsAskedAndNothingIsInvented" time="0.001"/>
-  <testcase classname="com.projectt48.T7.internal.account.AccountLedgerTest" name="theRuleOfTheAccountLoggedInIsTheRightsOfHiF" time="0"/>
+  <testcase classname="com.projectt48.T7.internal.account.AccountLedgerTest" name="anUnknownProfileIsAskedAndNothingIsInvented" time="0"/>
+  <testcase classname="com.projectt48.T7.internal.account.AccountLedgerTest" name="theRuleOfTheAccountLoggedInIsTheRightsOfHiF" time="0.001"/>
+  <testcase classname="com.projectt48.T7.internal.account.AccountLedgerTest" name="aFirstAnswerWithoutCircleIsStillTakenAndANewCircleReplacesTheOld" time="0"/>
   <testcase classname="com.projectt48.T7.internal.account.AccountLedgerTest" name="thePointsAreReadEvenWhenTheRightsAreNot" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.account.AccountLedgerTest" name="theRightsThenThePointsAreKept" time="0.001"/>
+  <testcase classname="com.projectt48.T7.internal.account.AccountLedgerTest" name="theRightsThenThePointsAreKept" time="0"/>
 </testsuite>

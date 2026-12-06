@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<testsuite tests="18" failures="0" name="com.projectt48.T7.internal.net.reconnectionTest" time="0.006" errors="0" skipped="0">
+<testsuite tests="18" failures="0" name="com.projectt48.T7.internal.net.reconnectionTest" time="0.005" errors="0" skipped="0">
   <properties>
     <property name="projectt48.t6.version" value="1.0.0"/>
     <property name="java.runtime.name" value="Java(TM) SE Runtime Environment"/>
@@ -15,7 +15,7 @@
     <property name="user.script" value=""/>
     <property name="user.country" value="FR"/>
     <property name="sun.java.launcher" value="SUN_STANDARD"/>
-    <property name="stdin.encoding" value="Cp1252"/>
+    <property name="stdin.encoding" value="cp850"/>
     <property name="java.vm.specification.name" value="Java Virtual Machine Specification"/>
     <property name="user.dir" value="P:\project\HiF-system\core\T7"/>
     <property name="java.vm.compressedOopsMode" value="Zero based"/>
@@ -64,22 +64,22 @@
     <property name="sun.cpu.endian" value="little"/>
     <property name="sun.cpu.isalist" value="amd64"/>
   </properties>
-  <testcase classname="com.projectt48.T7.internal.net.reconnectionTest" name="abandonnerPasseAUneTentativeParMinuteEtGardeLeRetourDuReseau" time="0.003"/>
+  <testcase classname="com.projectt48.T7.internal.net.reconnectionTest" name="abandonnerPasseAUneTentativeParMinuteEtGardeLeRetourDuReseau" time="0"/>
   <testcase classname="com.projectt48.T7.internal.net.reconnectionTest" name="theHostSetsTheWaitBetweenTwoTries" time="0"/>
   <testcase classname="com.projectt48.T7.internal.net.reconnectionTest" name="unFluxQueNulNADemandeNEstPasRelance" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.net.reconnectionTest" name="ceQuiDoitRevenirAvecLeFluxEstRenduALaReprise" time="0"/>
+  <testcase classname="com.projectt48.T7.internal.net.reconnectionTest" name="ceQuiDoitRevenirAvecLeFluxEstRenduALaReprise" time="0.002"/>
   <testcase classname="com.projectt48.T7.internal.net.reconnectionTest" name="laSurveillanceDuReseauNeDureQueLeTempsDeLaPerte" time="0"/>
   <testcase classname="com.projectt48.T7.internal.net.reconnectionTest" name="uneRelanceImmediateNeSAnnoncePas" time="0"/>
   <testcase classname="com.projectt48.T7.internal.net.reconnectionTest" name="uneTentativeQuiLeveProgrammeLaSuivante" time="0.001"/>
   <testcase classname="com.projectt48.T7.internal.net.reconnectionTest" name="abandonnerUnFluxQueNulNeVeutNeProgrammeRien" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.net.reconnectionTest" name="uneTentativeDejaPartieQuandOnLaRemplaceNeTentePasEtNEfacePasLaSuivante" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.net.reconnectionTest" name="lesDelaisDoublentPuisUneTentativeParMinuteSansFin" time="0.001"/>
+  <testcase classname="com.projectt48.T7.internal.net.reconnectionTest" name="uneTentativeDejaPartieQuandOnLaRemplaceNeTentePasEtNEfacePasLaSuivante" time="0.001"/>
+  <testcase classname="com.projectt48.T7.internal.net.reconnectionTest" name="lesDelaisDoublentPuisUneTentativeParMinuteSansFin" time="0"/>
   <testcase classname="com.projectt48.T7.internal.net.reconnectionTest" name="uneFermetureVoulueAbandonneLaTentativeEtNeRelancePlus" time="0"/>
   <testcase classname="com.projectt48.T7.internal.net.reconnectionTest" name="uneTentativeDejaPartieQuandOnArreteNeTentePas" time="0"/>
   <testcase classname="com.projectt48.T7.internal.net.reconnectionTest" name="leRetourDuReseauRelanceLaSerieApresUnCourtRepit" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.net.reconnectionTest" name="laPerteNEstAnnonceeQuUneFoisParSerie" time="0"/>
+  <testcase classname="com.projectt48.T7.internal.net.reconnectionTest" name="laPerteNEstAnnonceeQuUneFoisParSerie" time="0.001"/>
   <testcase classname="com.projectt48.T7.internal.net.reconnectionTest" name="laGigueSAjouteAuDelai" time="0"/>
   <testcase classname="com.projectt48.T7.internal.net.reconnectionTest" name="aStreamRefusedForTheCapacityIsRetriedEvenIfItNeverOpened" time="0"/>
   <testcase classname="com.projectt48.T7.internal.net.reconnectionTest" name="aStreamAskedForIsTriedAgainEvenBeforeItsFirstKey" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.net.reconnectionTest" name="aServerUnderMaintenanceIsRetriedEveryMinuteAtMostWithoutEverGivingUp" time="0.001"/>
+  <testcase classname="com.projectt48.T7.internal.net.reconnectionTest" name="aServerUnderMaintenanceIsRetriedEveryMinuteAtMostWithoutEverGivingUp" time="0"/>
 </testsuite>

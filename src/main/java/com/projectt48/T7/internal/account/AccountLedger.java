@@ -109,10 +109,28 @@ public final class AccountLedger implements AccountState {
             Journals.warn(journal, TAG, "droits de cercle non relus : " + rights.reason(), null);
             return false;
         }
+        // an answer without the held circle (HiF cut from its base, a session being renewed) is no news: the rights
+        // kept stay, or the account's circle vanished from every screen until the next good answer (owner, 2026-12-06:
+        // « perdre la connexion au serveur fait perdre les données (cercle user) lors des réactualisations »)
+        final @Nullable modelCircleRights kept = keeper.rights();
+        if (keepsCircle(kept, rights.value())) {
+            Journals.warn(journal, TAG, "droits reçus sans cercle tenu : les droits gardés (cercle " + kept.idCircle()
+                    + ") restent", null);
+            return false;
+        }
         keeper.rights(rights.value());
         // the real-time connections follow the circle: fewer leaves the last favourites on HTTP
         rightsChanged.run();
         return true;
+    }
+
+    /** True when {@code received} has no held circle while {@code kept} has one: the kept rights stay. */
+    static boolean keepsCircle(@Nullable modelCircleRights kept, modelCircleRights received) {
+        return kept != null && notEmpty(kept.idCircle()) && !notEmpty(received.idCircle());
+    }
+
+    private static boolean notEmpty(@Nullable String value) {
+        return value != null && !value.isBlank();
     }
 
     boolean refreshPoints(Reader reader, @Nullable String idUser) {

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<testsuite tests="11" failures="0" name="com.projectt48.T7.api.streamResumeTest" time="0.096" errors="0" skipped="0">
+<testsuite tests="11" failures="0" name="com.projectt48.T7.api.streamResumeTest" time="0.101" errors="0" skipped="0">
   <properties>
     <property name="projectt48.t6.version" value="1.0.0"/>
     <property name="java.runtime.name" value="Java(TM) SE Runtime Environment"/>
@@ -15,7 +15,7 @@
     <property name="user.script" value=""/>
     <property name="user.country" value="FR"/>
     <property name="sun.java.launcher" value="SUN_STANDARD"/>
-    <property name="stdin.encoding" value="Cp1252"/>
+    <property name="stdin.encoding" value="cp850"/>
     <property name="java.vm.specification.name" value="Java Virtual Machine Specification"/>
     <property name="user.dir" value="P:\project\HiF-system\core\T7"/>
     <property name="java.vm.compressedOopsMode" value="Zero based"/>
@@ -64,14 +64,14 @@
     <property name="sun.cpu.endian" value="little"/>
     <property name="sun.cpu.isalist" value="amd64"/>
   </properties>
-  <testcase classname="com.projectt48.T7.api.streamResumeTest" name="aReconnectionClosesTheOldConnectionWithoutEndingTheStream" time="0.002"/>
+  <testcase classname="com.projectt48.T7.api.streamResumeTest" name="aReconnectionClosesTheOldConnectionWithoutEndingTheStream" time="0.001"/>
   <testcase classname="com.projectt48.T7.api.streamResumeTest" name="framesHifDidNotReceiveAreSentAgainAfterAResume" time="0.012"/>
-  <testcase classname="com.projectt48.T7.api.streamResumeTest" name="anOwnFrameCarriesThePendingAcknowledgement" time="0.02"/>
+  <testcase classname="com.projectt48.T7.api.streamResumeTest" name="anOwnFrameCarriesThePendingAcknowledgement" time="0.019"/>
   <testcase classname="com.projectt48.T7.api.streamResumeTest" name="theFirstConnectionAsksForANewNumberedStream" time="0"/>
-  <testcase classname="com.projectt48.T7.api.streamResumeTest" name="hifFramesAreAcknowledgedEverySixteenOrAfterADelay" time="0.039"/>
+  <testcase classname="com.projectt48.T7.api.streamResumeTest" name="hifFramesAreAcknowledgedEverySixteenOrAfterADelay" time="0.045"/>
   <testcase classname="com.projectt48.T7.api.streamResumeTest" name="aCutResumesWithTheStreamAndTheLastFrameRead" time="0.006"/>
   <testcase classname="com.projectt48.T7.api.streamResumeTest" name="aNewStreamDropsWhatThisSideKept" time="0.002"/>
-  <testcase classname="com.projectt48.T7.api.streamResumeTest" name="numberedFramesAreReadOnceAndInOrder" time="0.006"/>
+  <testcase classname="com.projectt48.T7.api.streamResumeTest" name="numberedFramesAreReadOnceAndInOrder" time="0.007"/>
   <testcase classname="com.projectt48.T7.api.streamResumeTest" name="aHifWithoutTheResumeWorksAsBefore" time="0.004"/>
   <testcase classname="com.projectt48.T7.api.streamResumeTest" name="aMissingFrameMakesTheApplicationReadAgain" time="0.005"/>
   <testcase classname="com.projectt48.T7.api.streamResumeTest" name="theGreetingOfAReplacedConnectionIsIgnored" time="0"/>

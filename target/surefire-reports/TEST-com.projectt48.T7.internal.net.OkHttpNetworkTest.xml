@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<testsuite tests="17" failures="0" name="com.projectt48.T7.internal.net.OkHttpNetworkTest" time="2.619" errors="0" skipped="0">
+<testsuite tests="17" failures="0" name="com.projectt48.T7.internal.net.OkHttpNetworkTest" time="2.655" errors="0" skipped="0">
   <properties>
     <property name="projectt48.t6.version" value="1.0.0"/>
     <property name="java.runtime.name" value="Java(TM) SE Runtime Environment"/>
@@ -15,7 +15,7 @@
     <property name="user.script" value=""/>
     <property name="user.country" value="FR"/>
     <property name="sun.java.launcher" value="SUN_STANDARD"/>
-    <property name="stdin.encoding" value="Cp1252"/>
+    <property name="stdin.encoding" value="cp850"/>
     <property name="java.vm.specification.name" value="Java Virtual Machine Specification"/>
     <property name="user.dir" value="P:\project\HiF-system\core\T7"/>
     <property name="java.vm.compressedOopsMode" value="Zero based"/>
@@ -64,21 +64,21 @@
     <property name="sun.cpu.endian" value="little"/>
     <property name="sun.cpu.isalist" value="amd64"/>
   </properties>
-  <testcase classname="com.projectt48.T7.internal.net.OkHttpNetworkTest" name="aRefusedDownloadGivesItsReasonAndWritesNothing" time="0.167"/>
+  <testcase classname="com.projectt48.T7.internal.net.OkHttpNetworkTest" name="aRefusedDownloadGivesItsReasonAndWritesNothing" time="0.178"/>
   <testcase classname="com.projectt48.T7.internal.net.OkHttpNetworkTest" name="aDownloadFromAClosedServerIsANetworkError" time="0.02"/>
-  <testcase classname="com.projectt48.T7.internal.net.OkHttpNetworkTest" name="aJsonRequestCarriesItsBodyAndAsksForProblems" time="0.022"/>
+  <testcase classname="com.projectt48.T7.internal.net.OkHttpNetworkTest" name="aJsonRequestCarriesItsBodyAndAsksForProblems" time="0.012"/>
   <testcase classname="com.projectt48.T7.internal.net.OkHttpNetworkTest" name="aCancelledUploadIsANetworkError" time="0.328"/>
-  <testcase classname="com.projectt48.T7.internal.net.OkHttpNetworkTest" name="aDownloadCopiesTheBodyIntoTheSinkAndSendsItsForm" time="0.026"/>
+  <testcase classname="com.projectt48.T7.internal.net.OkHttpNetworkTest" name="aDownloadCopiesTheBodyIntoTheSinkAndSendsItsForm" time="0.015"/>
   <testcase classname="com.projectt48.T7.internal.net.OkHttpNetworkTest" name="onlyANetworkOfT7IsAccepted" time="0.002"/>
-  <testcase classname="com.projectt48.T7.internal.net.OkHttpNetworkTest" name="aSinkThatRefusesIsToldApartFromTheNetwork" time="0.021"/>
-  <testcase classname="com.projectt48.T7.internal.net.OkHttpNetworkTest" name="aLightStreamWhoseServerAnswersStaysOpen" time="1.324"/>
-  <testcase classname="com.projectt48.T7.internal.net.OkHttpNetworkTest" name="aClosedServerIsANetworkErrorWrittenToTheJournal" time="0.006"/>
-  <testcase classname="com.projectt48.T7.internal.net.OkHttpNetworkTest" name="theLentClientSharesThePoolOfEveryCall" time="0.002"/>
+  <testcase classname="com.projectt48.T7.internal.net.OkHttpNetworkTest" name="aSinkThatRefusesIsToldApartFromTheNetwork" time="0.01"/>
+  <testcase classname="com.projectt48.T7.internal.net.OkHttpNetworkTest" name="aLightStreamWhoseServerAnswersStaysOpen" time="1.338"/>
+  <testcase classname="com.projectt48.T7.internal.net.OkHttpNetworkTest" name="aClosedServerIsANetworkErrorWrittenToTheJournal" time="0.019"/>
+  <testcase classname="com.projectt48.T7.internal.net.OkHttpNetworkTest" name="theLentClientSharesThePoolOfEveryCall" time="0.003"/>
   <testcase classname="com.projectt48.T7.internal.net.OkHttpNetworkTest" name="anAddressOkHttpRefusesIsANetworkError" time="0.002"/>
-  <testcase classname="com.projectt48.T7.internal.net.OkHttpNetworkTest" name="aLightStreamWithoutPongIsCut" time="0.616"/>
-  <testcase classname="com.projectt48.T7.internal.net.OkHttpNetworkTest" name="aStreamOpensSpeaksAndCloses" time="0.016"/>
-  <testcase classname="com.projectt48.T7.internal.net.OkHttpNetworkTest" name="aFormPostCarriesItsFieldsAndHeadersAndReadsTheAnswer" time="0.008"/>
-  <testcase classname="com.projectt48.T7.internal.net.OkHttpNetworkTest" name="anUploadSendsTheFieldsThenTheFileAndTellsItsProgress" time="0.031"/>
-  <testcase classname="com.projectt48.T7.internal.net.OkHttpNetworkTest" name="aRefusalGivesItsCodeItsBodyAndItsRetryAfter" time="0.017"/>
-  <testcase classname="com.projectt48.T7.internal.net.OkHttpNetworkTest" name="aRefusedHandshakeGivesItsStatus" time="0.011"/>
+  <testcase classname="com.projectt48.T7.internal.net.OkHttpNetworkTest" name="aLightStreamWithoutPongIsCut" time="0.621"/>
+  <testcase classname="com.projectt48.T7.internal.net.OkHttpNetworkTest" name="aStreamOpensSpeaksAndCloses" time="0.027"/>
+  <testcase classname="com.projectt48.T7.internal.net.OkHttpNetworkTest" name="aFormPostCarriesItsFieldsAndHeadersAndReadsTheAnswer" time="0.009"/>
+  <testcase classname="com.projectt48.T7.internal.net.OkHttpNetworkTest" name="anUploadSendsTheFieldsThenTheFileAndTellsItsProgress" time="0.033"/>
+  <testcase classname="com.projectt48.T7.internal.net.OkHttpNetworkTest" name="aRefusalGivesItsCodeItsBodyAndItsRetryAfter" time="0.018"/>
+  <testcase classname="com.projectt48.T7.internal.net.OkHttpNetworkTest" name="aRefusedHandshakeGivesItsStatus" time="0.02"/>
 </testsuite>

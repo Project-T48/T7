@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<testsuite tests="36" failures="0" name="com.projectt48.T7.internal.temple.TempleCoreTest" time="0.025" errors="0" skipped="0">
+<testsuite tests="36" failures="0" name="com.projectt48.T7.internal.temple.TempleCoreTest" time="0.027" errors="0" skipped="0">
   <properties>
     <property name="projectt48.t6.version" value="1.0.0"/>
     <property name="java.runtime.name" value="Java(TM) SE Runtime Environment"/>
@@ -15,7 +15,7 @@
     <property name="user.script" value=""/>
     <property name="user.country" value="FR"/>
     <property name="sun.java.launcher" value="SUN_STANDARD"/>
-    <property name="stdin.encoding" value="Cp1252"/>
+    <property name="stdin.encoding" value="cp850"/>
     <property name="java.vm.specification.name" value="Java Virtual Machine Specification"/>
     <property name="user.dir" value="P:\project\HiF-system\core\T7"/>
     <property name="java.vm.compressedOopsMode" value="Zero based"/>
@@ -64,40 +64,40 @@
     <property name="sun.cpu.endian" value="little"/>
     <property name="sun.cpu.isalist" value="amd64"/>
   </properties>
-  <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="theCloseCodesThatSayComeBackLater" time="0.001"/>
-  <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="aFullTempleIsSaidOnceAndTriedAgain" time="0.005"/>
-  <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="anAttemptOnAnOpenStreamDoesNothing" time="0.001"/>
+  <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="theCloseCodesThatSayComeBackLater" time="0.002"/>
+  <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="aFullTempleIsSaidOnceAndTriedAgain" time="0.006"/>
+  <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="anAttemptOnAnOpenStreamDoesNothing" time="0"/>
   <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="withoutItsKeyTheStreamClosesAfterThirtySecondsAsALossTriedAgain" time="0.001"/>
   <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="afterALossTheBubbleAsksItsGroupsAgain" time="0"/>
   <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="theWaitingSendsGoWithTheStream" time="0.001"/>
   <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="maintenanceWaitsAsLongAsTheTempleSaid" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="sendsWaitForTheKeyThenLeaveInOrder" time="0.002"/>
-  <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="aRefusedServiceLeavesItToTheSlowTriesAndTheNetwork" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="aFailedSendClosesTheStreamOnceWithoutLooping" time="0.001"/>
+  <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="sendsWaitForTheKeyThenLeaveInOrder" time="0.001"/>
+  <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="aRefusedServiceLeavesItToTheSlowTriesAndTheNetwork" time="0.001"/>
+  <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="aFailedSendClosesTheStreamOnceWithoutLooping" time="0"/>
   <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="aFinalCloseEndsWithoutReconnection" time="0"/>
   <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="aRefusedVersionIsFinal" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="onceEstablishedARenewalMayReopenAgain" time="0"/>
+  <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="onceEstablishedARenewalMayReopenAgain" time="0.001"/>
   <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="anAnsweredRegistrationIsNotSentAgain" time="0.004"/>
-  <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="theResumeIsJournaledAndPassedOn" time="0"/>
+  <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="theResumeIsJournaledAndPassedOn" time="0.001"/>
   <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="anOpenStreamIsNotOpenedTwice" time="0"/>
   <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="theWeakAlertsFollowTheChoice" time="0.001"/>
   <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="aRenewalReopensAtOnceSilentlyButOnlyOnceBeforeTheKey" time="0.001"/>
   <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="anAttemptWithoutAccountStopsTheReconnection" time="0"/>
   <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="theLateCloseOfAReplacedStreamUndoesNothing" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="aListenerThatThrowsDoesNotKillTheStream" time="0.001"/>
+  <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="aListenerThatThrowsDoesNotKillTheStream" time="0"/>
   <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="aRenewedKeyAnnouncesNothingAgain" time="0"/>
   <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="restartClosesAndLetsTheReconnectionOpenAgain" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="aRegistrationWithoutAnswerIsSentAgainOnceAndTheStreamStaysOpen" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="aTransientCloseIsALossAnnouncedOnce" time="0"/>
+  <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="aRegistrationWithoutAnswerIsSentAgainOnceAndTheStreamStaysOpen" time="0.001"/>
+  <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="aTransientCloseIsALossAnnouncedOnce" time="0.001"/>
   <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="leavingGroupsNeedsAnOpenStream" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="aRegistrationWaitsForTheKeyAndAnEmptyOneIsNotSent" time="0.002"/>
+  <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="aRegistrationWaitsForTheKeyAndAnEmptyOneIsNotSent" time="0.001"/>
   <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="aStreamOpensThenItsKeyEstablishesIt" time="0"/>
   <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="atMostThirtyTwoSendsWait" time="0.001"/>
   <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="stopEndsForGoodAndALateCloseSaysNothing" time="0"/>
   <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="anUnreadableMessageKeepsALiveStream" time="0.001"/>
   <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="aTransientCloseNobodyRetriesStillClosesTheServices" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="anAttemptReopensWhenTheServiceListensAndStartsItOtherwise" time="0.001"/>
-  <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="aMessageLeavesOnlyFromAReadyGroup" time="0"/>
+  <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="anAttemptReopensWhenTheServiceListensAndStartsItOtherwise" time="0"/>
+  <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="aMessageLeavesOnlyFromAReadyGroup" time="0.001"/>
   <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="aLostSessionAsksToLogInAgain" time="0"/>
   <testcase classname="com.projectt48.T7.internal.temple.TempleCoreTest" name="theKeyLockIsToldOnceUntilTheKeysComeBack" time="0.001"/>
 </testsuite>

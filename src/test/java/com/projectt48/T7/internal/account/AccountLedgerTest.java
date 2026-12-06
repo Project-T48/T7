@@ -147,6 +147,31 @@ public class AccountLedgerTest {
         assertEquals(1, journal.find(Journal.Level.WARN, "droits de cercle non relus : unreachable").size());
     }
 
+    /** Owner, 2026-12-06: « perdre la connexion au serveur fait perdre les données (cercle user) ». */
+    @Test
+    public void anAnswerWithoutTheHeldCircleKeepsTheRightsKnown() {
+        final Hif hif = new Hif();
+        assertTrue(ledger.refresh(hif, "ada"));
+        hif.rights = new modelCircleRights("", 0, false, false, 0, 0, 0, 0, List.of());
+        assertFalse(ledger.refreshRights(hif, "ada"));
+        assertEquals("free", keeper.rights.idCircle());
+        assertEquals(4 * HOUR, keeper.rights.timeDisplay());
+        assertEquals("nothing changed: the connections stay", 1, rightsChanged);
+        assertEquals(1, journal.find(Journal.Level.WARN, "droits reçus sans cercle tenu").size());
+    }
+
+    @Test
+    public void aFirstAnswerWithoutCircleIsStillTakenAndANewCircleReplacesTheOld() {
+        final Hif hif = new Hif();
+        hif.rights = new modelCircleRights(null, 0, false, false, 0, 0, 0, 0, List.of());
+        assertTrue("nothing kept yet: the answer is all there is", ledger.refreshRights(hif, "ada"));
+        hif.rights = ada();
+        assertTrue(ledger.refreshRights(hif, "ada"));
+        hif.rights = new modelCircleRights("gold", 2, false, false, HOUR, 2, 1, 5, List.of());
+        assertTrue(ledger.refreshRights(hif, "ada"));
+        assertEquals("gold", keeper.rights.idCircle());
+    }
+
     @Test
     public void aFailedReadingKeepsTheKnownPoints() {
         keeper.points = 7;

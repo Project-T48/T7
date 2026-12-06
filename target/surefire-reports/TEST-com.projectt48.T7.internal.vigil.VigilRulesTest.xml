@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<testsuite tests="5" failures="0" name="com.projectt48.T7.internal.vigil.VigilRulesTest" time="0.001" errors="0" skipped="0">
+<testsuite tests="5" failures="0" name="com.projectt48.T7.internal.vigil.VigilRulesTest" time="0" errors="0" skipped="0">
   <properties>
     <property name="projectt48.t6.version" value="1.0.0"/>
     <property name="java.runtime.name" value="Java(TM) SE Runtime Environment"/>
@@ -15,7 +15,7 @@
     <property name="user.script" value=""/>
     <property name="user.country" value="FR"/>
     <property name="sun.java.launcher" value="SUN_STANDARD"/>
-    <property name="stdin.encoding" value="Cp1252"/>
+    <property name="stdin.encoding" value="cp850"/>
     <property name="java.vm.specification.name" value="Java Virtual Machine Specification"/>
     <property name="user.dir" value="P:\project\HiF-system\core\T7"/>
     <property name="java.vm.compressedOopsMode" value="Zero based"/>
@@ -65,7 +65,7 @@
     <property name="sun.cpu.isalist" value="amd64"/>
   </properties>
   <testcase classname="com.projectt48.T7.internal.vigil.VigilRulesTest" name="theServerWhereItLivesOpensIt" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.vigil.VigilRulesTest" name="eachReasonHasItsCodeAsT8ShowedIt" time="0.001"/>
+  <testcase classname="com.projectt48.T7.internal.vigil.VigilRulesTest" name="eachReasonHasItsCodeAsT8ShowedIt" time="0"/>
   <testcase classname="com.projectt48.T7.internal.vigil.VigilRulesTest" name="heldElsewhereItStaysWhereItIs" time="0"/>
   <testcase classname="com.projectt48.T7.internal.vigil.VigilRulesTest" name="notHeldItMoves" time="0"/>
   <testcase classname="com.projectt48.T7.internal.vigil.VigilRulesTest" name="emptyAndNullAreTheMainServer" time="0"/>

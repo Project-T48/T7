@@ -15,7 +15,7 @@
     <property name="user.script" value=""/>
     <property name="user.country" value="FR"/>
     <property name="sun.java.launcher" value="SUN_STANDARD"/>
-    <property name="stdin.encoding" value="Cp1252"/>
+    <property name="stdin.encoding" value="cp850"/>
     <property name="java.vm.specification.name" value="Java Virtual Machine Specification"/>
     <property name="user.dir" value="P:\project\HiF-system\core\T7"/>
     <property name="java.vm.compressedOopsMode" value="Zero based"/>
@@ -66,12 +66,12 @@
   </properties>
   <testcase classname="com.projectt48.T7.internal.identity.NarthexLedgerTest" name="removingTheLastServerRemovesTheKey" time="0.002"/>
   <testcase classname="com.projectt48.T7.internal.identity.NarthexLedgerTest" name="removingAServerNotInTheListWritesNothing" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.identity.NarthexLedgerTest" name="theListKeepsTheFieldNamesOfBefore" time="0.001"/>
+  <testcase classname="com.projectt48.T7.internal.identity.NarthexLedgerTest" name="theListKeepsTheFieldNamesOfBefore" time="0"/>
   <testcase classname="com.projectt48.T7.internal.identity.NarthexLedgerTest" name="noFileMeansNoNarthex" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.identity.NarthexLedgerTest" name="anEntryWithoutAddressIsLeftOut" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.identity.NarthexLedgerTest" name="theNarthexesComeByAddress" time="0.001"/>
+  <testcase classname="com.projectt48.T7.internal.identity.NarthexLedgerTest" name="anEntryWithoutAddressIsLeftOut" time="0.001"/>
+  <testcase classname="com.projectt48.T7.internal.identity.NarthexLedgerTest" name="theNarthexesComeByAddress" time="0"/>
   <testcase classname="com.projectt48.T7.internal.identity.NarthexLedgerTest" name="removingForgetsOnlyThatServer" time="0.001"/>
   <testcase classname="com.projectt48.T7.internal.identity.NarthexLedgerTest" name="aNewVisitReplacesTheLastOneToTheSameServerWhateverWayItsAddressIsWritten" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.identity.NarthexLedgerTest" name="pointsThatCouldNotBeReadStayUnknown" time="0"/>
+  <testcase classname="com.projectt48.T7.internal.identity.NarthexLedgerTest" name="pointsThatCouldNotBeReadStayUnknown" time="0.001"/>
   <testcase classname="com.projectt48.T7.internal.identity.NarthexLedgerTest" name="aMissingFingerprintReadsEmpty" time="0"/>
 </testsuite>

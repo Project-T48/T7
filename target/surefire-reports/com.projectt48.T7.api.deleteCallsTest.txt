@@ -1,4 +1,4 @@
 -------------------------------------------------------------------------------
 Test set: com.projectt48.T7.api.deleteCallsTest
 -------------------------------------------------------------------------------
-Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.917 sec
+Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.923 sec

@@ -15,7 +15,7 @@
     <property name="user.script" value=""/>
     <property name="user.country" value="FR"/>
     <property name="sun.java.launcher" value="SUN_STANDARD"/>
-    <property name="stdin.encoding" value="Cp1252"/>
+    <property name="stdin.encoding" value="cp850"/>
     <property name="java.vm.specification.name" value="Java Virtual Machine Specification"/>
     <property name="user.dir" value="P:\project\HiF-system\core\T7"/>
     <property name="java.vm.compressedOopsMode" value="Zero based"/>
@@ -64,12 +64,12 @@
     <property name="sun.cpu.endian" value="little"/>
     <property name="sun.cpu.isalist" value="amd64"/>
   </properties>
-  <testcase classname="com.projectt48.T7.api.messagePageTest" name="aPageSizeIsBroughtBackIntoTheBoundsOfHiF" time="0.002"/>
+  <testcase classname="com.projectt48.T7.api.messagePageTest" name="aPageSizeIsBroughtBackIntoTheBoundsOfHiF" time="0.001"/>
   <testcase classname="com.projectt48.T7.api.messagePageTest" name="anOlderPageStartsBeforeTheOldestHeldMessageAndItsDate" time="0.001"/>
   <testcase classname="com.projectt48.T7.api.messagePageTest" name="aCursorHiFDoesNotKnowKeepsItsReason" time="0"/>
-  <testcase classname="com.projectt48.T7.api.messagePageTest" name="theLatestPageAsksALimitAndSaysWhetherOlderOnesAreLeft" time="0"/>
-  <testcase classname="com.projectt48.T7.api.messagePageTest" name="severalGroupsGiveOnePageEachAndTheGroupsWithMore" time="0.001"/>
-  <testcase classname="com.projectt48.T7.api.messagePageTest" name="theWholeHistoryIsStillReadAsBefore" time="0.001"/>
-  <testcase classname="com.projectt48.T7.api.messagePageTest" name="anOlderHiFGivesTheWholeHistoryAndNeverSaysMore" time="0"/>
-  <testcase classname="com.projectt48.T7.api.messagePageTest" name="aMessageWithNeitherIdNorDateCannotPlaceAPage" time="0.002"/>
+  <testcase classname="com.projectt48.T7.api.messagePageTest" name="theLatestPageAsksALimitAndSaysWhetherOlderOnesAreLeft" time="0.001"/>
+  <testcase classname="com.projectt48.T7.api.messagePageTest" name="severalGroupsGiveOnePageEachAndTheGroupsWithMore" time="0.002"/>
+  <testcase classname="com.projectt48.T7.api.messagePageTest" name="theWholeHistoryIsStillReadAsBefore" time="0"/>
+  <testcase classname="com.projectt48.T7.api.messagePageTest" name="anOlderHiFGivesTheWholeHistoryAndNeverSaysMore" time="0.001"/>
+  <testcase classname="com.projectt48.T7.api.messagePageTest" name="aMessageWithNeitherIdNorDateCannotPlaceAPage" time="0.001"/>
 </testsuite>

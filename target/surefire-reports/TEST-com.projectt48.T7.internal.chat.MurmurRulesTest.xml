@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<testsuite tests="16" failures="0" name="com.projectt48.T7.internal.chat.MurmurRulesTest" time="0.005" errors="0" skipped="0">
+<testsuite tests="16" failures="0" name="com.projectt48.T7.internal.chat.MurmurRulesTest" time="0.004" errors="0" skipped="0">
   <properties>
     <property name="projectt48.t6.version" value="1.0.0"/>
     <property name="java.runtime.name" value="Java(TM) SE Runtime Environment"/>
@@ -15,7 +15,7 @@
     <property name="user.script" value=""/>
     <property name="user.country" value="FR"/>
     <property name="sun.java.launcher" value="SUN_STANDARD"/>
-    <property name="stdin.encoding" value="Cp1252"/>
+    <property name="stdin.encoding" value="cp850"/>
     <property name="java.vm.specification.name" value="Java Virtual Machine Specification"/>
     <property name="user.dir" value="P:\project\HiF-system\core\T7"/>
     <property name="java.vm.compressedOopsMode" value="Zero based"/>
@@ -66,16 +66,16 @@
   </properties>
   <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="ecrireSansAnnonceAnnonceQueL_onEcrit" time="0"/>
   <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="l_identifiantDuMessageEstCreeUneFoisPuisGarde" time="0.001"/>
-  <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="leBrouillonEstLeTexteEntierDeLaSaisie" time="0.001"/>
-  <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="apresReinitialisationLeMessageSuivantAUnAutreIdentifiant" time="0"/>
+  <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="leBrouillonEstLeTexteEntierDeLaSaisie" time="0"/>
+  <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="apresReinitialisationLeMessageSuivantAUnAutreIdentifiant" time="0.001"/>
   <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="ecrireLongtempsRepeteLAnnonce" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="unTexteAbsentEstUnBrouillonVide" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="l_annoncePorteLeBrouillonCommeSaSeuleModification" time="0.001"/>
+  <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="unTexteAbsentEstUnBrouillonVide" time="0.001"/>
+  <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="l_annoncePorteLeBrouillonCommeSaSeuleModification" time="0"/>
   <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="unGroupeSupprimeOubliePourDeBonSonBrouillon" time="0"/>
   <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="l_annoncePorteL_identifiantDuGroupeAucunTexteEtLaCleDonnee" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="viderLaSaisieApresUneAnnonceLaRetire" time="0.001"/>
-  <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="chaqueGroupeGardeLeSien" time="0.001"/>
-  <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="viderLaSaisieSansAnnonceNeRienAnnonce" time="0"/>
+  <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="viderLaSaisieApresUneAnnonceLaRetire" time="0"/>
+  <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="chaqueGroupeGardeLeSien" time="0"/>
+  <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="viderLaSaisieSansAnnonceNeRienAnnonce" time="0.001"/>
   <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="ecrireApresUneAnnonceRecenteNeRienAnnonce" time="0"/>
   <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="unGroupeSansBrouillonALeBrouillonVide" time="0"/>
   <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="apresLaFinLaSaisieSuivanteAnnonceDeNouveau" time="0"/>
