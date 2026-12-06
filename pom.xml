@@ -5,7 +5,7 @@
 
     <groupId>com.projectt48</groupId>
     <artifactId>T7</artifactId>
-    <version>0.0.8</version>
+    <version>1.20.0</version>
     <packaging>jar</packaging>
     <name>T7</name>
     <description>API cliente de HiF : ce qu'une application appelle, sans rien savoir de son hôte.</description>
@@ -18,18 +18,13 @@
         <maven.compiler.release>${java.version}</maven.compiler.release>
         <maven.compiler.source>${java.version}</maven.compiler.source>
         <maven.compiler.target>${java.version}</maven.compiler.target>
-        <release.urlComplex>hope-2::https://maven.project-t48.com/repository/projectt48-release
-        </release.urlComplex>
-        <snapshot.urlComplex>hope-1::https://maven.project-t48.com/repository/projectt48-snapshot
-        </snapshot.urlComplex>
         <release.url>https://maven.project-t48.com/repository/projectt48-release</release.url>
-        <snapshot.url>https://maven.project-t48.com/repository/projectt48-snapshot</snapshot.url>
-        <plugin.compiler.version>3.13.0</plugin.compiler.version>
+        <snapshot.url>https://maven.project-t48.com/repository/projectt48-snapshot</snapshot.url><plugin.compiler.version>3.13.0</plugin.compiler.version>
         <plugin.deploy.version>3.1.2</plugin.deploy.version>
         <projectt48.t6.version>0.0.5</projectt48.t6.version>
-        <projectt48.globalEncryptVector.version>1.9.0</projectt48.globalEncryptVector.version>
-        <projectt48.globalEncryptCore.version>2.2.0</projectt48.globalEncryptCore.version>
-        <projectt48.modelUnify.version>3.0.2</projectt48.modelUnify.version>
+        <projectt48.globalEncryptVector.version>1.10.1</projectt48.globalEncryptVector.version>
+        <projectt48.globalEncryptCore.version>2.3.1</projectt48.globalEncryptCore.version>
+        <projectt48.modelUnify.version>3.2.1</projectt48.modelUnify.version>
         <!-- Les versions de ces bibliothèques suivent celles de vector 1.9.0 : il les déclare en
              `provided`, c'est à l'hôte — donc à T7 — de les fournir. -->
         <snakeyaml.version>2.6</snakeyaml.version>
@@ -179,6 +174,22 @@
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-api</artifactId>
             <version>${slf4j.version}</version>
+        </dependency>
+
+        <!-- The engine of T7's network (HiF T8-VERS-T7.md, M5): okhttp-jvm for Maven; T8 excludes it and keeps
+             OkHttp's Android variant, with the same classes. -->
+        <dependency>
+            <groupId>com.squareup.okhttp3</groupId>
+            <artifactId>okhttp-jvm</artifactId>
+            <version>5.5.1</version>
+        </dependency>
+
+        <!-- The test server of OkHttp: the engine is tested against a real HTTP and WebSocket server. -->
+        <dependency>
+            <groupId>com.squareup.okhttp3</groupId>
+            <artifactId>mockwebserver3</artifactId>
+            <version>5.5.1</version>
+            <scope>test</scope>
         </dependency>
 
         <!-- The tests of the pure parts (naming rule, addresses, classification of an answer). Same

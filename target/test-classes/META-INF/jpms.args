@@ -1,0 +1,4 @@
+--patch-module
+com.projectt48.T7=_
+--add-reads
+com.projectt48.T7=ALL-UNNAMED

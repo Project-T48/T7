@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuite tests="16" failures="0" name="com.projectt48.T7.internal.chat.MurmurRulesTest" time="0.005" errors="0" skipped="0">
+  <properties>
+    <property name="projectt48.t6.version" value="1.0.0"/>
+    <property name="java.runtime.name" value="Java(TM) SE Runtime Environment"/>
+    <property name="java.vm.version" value="27.0.1.1+4-22"/>
+    <property name="sun.boot.library.path" value="C:\Program Files\Java\jdk-27.0.1.1\bin"/>
+    <property name="maven.multiModuleProjectDirectory" value="P:/project/HiF-system/core/T7"/>
+    <property name="java.vm.vendor" value="Oracle Corporation"/>
+    <property name="java.vendor.url" value="https://java.oracle.com/"/>
+    <property name="guice.disable.misplaced.annotation.check" value="true"/>
+    <property name="path.separator" value=";"/>
+    <property name="java.vm.name" value="Java HotSpot(TM) 64-Bit Server VM"/>
+    <property name="sun.os.patch.level" value=""/>
+    <property name="user.script" value=""/>
+    <property name="user.country" value="FR"/>
+    <property name="sun.java.launcher" value="SUN_STANDARD"/>
+    <property name="stdin.encoding" value="Cp1252"/>
+    <property name="java.vm.specification.name" value="Java Virtual Machine Specification"/>
+    <property name="user.dir" value="P:\project\HiF-system\core\T7"/>
+    <property name="java.vm.compressedOopsMode" value="Zero based"/>
+    <property name="java.runtime.version" value="27.0.1.1+4-22"/>
+    <property name="os.arch" value="amd64"/>
+    <property name="java.io.tmpdir" value="C:\Users\ADMINI~1\AppData\Local\Temp\1\"/>
+    <property name="line.separator" value="
+"/>
+    <property name="java.vm.specification.vendor" value="Oracle Corporation"/>
+    <property name="user.variant" value=""/>
+    <property name="stderr.encoding" value="Cp1252"/>
+    <property name="os.name" value="Windows Server 2025"/>
+    <property name="classworlds.conf" value="C:/Users/Administrateur/.m2/wrapper/dists/apache-maven-3.8.5-bin/5i5jha092a3i37g0paqnfr15e0/apache-maven-3.8.5/bin/m2.conf"/>
+    <property name="sun.jnu.encoding" value="Cp1252"/>
+    <property name="stdout.encoding" value="Cp1252"/>
+    <property name="java.library.path" value="C:\Program Files\Java\jdk-27.0.1.1\bin;C:\WINDOWS\Sun\Java\bin;C:\WINDOWS\system32;C:\WINDOWS;C:\Users\Administrateur\bin;C:\Program Files\Git\ucrt64\bin;C:\Program Files\Git\usr\local\bin;C:\Program Files\Git\usr\bin;C:\Program Files\Git\usr\bin;C:\Program Files\Git\ucrt64\bin;C:\Program Files\Git\usr\bin;C:\Users\Administrateur\bin;C:\Program Files\Common Files\Oracle\Java\javapath;C:\WINDOWS\system32;C:\WINDOWS;C:\WINDOWS\System32\Wbem;C:\WINDOWS\System32\WindowsPowerShell\v1.0;C:\WINDOWS\System32\OpenSSH;C:\Program Files (x86)\NVIDIA Corporation\PhysX\Common;C:\Program Files\NVIDIA Corporation\NVIDIA NvDLISR;C:\Program Files\PuTTY;C:\Program Files (x86)\Windows Kits\10\Windows Performance Toolkit;C:\Program Files\dotnet;C:\Program Files\WSL;C:\Program Files\Git\cmd;C:\Users\Administrateur\AppData\Local\UniGetUI\Chocolatey\bin;C:\Users\Administrateur\AppData\Local\Microsoft\WindowsApps;C:\Users\Administrateur\.lmstudio\bin;C:\Users\Administrateur\AppData\Local\JetBrains\Toolbox\scripts;C:\Users\Administrateur\AppData\Local\Programs\Microsoft VS Code\bin;C:\Users\Administrateur\.dotnet\tools;C:\Users\Administrateur\AppData\Local\GitHubDesktop\bin;C:\Users\Administrateur\AppData\Local\Microsoft\WinGet\Packages\SublimeHQ.SublimeText.4_Microsoft.Winget.Source_8wekyb3d8bbwe;C:\ipmitool_1.8.18-dellemc_p001;C:\Users\Administrateur\AppData\Local\Python\bin;C:\Users\Administrateur\AppData\Local\Programs\Microsoft VS Code\bin\copilot-shim;C:\Users\Administrateur\AppData\Local\Programs\UniGetUI;C:\Program Files\Git\ucrt64\bin;C:\Program Files\Git\usr\bin\vendor_perl;C:\Program Files\Git\usr\bin\core_perl;."/>
+    <property name="maven.conf" value="C:/Users/Administrateur/.m2/wrapper/dists/apache-maven-3.8.5-bin/5i5jha092a3i37g0paqnfr15e0/apache-maven-3.8.5/conf"/>
+    <property name="jdk.debug" value="release"/>
+    <property name="java.class.version" value="71.0"/>
+    <property name="java.specification.name" value="Java Platform API Specification"/>
+    <property name="sun.management.compiler" value="HotSpot 64-Bit Tiered Compilers"/>
+    <property name="os.version" value="10.0"/>
+    <property name="library.jansi.path" value="C:/Users/Administrateur/.m2/wrapper/dists/apache-maven-3.8.5-bin/5i5jha092a3i37g0paqnfr15e0/apache-maven-3.8.5/lib/jansi-native"/>
+    <property name="user.home" value="C:\Users\Administrateur"/>
+    <property name="user.timezone" value="Europe/Paris"/>
+    <property name="file.encoding" value="UTF-8"/>
+    <property name="java.specification.version" value="27"/>
+    <property name="user.name" value="Administrateur"/>
+    <property name="java.class.path" value="C:/Users/Administrateur/.m2/wrapper/dists/apache-maven-3.8.5-bin/5i5jha092a3i37g0paqnfr15e0/apache-maven-3.8.5/boot/plexus-classworlds-2.6.0.jar"/>
+    <property name="org.slf4j.simpleLogger.defaultLogLevel" value="error"/>
+    <property name="java.vm.specification.version" value="27"/>
+    <property name="sun.arch.data.model" value="64"/>
+    <property name="sun.java.command" value="org.codehaus.plexus.classworlds.launcher.Launcher -o -q install -Dprojectt48.t6.version=1.0.0"/>
+    <property name="java.home" value="C:\Program Files\Java\jdk-27.0.1.1"/>
+    <property name="user.language" value="fr"/>
+    <property name="java.specification.vendor" value="Oracle Corporation"/>
+    <property name="java.vm.info" value="mixed mode, sharing"/>
+    <property name="java.version" value="27.0.1.1"/>
+    <property name="native.encoding" value="Cp1252"/>
+    <property name="java.vendor" value="Oracle Corporation"/>
+    <property name="maven.home" value="C:\Users\Administrateur\.m2\wrapper\dists\apache-maven-3.8.5-bin\5i5jha092a3i37g0paqnfr15e0\apache-maven-3.8.5"/>
+    <property name="file.separator" value="\"/>
+    <property name="java.version.date" value="2026-11-17"/>
+    <property name="java.vendor.url.bug" value="https://bugreport.java.com/bugreport/"/>
+    <property name="sun.io.unicode.encoding" value="UnicodeLittle"/>
+    <property name="sun.cpu.endian" value="little"/>
+    <property name="sun.cpu.isalist" value="amd64"/>
+  </properties>
+  <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="ecrireSansAnnonceAnnonceQueL_onEcrit" time="0"/>
+  <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="l_identifiantDuMessageEstCreeUneFoisPuisGarde" time="0.001"/>
+  <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="leBrouillonEstLeTexteEntierDeLaSaisie" time="0.001"/>
+  <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="apresReinitialisationLeMessageSuivantAUnAutreIdentifiant" time="0"/>
+  <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="ecrireLongtempsRepeteLAnnonce" time="0"/>
+  <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="unTexteAbsentEstUnBrouillonVide" time="0"/>
+  <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="l_annoncePorteLeBrouillonCommeSaSeuleModification" time="0.001"/>
+  <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="unGroupeSupprimeOubliePourDeBonSonBrouillon" time="0"/>
+  <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="l_annoncePorteL_identifiantDuGroupeAucunTexteEtLaCleDonnee" time="0"/>
+  <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="viderLaSaisieApresUneAnnonceLaRetire" time="0.001"/>
+  <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="chaqueGroupeGardeLeSien" time="0.001"/>
+  <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="viderLaSaisieSansAnnonceNeRienAnnonce" time="0"/>
+  <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="ecrireApresUneAnnonceRecenteNeRienAnnonce" time="0"/>
+  <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="unGroupeSansBrouillonALeBrouillonVide" time="0"/>
+  <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="apresLaFinLaSaisieSuivanteAnnonceDeNouveau" time="0"/>
+  <testcase classname="com.projectt48.T7.internal.chat.MurmurRulesTest" name="unMessageEnvoyeVideLeBrouillonDeSonGroupeSeulement" time="0"/>
+</testsuite>
