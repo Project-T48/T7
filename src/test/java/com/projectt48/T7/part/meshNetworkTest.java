@@ -183,6 +183,7 @@ public class meshNetworkTest {
         assertEquals("one", ana.network.accept(second).reason());
         assertEquals("the invitation waits", 1, ana.network.invitations().size());
         ana.network.leave(first);
+        assertEquals(List.of(first + ":left"), ana.left);
         pump();
         assertTrue(ana.network.accept(second).successful());
     }
@@ -209,6 +210,9 @@ public class meshNetworkTest {
         final String group = groupOf(bob, ana);
         ana.leaveStream();
         assertTrue(bob.network.leave(group).successful());
+        // bug of 2026-12-06: the host learns that this device no longer holds the group
+        assertEquals(List.of(group + ":deleted"), bob.left);
+        assertTrue(bob.network.groups().isEmpty());
         pump();
         assertEquals(1, ana.network.groups().size());
         ana.comeBack();
@@ -477,6 +481,7 @@ public class meshNetworkTest {
         final List<String> names = new ArrayList<>();
         final Set<String> linked = new HashSet<>();
         final List<String> gone = new ArrayList<>();
+        final List<String> left = new ArrayList<>();
         final List<String> problems = new ArrayList<>();
 
         phone(String account) {
@@ -522,6 +527,11 @@ public class meshNetworkTest {
         @Override
         public void onGone(String group, String why) {
             gone.add(group + ":" + why);
+        }
+
+        @Override
+        public void onLeft(String group, boolean deleted) {
+            left.add(group + ":" + (deleted ? "deleted" : "left"));
         }
 
         @Override

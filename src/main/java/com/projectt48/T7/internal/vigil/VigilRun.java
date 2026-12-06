@@ -171,6 +171,12 @@ final class VigilRun implements Vigil, meshListener {
         events.changed(this);
     }
 
+    /** Left or deleted from this device: the registry keeps that no group is held, and the screens read again. */
+    @Override
+    public void onLeft(String group, boolean deleted) {
+        events.changed(this);
+    }
+
     @Override
     public void onProblem(String group, String member, String reason) {
         lastProblem = reason;

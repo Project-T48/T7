@@ -305,6 +305,7 @@ public final class meshNetwork {
             }
         }
         forget(held);
+        listener.onLeft(groupId, false);
         return result.success(true);
     }
 
@@ -335,6 +336,7 @@ public final class meshNetwork {
         for (group held : mine) {
             refusedGroups.add(held.charter.group());
             forget(held);
+            listener.onLeft(held.charter.group(), true);
         }
         return result.success(true);
     }

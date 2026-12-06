@@ -38,6 +38,14 @@ public interface meshListener {
     }
 
     /**
+     * This account left the group from this device, or deleted it as its creator ({@code deleted}): the device does not
+     * hold it any more. Bug of 2026-12-06 (owner: « après la suppression du groupe éphémère la barre du bas n'est pas
+     * mise à jour »): nothing told the host, which still believed the group held.
+     */
+    default void onLeft(String group, boolean deleted) {
+    }
+
+    /**
      * Something that did not work, for a member or the whole group ({@code member} null): HiF refused a signal
      * ({@code charter}, {@code device}, {@code receipt}, {@code member}, {@code limit}, {@code level},
      * {@code circle13}, {@code creator}), or the link could not be made ({@code link}, {@code relay}).
