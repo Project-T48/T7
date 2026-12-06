@@ -4,13 +4,31 @@ import com.projectt48.T7.internal.net.reconnection;
 
 /**
  * The reconnection policy of a stream: when to try again after a loss (2, 4, 8, 16, 32 then 60 s, with a little
- * jitter, {@link #MAX_ATTEMPTS} times, then once a minute for as long as the stream is wanted), and once more as soon as
+ * jitter, {@link #MAX_ATTEMPTS} times, then every {@link #slowRetry()} — a minute unless the host set it — for as long
+ * as the stream is wanted), and once more as soon as
  * the device's network comes back. The host opens the stream in {@code attempt}; the policy only says when.
  */
 public interface Reconnection {
 
     /** The attempts of the quick series after a loss; one a minute follows while the stream is wanted. */
     int MAX_ATTEMPTS = reconnection.MAX_ATTEMPTS;
+
+    /** The wait between two tries once the quick series is over, until the host sets its own: one minute. */
+    long DEFAULT_SLOW_RETRY_MS = reconnection.SLOW_RETRY_MS;
+
+    /**
+     * Sets, for every stream of the application, the wait between two tries once the quick series is over (a setting of
+     * the host); the quick series never waits longer. Brought within 10 s and 1 h; returns the wait kept. A change
+     * applies from the next try.
+     */
+    static long slowRetry(long ms) {
+        return reconnection.slowRetry(ms);
+    }
+
+    /** The wait between two tries once the quick series is over. */
+    static long slowRetry() {
+        return reconnection.slowRetryMs();
+    }
 
     /** What the device tells about its network: the host watches it (Android's connectivity, for instance). */
     interface NetworkWatch {

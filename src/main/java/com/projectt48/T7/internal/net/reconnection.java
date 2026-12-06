@@ -20,7 +20,7 @@ import java.util.function.LongUnaryOperator;
  * tentative ({@code attempt}) — sur Android elle peut demander de relancer un service, ce que T7 ne connaît pas.
  * Les délais doublent (2, 4, 8, 16, 32 puis 60 s, avec une gigue de 20 % pour que les appareils coupés ensemble
  * ne reviennent pas ensemble) pendant {@link #MAX_ATTEMPTS} tentatives ; après cette série rapide, une tentative
- * toutes les {@link #SLOW_RETRY_MS} ms, tant que le flux est voulu. Un retour du réseau ({@link #networkBack()}, que
+ * toutes les {@link #slowRetryMs()} ms (une minute tant que l'hôte n'a rien choisi), tant que le flux est voulu. Un retour du réseau ({@link #networkBack()}, que
  * l'hôte signale par {@link NetworkWatch}) remet le compte à zéro et réessaie.
  *
  * <p>Bug of 2026-12-06 (owner: « lorsque le système se met en dysfonctionnel aucun mécanisme n'existe hormis le fait
@@ -44,8 +44,32 @@ public final class reconnection implements Reconnection {
     /** Le nombre de tentatives de la série rapide, après quoi une tentative a lieu toutes les {@link #SLOW_RETRY_MS}. */
     public static final int MAX_ATTEMPTS = 8;
 
-    /** The wait between two tries once the quick series is over, or once the host could not try (bug of 2026-12-06). */
+    /**
+     * The wait between two tries once the quick series is over, or once the host could not try (bug of 2026-12-06),
+     * until the host sets its own ({@link #slowRetry(long)}).
+     */
     public static final long SLOW_RETRY_MS = 60_000;
+
+    /** The shortest and the longest wait the host may set between two tries. */
+    public static final long MIN_SLOW_RETRY_MS = 10_000;
+    public static final long MAX_SLOW_RETRY_MS = 3_600_000;
+
+    /**
+     * The wait the host chose (owner, 2026-12-06: « rajouter dans les settings le temps de tentative de reconnexion au
+     * websocket »): one for the whole application, read at each try, so a change applies from the next one.
+     */
+    private static volatile long slowRetryMs = SLOW_RETRY_MS;
+
+    /** Sets the wait between two tries once the quick series is over, brought within its bounds; returns it. */
+    public static long slowRetry(long ms) {
+        slowRetryMs = Math.max(MIN_SLOW_RETRY_MS, Math.min(MAX_SLOW_RETRY_MS, ms));
+        return slowRetryMs;
+    }
+
+    /** The wait between two tries once the quick series is over. */
+    public static long slowRetryMs() {
+        return slowRetryMs;
+    }
 
     /** Le répit laissé au réseau qui revient, le temps que la résolution des noms soit prête. */
     static final long NETWORK_BACK_DELAY_MS = 1_500;
@@ -281,12 +305,14 @@ public final class reconnection implements Reconnection {
     }
 
     private long nextDelayMs() {
-        final long base = DELAYS_MS[Math.min(attempts, DELAYS_MS.length - 1)];
+        // the quick series never waits longer than the wait the host chose
+        final long base = Math.min(DELAYS_MS[Math.min(attempts, DELAYS_MS.length - 1)], slowRetryMs);
         return base + jitter.applyAsLong(base);
     }
 
     private long slowDelayMs() {
-        return SLOW_RETRY_MS + jitter.applyAsLong(SLOW_RETRY_MS);
+        final long base = slowRetryMs;
+        return base + jitter.applyAsLong(base);
     }
 
     private void scheduleLocked(long delayMs) {

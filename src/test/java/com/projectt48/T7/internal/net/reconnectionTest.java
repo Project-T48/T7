@@ -161,6 +161,27 @@ public class reconnectionTest {
         assertEquals(reconnection.MAX_ATTEMPTS + 3, attempts.get());
     }
 
+    /** Owner, 2026-12-06: the wait between two tries is a setting of the host. */
+    @Test
+    public void theHostSetsTheWaitBetweenTwoTries() {
+        try {
+            assertEquals(30_000L, reconnection.slowRetry(30_000));
+            policy.established();
+            for (int i = 0; i < reconnection.MAX_ATTEMPTS + 1; i++) {
+                assertTrue(policy.lost(false));
+                timer.fire();
+            }
+            // the quick series never waits longer than the setting, and the slow beat follows it
+            assertEquals(List.of(2_000L, 4_000L, 8_000L, 16_000L, 30_000L, 30_000L, 30_000L, 30_000L, 30_000L),
+                    timer.delays);
+            // brought within its bounds
+            assertEquals(reconnection.MIN_SLOW_RETRY_MS, reconnection.slowRetry(1));
+            assertEquals(reconnection.MAX_SLOW_RETRY_MS, reconnection.slowRetry(Long.MAX_VALUE));
+        } finally {
+            reconnection.slowRetry(reconnection.SLOW_RETRY_MS);
+        }
+    }
+
     @Test
     public void leRetourDuReseauRelanceLaSerieApresUnCourtRepit() {
         policy.established();

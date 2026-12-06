@@ -223,7 +223,7 @@ public final class TempleCore implements TempleSession {
         } catch (RuntimeException e) {
             automaticStart = false;
             warn("relance du service du flux refusée : " + e + " ; T7 réessaie dans "
-                    + com.projectt48.T7.internal.net.reconnection.SLOW_RETRY_MS / 1000 + " s, ou au retour du réseau");
+                    + com.projectt48.T7.internal.net.reconnection.slowRetryMs() / 1000 + " s, ou au retour du réseau");
             // the application may not start this service from the background: one try a minute (the application may
             // be in front by then) and a return of the network try again (bug of 2026-12-06)
             reconnector.giveUp();
@@ -538,7 +538,7 @@ public final class TempleCore implements TempleSession {
             info("perte définitive : aucune reconnexion ne suivra");
         } else if (shrine == null && reconnector.attempts() > Reconnection.MAX_ATTEMPTS) {
             info("perte : la série rapide de " + Reconnection.MAX_ATTEMPTS + " tentatives est passée, T7 réessaie "
-                    + "toutes les " + com.projectt48.T7.internal.net.reconnection.SLOW_RETRY_MS / 1000 + " s");
+                    + "toutes les " + com.projectt48.T7.internal.net.reconnection.slowRetryMs() / 1000 + " s");
         } else {
             info("perte : T7 réessaie, tentative " + attemptText() + " programmée");
         }
