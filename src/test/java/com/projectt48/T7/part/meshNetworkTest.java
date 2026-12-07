@@ -681,6 +681,28 @@ public class meshNetworkTest {
         assertEquals(List.of("bob", "ana"), bob.network.groups().get(0).members());
     }
 
+    @Test
+    public void aFormerMemberInvitedAgainWaitsUntilItAccepts() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        final String group = groupOf(bob, ana);
+        ana.network.send(group, "avant");
+        pump();
+        ana.network.leave(group);
+        pump();
+        assertEquals(List.of("bob"), bob.network.groups().get(0).members());
+        bob.network.invite(group, "ana");
+        pump();
+        assertEquals("her old texts do not make her in", List.of("ana"), bob.network.pending(group));
+        // the creator's check knocks at her as invited: the invitation comes back, she is not taken out
+        bob.network.check();
+        pump();
+        assertEquals(List.of("bob", "ana"), bob.network.groups().get(0).members());
+        assertNotNull(ana.network.accept(group).value());
+        pump();
+        assertEquals(List.of(), bob.network.pending(group));
+    }
+
     // ================================================================== helpers
 
     /** A group of the first phone, with the others in it and linked. */

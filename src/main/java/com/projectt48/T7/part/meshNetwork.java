@@ -307,6 +307,10 @@ public final class meshNetwork {
         in.add(held.charter.creator());
         in.addAll(store.held(groupId).keySet());
         for (link current : held.links.values()) if (current.open) in.add(current.peer);
+        // invited again after leaving (2026-12-07, hif-alpha: Cleo's old texts made her « in » at once): a person this
+        // creator invited and not seen accepting since is waiting, whatever it wrote before
+        final Map<String, Long> waiting = pendingSince.get(groupId);
+        if (waiting != null) in.removeAll(waiting.keySet());
         return in;
     }
 
