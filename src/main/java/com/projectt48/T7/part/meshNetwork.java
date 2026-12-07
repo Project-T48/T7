@@ -113,6 +113,8 @@ public final class meshNetwork {
     private long keysAskedAt = Long.MIN_VALUE / 2;
     private @Nullable iceServers ice;
     private long iceOffUntil;
+    /** When {@link #ice} was asked of HiF: credentials asked during a relay test are not asked again. */
+    private long iceAskedAt;
     private final Map<String, group> groups = new LinkedHashMap<>();
     private final Map<String, String> invitations = new LinkedHashMap<>();
     /** The groups this device left or declined since it started: a knock does not bring them back as invitations. */
@@ -455,6 +457,11 @@ public final class meshNetwork {
     public void online() {
         events.execute(() -> {
             synchronized (meshNetwork.this) {
+                // HiF may have restarted: its relay draws a new secret at each start, and the credentials kept would
+                // be refused (2026-12-07, hif-alpha: « aucun candidat relais » right after a restart)
+                if (ice != null) log("flux rouvert : identifiants du relais oubliés, redemandés au prochain lien");
+                ice = null;
+                iceOffUntil = 0;
                 final String missing = ensureCertificate();
                 if (missing == null) {
                     log("flux ouvert et signé : on frappe aux membres de " + groups.size() + " groupe(s)");
@@ -1052,6 +1059,7 @@ public final class meshNetwork {
         final result<iceServers> asked = hif.ice();
         if (asked.successful() && asked.value() != null) {
             ice = asked.value();
+            iceAskedAt = now;
             // the addresses only: the credentials never go to a journal
             log("relais donné par HiF : " + ice.urls());
             return ice;
@@ -1072,18 +1080,31 @@ public final class meshNetwork {
      *         direct rules decide, as before) or when the engine cannot tell
      */
     private @Nullable String relayCheck() {
-        final iceServers servers;
+        final long started = clock.getAsLong();
+        iceServers servers;
         synchronized (this) {
             servers = ice();
         }
         if (servers == null) return null;
-        final java.util.concurrent.CompletableFuture<Boolean> found = new java.util.concurrent.CompletableFuture<>();
         Boolean reachable;
         try {
-            engine.probe(servers, found::complete);
-            reachable = found.get(PROBE_SECONDS, java.util.concurrent.TimeUnit.SECONDS);
-        } catch (java.util.concurrent.TimeoutException late) {
-            reachable = Boolean.FALSE;
+            reachable = probe(servers);
+            if (Boolean.FALSE.equals(reachable)) {
+                // credentials kept from before: HiF may have restarted with a new secret since; asked again, once
+                final boolean kept;
+                synchronized (this) {
+                    kept = iceAskedAt < started;
+                    if (kept) {
+                        ice = null;
+                        servers = ice();
+                    }
+                }
+                if (kept && servers != null) {
+                    log("test du relais : échec avec des identifiants gardés (HiF redémarré ?), nouvel essai avec "
+                            + "des identifiants neufs");
+                    reachable = probe(servers);
+                }
+            }
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
             return null;
@@ -1104,6 +1125,18 @@ public final class meshNetwork {
                 + (Boolean.TRUE.equals(told.value()) ? " (il le juge injoignable pour tous)" : "")
                 : ", HiF non prévenu (" + told.reason() + ")"));
         return "relay";
+    }
+
+    /** One relay test by the engine: true, false (none within {@link #PROBE_SECONDS}), or null when it cannot tell. */
+    private @Nullable Boolean probe(iceServers servers)
+            throws InterruptedException, java.util.concurrent.ExecutionException {
+        final java.util.concurrent.CompletableFuture<Boolean> found = new java.util.concurrent.CompletableFuture<>();
+        engine.probe(servers, found::complete);
+        try {
+            return found.get(PROBE_SECONDS, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (java.util.concurrent.TimeoutException late) {
+            return Boolean.FALSE;
+        }
     }
 
     // ================================================================== journal

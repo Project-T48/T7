@@ -110,6 +110,33 @@ public class meshNetworkTest {
     }
 
     @Test
+    public void credentialsFromBeforeARestartOfHifAreAskedAgainBeforeTheRelayIsJudged() {
+        final phone bob = phone("bob");
+        wire.relayReached = true;
+        assertNotNull(bob.network.create(modelMeshCharter.CATCH_UP).value());
+        assertTrue(bob.network.delete().successful());
+        final int asked = hif.iceAsked;
+        // HiF restarts: a new secret, the credentials bob keeps are refused by the relay
+        hif.secret++;
+        assertNotNull("asked again, the relay is reached", bob.network.create(modelMeshCharter.CATCH_UP).value());
+        assertEquals(asked + 1, hif.iceAsked);
+        assertEquals(List.of("bob:true", "bob:true"), hif.relayReports);
+    }
+
+    @Test
+    public void aStreamOpenedAgainForgetsTheCredentialsOfTheRelay() {
+        final phone bob = phone("bob");
+        wire.relayReached = true;
+        assertNotNull(bob.network.create(modelMeshCharter.CATCH_UP).value());
+        final int asked = hif.iceAsked;
+        bob.network.online();
+        pump();
+        assertTrue(bob.network.delete().successful());
+        assertNotNull(bob.network.create(modelMeshCharter.CATCH_UP).value());
+        assertEquals("asked again after the stream came back", asked + 1, hif.iceAsked);
+    }
+
+    @Test
     public void aRelayThisPhoneCannotReachRefusesToJoinAndTheInvitationStays() {
         final phone bob = phone("bob");
         final phone ana = phone("ana");
@@ -610,6 +637,9 @@ public class meshNetworkTest {
         int creations;
         int messagesSeen;
         boolean relayOff;
+        /** The secret of the relay: drawn again at each start of HiF, the credentials asked before are refused. */
+        int secret;
+        int iceAsked;
         /** What each phone told HiF about the relay test, « account:true|false ». */
         final List<String> relayReports = new ArrayList<>();
         final Set<String> revoked = new HashSet<>();
@@ -619,7 +649,9 @@ public class meshNetworkTest {
                 @Override
                 public result<iceServers> ice() {
                     if (relayOff) return result.failure("off");
-                    return result.success(new iceServers(List.of("turn:hif:3478"), "u", "p", now[0] + 3_600_000));
+                    iceAsked++;
+                    return result.success(new iceServers(List.of("turn:hif:3478"), "u" + secret, "p",
+                            now[0] + 3_600_000));
                 }
 
                 @Override
@@ -753,7 +785,9 @@ public class meshNetworkTest {
 
                 @Override
                 public void probe(iceServers ice, java.util.function.Consumer<@Nullable Boolean> reachable) {
-                    reachable.accept(relayReached);
+                    // credentials from before a restart of HiF never reach its relay
+                    reachable.accept(relayReached == null ? null
+                            : relayReached && ice.username().equals("u" + hif.secret));
                 }
             };
         }
