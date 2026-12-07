@@ -58,8 +58,12 @@ public final class meshNetwork {
         /** The certificate of this device key. */
         result<String> certify(String nameT8, String publicKey);
 
-        /** A new group: its receipt; failure {@code exists} while this account's group exists. */
-        result<created> create();
+        /**
+         * A new group: its receipt; failure {@code exists} while this account's group exists. {@code request} is the id
+         * this device chose for the creation: asked again with the same id, HiF gives the same group back (an answer
+         * lost on the way leaves no group this device never got).
+         */
+        result<created> create(String request);
 
         /** Deletes this account's group: when; failure {@code none} when it has none. */
         result<Long> delete();
@@ -97,6 +101,11 @@ public final class meshNetwork {
     private final Map<String, String> invitations = new LinkedHashMap<>();
     /** The groups this device left or declined since it started: a knock does not bring them back as invitations. */
     private final java.util.Set<String> refusedGroups = new java.util.HashSet<>();
+    /**
+     * The id of the creation asked and not answered yet: sent again until HiF answers with a group, so that a creation
+     * HiF made but whose answer was lost (a 500, a cut) comes back instead of {@code exists}.
+     */
+    private @Nullable String pendingCreation;
 
     /** A group held on this device. */
     private static final class group {
@@ -211,8 +220,11 @@ public final class meshNetwork {
         if (!groups.isEmpty()) return result.failure("one");
         final String problem = ensureCertificate();
         if (problem != null) return result.failure(problem);
-        final result<created> receipt = hif.create();
+        if (pendingCreation == null) pendingCreation = newId() + newId();
+        final result<created> receipt = hif.create(pendingCreation);
+        // kept on any failure: HiF gives back the same group only to the request that made it
         if (!receipt.successful() || receipt.value() == null) return result.failure(receipt.reason());
+        pendingCreation = null;
         final created made = receipt.value();
         final modelMeshCharter charter = new modelMeshCharter(made.group(), me, 1, List.of(me), history,
                 made.receipt(), certificate, clock.getAsLong(), level);

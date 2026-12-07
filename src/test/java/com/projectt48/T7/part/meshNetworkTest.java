@@ -27,6 +27,7 @@ import java.util.function.Consumer;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -224,13 +225,31 @@ public class meshNetworkTest {
     @Test
     public void aGroupThisPhoneLostCanStillBeDeleted() {
         final phone bob = phone("bob");
-        hif.serverFor("bob").create();
+        hif.serverFor("bob").create("another-phone");
         assertEquals("exists", bob.network.create(modelMeshCharter.DIRECT).reason());
         assertTrue(bob.network.delete().successful());
         assertTrue(bob.network.create(modelMeshCharter.DIRECT).successful());
         // nothing left at HiF: deleting again is not an error
         assertTrue(bob.network.delete().successful());
         assertTrue(bob.network.delete().successful());
+    }
+
+    @Test
+    public void aCreationWhoseAnswerWasLostComesBackWithoutDeleting() {
+        final phone bob = phone("bob");
+        hif.answerLost = true;
+        assertEquals("http-500", bob.network.create(modelMeshCharter.DIRECT).reason());
+        assertTrue("HiF made it", hif.lastCreation.containsKey("bob"));
+        // asked again: the same request, the same group, nothing deleted nor spent twice
+        final result<modelMeshCharter> again = bob.network.create(modelMeshCharter.DIRECT);
+        assertTrue(again.successful());
+        assertEquals("g1", again.value().group());
+        assertEquals(1, hif.creations);
+        assertEquals(hif.requests.get(0), hif.requests.get(1));
+        // the next creation, after a deletion, is another request
+        assertTrue(bob.network.delete().successful());
+        assertTrue(bob.network.create(modelMeshCharter.DIRECT).successful());
+        assertNotEquals(hif.requests.get(1), hif.requests.get(2));
     }
 
     @Test
@@ -546,6 +565,11 @@ public class meshNetworkTest {
         final Map<String, Long> lastCreation = new HashMap<>();
         final Map<String, Long> lastDeletion = new HashMap<>();
         boolean deleteDown;
+        /** The next creation is made, but its answer is lost on the way (a 500 of a proxy). */
+        boolean answerLost;
+        final List<String> requests = new ArrayList<>();
+        final Map<String, meshNetwork.created> made = new HashMap<>();
+        final Map<String, String> madeBy = new HashMap<>();
         final Map<String, Integer> certificates = new HashMap<>();
         int creations;
         int messagesSeen;
@@ -569,8 +593,11 @@ public class meshNetworkTest {
                 }
 
                 @Override
-                public result<meshNetwork.created> create() {
+                public result<meshNetwork.created> create(String request) {
+                    requests.add(request);
                     if (lastCreation.getOrDefault(account, 0L) > lastDeletion.getOrDefault(account, 0L)) {
+                        final meshNetwork.created last = made.get(account);
+                        if (last != null && request.equals(madeBy.get(account))) return result.success(last);
                         return result.failure("exists");
                     }
                     creations++;
@@ -579,7 +606,14 @@ public class meshNetworkTest {
                     final String receipt = meshDocument.sign(enumIdentityDocument.meshReceipt, key,
                             new modelMeshReceipt(group, account, now[0])).compact();
                     now[0] += 1;
-                    return result.success(new meshNetwork.created(group, receipt, 2.5, now[0] - 1));
+                    final meshNetwork.created created = new meshNetwork.created(group, receipt, 2.5, now[0] - 1);
+                    made.put(account, created);
+                    madeBy.put(account, request);
+                    if (answerLost) {
+                        answerLost = false;
+                        return result.failure("http-500");
+                    }
+                    return result.success(created);
                 }
 
                 @Override

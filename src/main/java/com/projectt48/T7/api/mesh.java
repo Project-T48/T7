@@ -148,8 +148,8 @@ public final class mesh {
             }
 
             @Override
-            public result<meshNetwork.created> create() {
-                final serverResponse response = transport.call("mesh", Map.of("action", "create"));
+            public result<meshNetwork.created> create(String request) {
+                final serverResponse response = transport.call("mesh", Map.of("action", "create", "request", request));
                 if (!response.successful()) return result.failure(response.reason());
                 final JsonObject read = reader.firstObject(response.data(), "Mesh");
                 try {
