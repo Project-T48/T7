@@ -1,5 +1,6 @@
 package com.projectt48.T7.vigil;
 
+import com.projectt48.T6.model.mesh.modelMeshCharter;
 import com.projectt48.T6.model.mesh.modelMeshMessage;
 import com.projectt48.T7.api.clientT7;
 import com.projectt48.T7.host.Journal;
@@ -59,6 +60,14 @@ public interface Vigils {
          * {@code iat} says when they were written.
          */
         default void heard(String server, modelMeshMessage message) {
+        }
+
+        /**
+         * An invitation to a Vigil on {@code server}, on T7's thread (owner, 2026-12-07: « rien ne permet de savoir que
+         * l'on était invité »): the host may tell it outside of its screens. An invitation shown again after a restart
+         * (a member's knock) comes here again.
+         */
+        default void invited(String server, modelMeshCharter charter) {
         }
     }
 

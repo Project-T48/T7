@@ -125,6 +125,24 @@ public final class meshNetwork {
      */
     private @Nullable String pendingCreation;
 
+    /**
+     * How long an invitation waits for its answer (owner, 2026-12-07: « une liste en attente », an invitation expires
+     * after 24 h without answer): the invitee no longer shows it, the creator takes the person out of the charter.
+     */
+    public static final long INVITATION_MS = 24L * 60 * 60 * 1000;
+    /**
+     * The kind of the message a member publishes when it accepts (2026-12-07): signed by its device, it reaches the
+     * other members by the links and the catching up, and tells them the person is in, not only invited. An older T7
+     * drops a kind it does not know.
+     */
+    static final String JOIN = "join";
+    /** The invitations of this account: when this device first saw each one, by group. */
+    private final Map<String, Long> invitedAt = new HashMap<>();
+    /** The creator's invitations not answered yet: by group, the person and when it was invited. */
+    private final Map<String, Map<String, Long>> pendingSince = new HashMap<>();
+    /** The members known to have accepted, by group (a join, a text, a link opened, the creator's ACCEPT). */
+    private final Map<String, java.util.Set<String>> joined = new HashMap<>();
+
     /** A group held on this device. */
     private static final class group {
         String compact;
@@ -219,14 +237,85 @@ public final class meshNetwork {
         return charters;
     }
 
-    /** The invitations waiting for an answer. */
+    /**
+     * The invitations waiting for an answer, the oldest first; one older than {@link #INVITATION_MS} is gone. They stay
+     * while this account holds a group (owner, 2026-12-07: « une liste avec mise en attente »): {@link #acceptInstead}
+     * leaves that group and joins.
+     */
     public synchronized List<modelMeshCharter> invitations() {
+        final long now = clock.getAsLong();
         final List<modelMeshCharter> charters = new ArrayList<>();
-        for (String compact : invitations.values()) {
-            final modelMeshCharter charter = readCharter(compact);
+        for (Map.Entry<String, String> entry : new ArrayList<>(invitations.entrySet())) {
+            final long seen = invitedAt.computeIfAbsent(entry.getKey(), group -> now);
+            if (now - seen >= INVITATION_MS) {
+                log("invitation à " + entry.getKey() + " expirée (" + (now - seen) / 3_600_000 + " h sans réponse)");
+                invitations.remove(entry.getKey());
+                invitedAt.remove(entry.getKey());
+                continue;
+            }
+            final modelMeshCharter charter = readCharter(entry.getValue());
             if (charter != null) charters.add(charter);
         }
         return charters;
+    }
+
+    /** When the invitation to this group stops waiting, or 0 when there is none. */
+    public synchronized long invitationExpiresAt(String groupId) {
+        final Long seen = invitations.containsKey(groupId) ? invitedAt.get(groupId) : null;
+        return seen == null ? 0 : seen + INVITATION_MS;
+    }
+
+    /**
+     * The people of a held group invited and not in yet (owner, 2026-12-07: « en attente à part »): in its charter, so
+     * that their place is kept in the limit, but no join, text, link or acceptance of theirs was seen. The creator may
+     * cancel the invitation ({@link #remove}); after {@link #INVITATION_MS} it goes by itself.
+     */
+    public synchronized List<String> pending(String groupId) {
+        final group held = groups.get(groupId);
+        final List<String> waiting = new ArrayList<>();
+        if (held == null) return waiting;
+        final java.util.Set<String> in = in(held);
+        for (String member : held.charter.members()) {
+            if (!in.contains(member)) waiting.add(member);
+        }
+        return waiting;
+    }
+
+    /**
+     * When this person was invited to a held group, from this device since it started; 0 when it is not pending or the
+     * invitation is older than the start (its time is not kept: such a person is never taken out by itself, a member
+     * that accepted while this device was away must not be).
+     */
+    public synchronized long pendingSince(String groupId, String account) {
+        if (!pending(groupId).contains(account)) return 0;
+        final Map<String, Long> waiting = pendingSince.get(groupId);
+        final Long since = waiting == null ? null : waiting.get(account);
+        return since == null ? 0 : since;
+    }
+
+    /** Whether this member of a held group is in (accepted), not only invited. */
+    public synchronized boolean joined(String groupId, String member) {
+        final group held = groups.get(groupId);
+        return held != null && held.charter.members().contains(member) && in(held).contains(member);
+    }
+
+    /** The members of a held group known to be in: this account, the creator, and whoever showed it accepted. */
+    private java.util.Set<String> in(group held) {
+        final String groupId = held.charter.group();
+        final java.util.Set<String> in = new java.util.HashSet<>(joined.getOrDefault(groupId, java.util.Set.of()));
+        in.add(me);
+        in.add(held.charter.creator());
+        in.addAll(store.held(groupId).keySet());
+        for (link current : held.links.values()) if (current.open) in.add(current.peer);
+        return in;
+    }
+
+    private void markJoined(String groupId, String member) {
+        if (joined.computeIfAbsent(groupId, group -> new java.util.HashSet<>()).add(member)) {
+            log(shortId(member) + " est dans " + groupId);
+        }
+        final Map<String, Long> waiting = pendingSince.get(groupId);
+        if (waiting != null) waiting.remove(member);
     }
 
     /** Creates a group without the law-level rule. */
@@ -286,6 +375,7 @@ public final class meshNetwork {
         final List<String> members = new ArrayList<>(held.charter.members());
         members.add(account);
         revise(held, members);
+        pendingSince.computeIfAbsent(groupId, group -> new HashMap<>()).put(account, clock.getAsLong());
         if (!signal(new modelMeshSignal(held.compact, null, account, modelMeshSignal.INVITE, ""))) {
             return result.failure("stream");
         }
@@ -300,10 +390,18 @@ public final class meshNetwork {
         final String problem = ensureCertificate();
         if (problem != null) return result.failure(problem);
         final String before = held.compact;
+        // a person invited and not in yet: its invitation is cancelled (owner, 2026-12-07), not a member taken out
+        final boolean invited = !in(held).contains(account);
         final List<String> members = new ArrayList<>(held.charter.members());
         members.remove(account);
         revise(held, members);
-        signal(new modelMeshSignal(before, null, account, modelMeshSignal.BYE, bye("removed")));
+        final Map<String, Long> waiting = pendingSince.get(groupId);
+        if (waiting != null) waiting.remove(account);
+        final java.util.Set<String> in = joined.get(groupId);
+        if (in != null) in.remove(account);
+        log((invited ? "invitation de " + shortId(account) + " annulée" : shortId(account) + " retiré") + " de "
+                + groupId);
+        signal(new modelMeshSignal(before, null, account, modelMeshSignal.BYE, bye(invited ? "cancelled" : "removed")));
         close(held, account);
         return result.success(held.charter);
     }
@@ -331,16 +429,41 @@ public final class meshNetwork {
         if (problem != null) return result.failure(problem);
         final group held = new group(compact, charter);
         groups.put(groupId, held);
+        invitedAt.remove(groupId);
         store.charter(groupId, compact);
         signal(new modelMeshSignal(compact, null, charter.creator(), modelMeshSignal.ACCEPT, ""));
+        // the other members learn that this account is in, not only invited: by the links and the catching up
+        publish(held, JOIN, "");
         listener.onCharter(charter);
         knockAll(held);
         return result.success(charter);
     }
 
+    /**
+     * Leaves the group this device holds, or deletes it when this account created it, then joins the group it was
+     * invited to (owner, 2026-12-07: « Quitter mon groupe et rejoindre »). One group per account, as before.
+     *
+     * @return the failure of the leaving or of the deletion (the group is kept, the invitation too), else what
+     * {@link #accept} gives
+     */
+    public result<modelMeshCharter> acceptInstead(String groupId) {
+        synchronized (this) {
+            if (!invitations.containsKey(groupId)) return result.failure("invitation");
+            for (group held : new ArrayList<>(groups.values())) {
+                final String current = held.charter.group();
+                final boolean mine = me.equals(held.charter.creator());
+                log("rejoindre " + groupId + " : " + (mine ? "suppression" : "départ") + " de " + current + " d'abord");
+                final result<Boolean> left = mine ? delete() : leave(current);
+                if (!left.successful()) return result.failure(left.reason());
+            }
+        }
+        return accept(groupId);
+    }
+
     /** Does not join a group this account was invited to. */
     public synchronized void decline(String groupId) {
         refusedGroups.add(groupId);
+        invitedAt.remove(groupId);
         final String compact = invitations.remove(groupId);
         final modelMeshCharter charter = compact == null ? null : readCharter(compact);
         if (charter != null) {
@@ -437,6 +560,7 @@ public final class meshNetwork {
     public void check() {
         events.execute(() -> {
             synchronized (meshNetwork.this) {
+                expireInvitations();
                 for (group held : new ArrayList<>(groups.values())) {
                     String member = null;
                     for (String candidate : held.charter.members()) {
@@ -449,6 +573,25 @@ public final class meshNetwork {
                 }
             }
         });
+    }
+
+    /**
+     * The creator takes out the people invited more than {@link #INVITATION_MS} ago who never answered (owner,
+     * 2026-12-07); the invitee's own list drops them too ({@link #invitations}).
+     */
+    void expireInvitations() {
+        final long now = clock.getAsLong();
+        for (group held : new ArrayList<>(groups.values())) {
+            if (!me.equals(held.charter.creator())) continue;
+            final String groupId = held.charter.group();
+            for (String account : pending(groupId)) {
+                final long since = pendingSince(groupId, account);
+                if (since > 0 && now - since >= INVITATION_MS) {
+                    log("invitation de " + shortId(account) + " à " + groupId + " expirée sans réponse");
+                    remove(groupId, account);
+                }
+            }
+        }
     }
 
     // ================================================================== what comes from the stream
@@ -502,12 +645,15 @@ public final class meshNetwork {
                 } else {
                     refusedGroups.remove(charter.group());
                     invitations.put(charter.group(), signal.charter());
+                    invitedAt.putIfAbsent(charter.group(), clock.getAsLong());
+                    log("invitation reçue de " + shortId(from) + " pour " + charter.group());
                     listener.onInvite(charter);
                 }
             }
             case modelMeshSignal.ACCEPT, modelMeshSignal.DECLINE -> {
                 if (held == null || !me.equals(held.charter.creator())) return;
                 final boolean accepted = modelMeshSignal.ACCEPT.equals(signal.kind());
+                if (accepted && held.charter.members().contains(from)) markJoined(held.charter.group(), from);
                 listener.onAnswer(held.charter.group(), from, accepted);
                 if (!accepted) remove(held.charter.group(), from);
             }
@@ -517,6 +663,7 @@ public final class meshNetwork {
                     if (charter.members().contains(me) && charter.members().contains(from)
                             && !refusedGroups.contains(charter.group())
                             && invitations.putIfAbsent(charter.group(), signal.charter()) == null) {
+                        invitedAt.putIfAbsent(charter.group(), clock.getAsLong());
                         listener.onInvite(charter);
                     }
                     return;
@@ -547,11 +694,21 @@ public final class meshNetwork {
                 }
             }
             case modelMeshSignal.BYE -> {
-                if (held == null) return;
                 final String why = text(body, "why");
+                if (held == null) {
+                    // the creator cancelled the invitation, or closed the group before an answer (2026-12-07)
+                    if (from.equals(charter.creator()) && invitations.remove(charter.group()) != null) {
+                        invitedAt.remove(charter.group());
+                        log("invitation à " + charter.group() + " retirée par son créateur (" + why + ")");
+                        listener.onGone(charter.group(), "cancelled");
+                    }
+                    return;
+                }
                 close(held, from);
-                if (from.equals(held.charter.creator()) && ("removed".equals(why) || "closed".equals(why))) {
-                    gone(held, why);
+                final boolean out = "removed".equals(why) || "cancelled".equals(why);
+                if (from.equals(held.charter.creator()) && (out || "closed".equals(why))) {
+                    // an invitation cancelled while this device had just accepted: it is taken out all the same
+                    gone(held, out ? "removed" : why);
                 } else if ("left".equals(why) && me.equals(held.charter.creator())) {
                     remove(held.charter.group(), from);
                 }
@@ -718,6 +875,7 @@ public final class meshNetwork {
                         if (now == null || now.links.get(owner.peer) != owner || owner.open) return;
                         owner.open = true;
                         log("lien ouvert avec " + shortId(owner.peer) + " dans " + groupId);
+                        markJoined(groupId, owner.peer);
                         listener.onLink(groupId, owner.peer, true);
                         hello(now, owner);
                     }
@@ -860,10 +1018,17 @@ public final class meshNetwork {
             if (!member) return;
         } else if (modelMeshMessage.NAME.equals(kind)) {
             if (!message.author().equals(held.charter.creator())) return;
+        } else if (JOIN.equals(kind)) {
+            if (!member) return;
         } else if (!modelMeshMessage.LEAVE.equals(kind)) {
             return;
         }
         if (!store.message(held.charter.group(), message.author(), message.seq(), compact, device)) return;
+        if (JOIN.equals(kind)) {
+            markJoined(held.charter.group(), message.author());
+            listener.onCharter(held.charter);
+            return;
+        }
         if (modelMeshMessage.LEAVE.equals(kind)) {
             if (member && me.equals(held.charter.creator())) remove(held.charter.group(), message.author());
             return;
@@ -946,6 +1111,8 @@ public final class meshNetwork {
 
     private void forget(group held) {
         for (String peer : new ArrayList<>(held.links.keySet())) close(held, peer);
+        pendingSince.remove(held.charter.group());
+        joined.remove(held.charter.group());
         groups.remove(held.charter.group());
         store.forget(held.charter.group());
     }

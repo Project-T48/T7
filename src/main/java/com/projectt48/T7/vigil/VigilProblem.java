@@ -22,6 +22,8 @@ public enum VigilProblem {
     REMOVED,
     /** The Vigil was closed or deleted. */
     CLOSED,
+    /** The creator cancelled the invitation before an answer (2026-12-07). */
+    CANCELLED,
     /** The account already has a Vigil. */
     EXISTS,
     /** One Vigil per account. */

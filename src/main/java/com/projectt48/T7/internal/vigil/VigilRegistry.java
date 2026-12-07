@@ -2,6 +2,7 @@ package com.projectt48.T7.internal.vigil;
 
 import com.projectt48.T7.api.clientT7;
 import com.projectt48.T7.host.Journal;
+import com.projectt48.T6.model.mesh.modelMeshCharter;
 import com.projectt48.T6.model.mesh.modelMeshMessage;
 import com.projectt48.T7.interfaces.meshListener;
 import com.projectt48.T7.interfaces.meshStore;
@@ -219,6 +220,16 @@ public final class VigilRegistry implements Vigils, VigilRun.Events {
             host.heard(run.server, message);
         } catch (RuntimeException failed) {
             Journals.warn(journal, TAG, "heard : " + failed, null);
+        }
+    }
+
+    @Override
+    public void invited(VigilRun run, modelMeshCharter charter) {
+        if (shared != run) return;
+        try {
+            host.invited(run.server, charter);
+        } catch (RuntimeException failed) {
+            Journals.warn(journal, TAG, "invited : " + failed, null);
         }
     }
 

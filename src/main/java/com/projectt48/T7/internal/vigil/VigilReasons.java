@@ -16,6 +16,7 @@ public final class VigilReasons {
             Map.entry("stale", VigilProblem.STALE),
             Map.entry("removed", VigilProblem.REMOVED),
             Map.entry("closed", VigilProblem.CLOSED),
+            Map.entry("cancelled", VigilProblem.CANCELLED),
             Map.entry("deleted", VigilProblem.CLOSED),
             Map.entry("exists", VigilProblem.EXISTS),
             Map.entry("one", VigilProblem.ONE),

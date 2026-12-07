@@ -33,6 +33,10 @@ final class VigilRun implements Vigil, meshListener {
 
         /** A text of another member: the host may tell it. */
         void heard(VigilRun run, modelMeshMessage message);
+
+        /** An invitation to a Vigil: the host may tell it (2026-12-07). */
+        default void invited(VigilRun run, modelMeshCharter charter) {
+        }
     }
 
     /** The server whose stream carries the signals: {@code ""} for the main server. */
@@ -133,6 +137,24 @@ final class VigilRun implements Vigil, meshListener {
     }
 
     @Override
+    public List<String> pending(String group) {
+        final @Nullable meshNetwork running = network;
+        return running == null ? new ArrayList<>() : running.pending(group);
+    }
+
+    @Override
+    public long pendingSince(String group, String account) {
+        final @Nullable meshNetwork running = network;
+        return running == null ? 0 : running.pendingSince(group, account);
+    }
+
+    @Override
+    public long invitationExpiresAt(String group) {
+        final @Nullable meshNetwork running = network;
+        return running == null ? 0 : running.invitationExpiresAt(group);
+    }
+
+    @Override
     public @Nullable String takeProblem() {
         final @Nullable String problem = lastProblem;
         lastProblem = null;
@@ -143,6 +165,7 @@ final class VigilRun implements Vigil, meshListener {
 
     @Override
     public void onInvite(modelMeshCharter charter) {
+        events.invited(this, charter);
         events.changed(this);
     }
 

@@ -537,6 +537,108 @@ public class meshNetworkTest {
         assertTrue(bob.gone.isEmpty() && ana.gone.isEmpty());
     }
 
+    // ================================================================== invitations waiting (owner, 2026-12-07)
+
+    @Test
+    public void anInviteeIsPendingApartUntilItAcceptsThenEveryMemberSeesItIn() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        final phone cid = phone("cid");
+        final String group = groupOf(bob, ana);
+        bob.network.invite(group, "cid");
+        pump();
+        assertEquals("cid waits apart", List.of("cid"), bob.network.pending(group));
+        assertEquals(now[0], bob.network.pendingSince(group, "cid"));
+        assertEquals("ana knows cid is not in", List.of("cid"), ana.network.pending(group));
+        assertTrue(bob.network.joined(group, "ana"));
+        assertNotNull(cid.network.accept(group).value());
+        pump();
+        assertEquals(List.of(), bob.network.pending(group));
+        assertEquals(List.of(), ana.network.pending(group));
+        assertTrue(ana.network.joined(group, "cid"));
+        assertEquals(0, bob.network.pendingSince(group, "cid"));
+        assertEquals("the join is no text", List.of(), ana.texts);
+    }
+
+    @Test
+    public void theCreatorCancelsAnInvitationAndTheInviteeNoLongerSeesIt() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        final String group = bob.network.create(modelMeshCharter.CATCH_UP).value().group();
+        bob.network.invite(group, "ana");
+        pump();
+        assertEquals(1, ana.network.invitations().size());
+        bob.network.remove(group, "ana");
+        pump();
+        assertTrue(ana.network.invitations().isEmpty());
+        assertEquals(List.of(group + ":cancelled"), ana.gone);
+        assertEquals(List.of("bob"), bob.network.groups().get(0).members());
+        assertEquals("nothing left to join", "invitation", ana.network.acceptInstead(group).reason());
+    }
+
+    @Test
+    public void anInvitationWithoutAnswerGoesAfterADayOnBothPhones() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        final String group = bob.network.create(modelMeshCharter.CATCH_UP).value().group();
+        bob.network.invite(group, "ana");
+        pump();
+        assertEquals(now[0] + meshNetwork.INVITATION_MS, ana.network.invitationExpiresAt(group));
+        now[0] += meshNetwork.INVITATION_MS - 1;
+        assertEquals(1, ana.network.invitations().size());
+        bob.network.check();
+        pump();
+        assertEquals("not yet", List.of("ana"), bob.network.pending(group));
+        now[0] += 1;
+        assertTrue(ana.network.invitations().isEmpty());
+        assertEquals(0, ana.network.invitationExpiresAt(group));
+        bob.network.check();
+        pump();
+        assertEquals(List.of("bob"), bob.network.groups().get(0).members());
+        assertEquals(List.of(), bob.network.pending(group));
+    }
+
+    @Test
+    public void aMemberInvitedBeforeARestartIsNeverTakenOutByItself() {
+        final phone bob = phone("bob");
+        phone("ana");
+        final String group = bob.network.create(modelMeshCharter.CATCH_UP).value().group();
+        bob.network.invite(group, "ana");
+        pump();
+        final phone again = new phone("bob");
+        again.store.copyFrom(bob.store);
+        again.network.start();
+        assertEquals(List.of("ana"), again.network.pending(group));
+        assertEquals("its time is not known", 0, again.network.pendingSince(group, "ana"));
+        now[0] += 2 * meshNetwork.INVITATION_MS;
+        again.network.check();
+        pump();
+        assertEquals(List.of("bob", "ana"), again.network.groups().get(0).members());
+    }
+
+    @Test
+    public void acceptingInsteadLeavesTheGroupHeldThenJoins() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        final phone cid = phone("cid");
+        final String first = groupOf(bob, ana);
+        final String second = cid.network.create(modelMeshCharter.DIRECT).value().group();
+        cid.network.invite(second, "ana");
+        pump();
+        assertNotNull(ana.network.acceptInstead(second).value());
+        pump();
+        assertEquals(List.of(first + ":left"), ana.left);
+        assertEquals(second, ana.network.groups().get(0).group());
+        assertEquals(List.of("bob"), bob.network.groups().get(0).members());
+        // the creator of a group deletes it to join another
+        cid.network.invite(second, "bob");
+        pump();
+        assertNotNull(bob.network.acceptInstead(second).value());
+        pump();
+        assertEquals(List.of(first + ":deleted"), bob.left);
+        assertEquals(second, bob.network.groups().get(0).group());
+    }
+
     // ================================================================== helpers
 
     /** A group of the first phone, with the others in it and linked. */
@@ -878,6 +980,15 @@ public class meshNetworkTest {
         Map<String, String> keys = new HashMap<>();
         final Map<String, String> charters = new HashMap<>();
         final Map<String, Map<String, TreeMap<Long, String[]>>> messages = new HashMap<>();
+
+        /** What a phone keeps across a restart: the same files. */
+        void copyFrom(memoryStore other) {
+            seed = other.seed;
+            certificate = other.certificate;
+            keys = new HashMap<>(other.keys);
+            charters.putAll(other.charters);
+            messages.putAll(other.messages);
+        }
 
         @Override
         public byte @Nullable [] deviceSeed() {

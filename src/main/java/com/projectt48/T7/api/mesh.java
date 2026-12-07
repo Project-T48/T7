@@ -45,6 +45,8 @@ public final class mesh {
     public static final String REASON_CIRCLE13 = serverResponse.REASON_CIRCLE13;
     /** The creator lost the right, or is fallen or banished: the group is deleted on every phone. */
     public static final String REASON_REVOKED = "revoked";
+    /** The creator cancelled this account's invitation before it answered (T7 1.28.0). */
+    public static final String REASON_CANCELLED = "cancelled";
     /** The creator deleted the group: it is deleted on every phone. */
     public static final String REASON_DELETED = "deleted";
     /** One group at a time: this account's group must be deleted before another is created. */

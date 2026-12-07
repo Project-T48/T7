@@ -37,6 +37,24 @@ public interface Vigil {
     /** Is the link to this member open? */
     boolean linked(String group, String member);
 
+    /**
+     * The people invited to a held Vigil who are not in yet, kept apart from its members (owner, 2026-12-07: « en
+     * attente à part »); their place is kept in the limit.
+     */
+    default List<String> pending(String group) {
+        return new java.util.ArrayList<>();
+    }
+
+    /** When this person was invited, from this device since it started; 0 when not known or not pending. */
+    default long pendingSince(String group, String account) {
+        return 0;
+    }
+
+    /** When the invitation of this account to {@code group} stops waiting; 0 when there is none. */
+    default long invitationExpiresAt(String group) {
+        return 0;
+    }
+
     /** The last problem reported, once: the screen shows it and it is gone. */
     @Nullable String takeProblem();
 }
