@@ -195,6 +195,19 @@ public final class mesh {
             }
 
             @Override
+            public result<Boolean> relay(boolean reachable) {
+                final serverResponse response = transport.call("mesh",
+                        Map.of("action", "relay", "ok", String.valueOf(reachable)));
+                if (!response.successful()) return result.failure(response.reason());
+                final JsonObject read = reader.firstObject(response.data(), "Mesh");
+                try {
+                    return result.success(read != null && read.has("blocked") && read.get("blocked").getAsBoolean());
+                } catch (RuntimeException unreadable) {
+                    return result.failure(serverResponse.REASON_UNREADABLE);
+                }
+            }
+
+            @Override
             public boolean signal(modelMeshSignal signal) {
                 final modelKeyPrivateUser keys = stream.privateKey();
                 if (keys == null || keys.getKeyMesh() == null || keys.getKeyMesh().isEmpty()) return false;

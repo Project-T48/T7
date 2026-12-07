@@ -25,6 +25,16 @@ public interface rtcEngine {
      */
     peer create(@Nullable iceServers ice, boolean relayOnly, events events);
 
+    /**
+     * Tests whether this device reaches HiF's relay: gathers candidates through it only and says whether one came
+     * (owner, 2026-12-07: HiF must not offer a flow it cannot carry). Answered once, on any thread, within 15 s.
+     *
+     * @param reachable true: a relay candidate came; false: none; {@code null}: this engine cannot tell (the default)
+     */
+    default void probe(iceServers ice, Consumer<@Nullable Boolean> reachable) {
+        reachable.accept(null);
+    }
+
     /** One link, from its offer to its close. */
     interface peer {
 

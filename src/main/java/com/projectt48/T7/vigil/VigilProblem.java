@@ -34,6 +34,8 @@ public enum VigilProblem {
     LEVEL,
     /** The relay could not be reached. */
     RELAY,
+    /** A link with a member closed before it opened: the relay or the network could not be reached. */
+    LINK,
     /** No WebRTC engine on this device: the links fail, the rest works. */
     WEBRTC,
     /** The stream or the network is down. */

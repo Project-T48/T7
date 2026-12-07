@@ -97,6 +97,42 @@ public class meshNetworkTest {
     }
 
     @Test
+    public void aRelayThisPhoneCannotReachRefusesTheCreationBeforeAnyPointAndTellsHiF() {
+        final phone bob = phone("bob");
+        wire.relayReached = false;
+        assertEquals("relay", bob.network.create(modelMeshCharter.CATCH_UP).reason());
+        assertEquals("HiF was never asked to create", 0, hif.creations);
+        assertEquals(List.of("bob:false"), hif.relayReports);
+
+        wire.relayReached = true;
+        assertNotNull(bob.network.create(modelMeshCharter.CATCH_UP).value());
+        assertEquals(List.of("bob:false", "bob:true"), hif.relayReports);
+    }
+
+    @Test
+    public void aRelayThisPhoneCannotReachRefusesToJoinAndTheInvitationStays() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        wire.relayReached = true;
+        final modelMeshCharter created = bob.network.create(modelMeshCharter.CATCH_UP).value();
+        bob.network.invite(created.group(), "ana");
+        pump();
+        wire.relayReached = false;
+        assertEquals("relay", ana.network.accept(created.group()).reason());
+        pump();
+        assertTrue("bob heard nothing", bob.answers.isEmpty());
+        wire.relayReached = true;
+        assertNotNull("the invitation stayed", ana.network.accept(created.group()).value());
+    }
+
+    @Test
+    public void anEngineThatCannotTestLeavesTheRulesAsBefore() {
+        final phone bob = phone("bob");
+        assertNotNull(bob.network.create(modelMeshCharter.CATCH_UP).value());
+        assertTrue("nothing reported", hif.relayReports.isEmpty());
+    }
+
+    @Test
     public void aMemberWhoArrivesLaterCatchesUpFromAnotherMember() {
         final phone bob = phone("bob");
         final phone ana = phone("ana");
@@ -574,6 +610,8 @@ public class meshNetworkTest {
         int creations;
         int messagesSeen;
         boolean relayOff;
+        /** What each phone told HiF about the relay test, « account:true|false ». */
+        final List<String> relayReports = new ArrayList<>();
         final Set<String> revoked = new HashSet<>();
 
         meshNetwork.server serverFor(String account) {
@@ -633,10 +671,16 @@ public class meshNetworkTest {
                 }
 
                 @Override
+                public result<Boolean> relay(boolean reachable) {
+                    relayReports.add(account + ":" + reachable);
+                    return result.success(Boolean.FALSE);
+                }
+
+                @Override
                 public boolean signal(modelMeshSignal signal) {
                     final phone sender = phones.get(account);
                     if (sender == null || !sender.online) return false;
-                    relay(account, signal);
+                    fakeHif.this.relay(account, signal);
                     return true;
                 }
             };
@@ -687,6 +731,8 @@ public class meshNetworkTest {
         final Map<String, fakePeer> peers = new HashMap<>();
         int links;
         boolean relayOnly;
+        /** What the relay test answers; {@code null}: the engine cannot tell (the default of rtcEngine). */
+        @Nullable Boolean relayReached;
         private int next;
 
         @Override
@@ -696,11 +742,19 @@ public class meshNetworkTest {
 
         /** The engine of one phone: its peers know whose they are. */
         rtcEngine forAccount(String account) {
-            return (ice, relayOnly, events) -> {
-                this.relayOnly = relayOnly;
-                final fakePeer created = new fakePeer("p" + (++next), account, events);
-                peers.put(created.id, created);
-                return created;
+            return new rtcEngine() {
+                @Override
+                public peer create(@Nullable iceServers ice, boolean relayOnly, events events) {
+                    fakeWire.this.relayOnly = relayOnly;
+                    final fakePeer created = new fakePeer("p" + (++next), account, events);
+                    peers.put(created.id, created);
+                    return created;
+                }
+
+                @Override
+                public void probe(iceServers ice, java.util.function.Consumer<@Nullable Boolean> reachable) {
+                    reachable.accept(relayReached);
+                }
             };
         }
 

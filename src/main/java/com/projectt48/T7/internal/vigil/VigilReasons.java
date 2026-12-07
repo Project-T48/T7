@@ -23,6 +23,8 @@ public final class VigilReasons {
             Map.entry("limit", VigilProblem.LIMIT),
             Map.entry("level", VigilProblem.LEVEL),
             Map.entry("relay", VigilProblem.RELAY),
+            // a link closed before it opened: the ICE checks failed (relay or network unreachable)
+            Map.entry("link", VigilProblem.LINK),
             // what an engine reports when this device has no WebRTC (T8 MeshEngines.NO_ENGINE)
             Map.entry("webrtc", VigilProblem.WEBRTC),
             Map.entry("stream", VigilProblem.NETWORK),

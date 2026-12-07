@@ -51,6 +51,8 @@ public final class meshNetwork {
     static final long ICE_OFF_MILLIS = 5 * 60_000L;
     /** Unknown server keys are asked again at most this often. */
     static final long KEYS_MILLIS = 10 * 60_000L;
+    /** The longest wait for the relay test of the engine (it gathers for 10 s at most). */
+    static final long PROBE_SECONDS = 15;
 
     /** What T7 asks HiF: the route {@code mesh} and the stream. */
     public interface server {
@@ -75,6 +77,14 @@ public final class meshNetwork {
 
         /** Sends a signal over the stream; false when the stream is not open. */
         boolean signal(modelMeshSignal signal);
+
+        /**
+         * Tells HiF whether this device reached its relay (route {@code mesh}, action {@code relay}): true when HiF now
+         * judges the relay unreachable for everyone.
+         */
+        default result<Boolean> relay(boolean reachable) {
+            return result.success(Boolean.FALSE);
+        }
     }
 
     /** A group HiF created. */
@@ -229,8 +239,18 @@ public final class meshNetwork {
      *
      * @param history {@link modelMeshCharter#CATCH_UP} or {@link modelMeshCharter#DIRECT}
      * @param level   the creator's optional rule: each member's law level at least the creator's (HiF checks it)
+     * @return failure {@code relay} too when this device could not reach HiF's relay ({@link #relayCheck})
      */
-    public synchronized result<modelMeshCharter> create(String history, boolean level) {
+    public result<modelMeshCharter> create(String history, boolean level) {
+        synchronized (this) {
+            if (!groups.isEmpty()) return result.failure("one");
+        }
+        final String relay = relayCheck();
+        if (relay != null) return result.failure(relay);
+        return createChecked(history, level);
+    }
+
+    private synchronized result<modelMeshCharter> createChecked(String history, boolean level) {
         if (!modelMeshCharter.CATCH_UP.equals(history) && !modelMeshCharter.DIRECT.equals(history)) {
             return result.failure("history");
         }
@@ -290,7 +310,17 @@ public final class meshNetwork {
      * Joins a group this account was invited to; the links follow. One group per account: {@code one} while this
      * device holds a group (the invitation stays, to be accepted once the connection to that group is closed).
      */
-    public synchronized result<modelMeshCharter> accept(String groupId) {
+    public result<modelMeshCharter> accept(String groupId) {
+        synchronized (this) {
+            if (!groups.isEmpty()) return result.failure("one");
+            if (!invitations.containsKey(groupId)) return result.failure("invitation");
+        }
+        final String relay = relayCheck();
+        if (relay != null) return result.failure(relay);
+        return acceptChecked(groupId);
+    }
+
+    private synchronized result<modelMeshCharter> acceptChecked(String groupId) {
         if (!groups.isEmpty()) return result.failure("one");
         final String compact = invitations.remove(groupId);
         final modelMeshCharter charter = compact == null ? null : readCharter(compact);
@@ -706,10 +736,16 @@ public final class meshNetwork {
                             if (owner.open) {
                                 log("lien fermé avec " + shortId(owner.peer));
                             } else {
-                                warn("lien avec " + shortId(owner.peer) + " fermé avant de s'ouvrir (ICE en échec : relais ou réseau injoignable ?)");
+                                warn("lien avec " + shortId(owner.peer)
+                                        + " fermé avant de s'ouvrir (ICE en échec : relais ou réseau injoignable ?)");
                             }
                             now.links.remove(owner.peer);
-                            if (owner.open) listener.onLink(groupId, owner.peer, false);
+                            if (owner.open) {
+                                listener.onLink(groupId, owner.peer, false);
+                            } else {
+                                // it said nothing before (2026-12-07): the member stayed « ○ » with no reason
+                                listener.onProblem(groupId, owner.peer, "link");
+                            }
                         }
                     }
                 });
@@ -1023,6 +1059,51 @@ public final class meshNetwork {
         if ("off".equals(asked.reason())) iceOffUntil = now + ICE_OFF_MILLIS;
         warn("relais refusé par HiF : " + asked.reason());
         return null;
+    }
+
+    // ================================================================== the relay test
+
+    /**
+     * Tests HiF's relay from this device before creating or joining a group, and tells HiF what was found (owner,
+     * 2026-12-07: HiF must not offer a flow it cannot carry; on hif-alpha the relay listened but a box kept it shut).
+     * HiF judges the relay unreachable when several accounts fail, and then refuses for everyone (HiF RelayHealth).
+     *
+     * @return {@code relay} when this device could not reach it; {@code null} when it did, when the relay is off (the
+     *         direct rules decide, as before) or when the engine cannot tell
+     */
+    private @Nullable String relayCheck() {
+        final iceServers servers;
+        synchronized (this) {
+            servers = ice();
+        }
+        if (servers == null) return null;
+        final java.util.concurrent.CompletableFuture<Boolean> found = new java.util.concurrent.CompletableFuture<>();
+        Boolean reachable;
+        try {
+            engine.probe(servers, found::complete);
+            reachable = found.get(PROBE_SECONDS, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (java.util.concurrent.TimeoutException late) {
+            reachable = Boolean.FALSE;
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return null;
+        } catch (java.util.concurrent.ExecutionException | RuntimeException failed) {
+            warn("test du relais impossible : " + failed);
+            return null;
+        }
+        if (reachable == null) {
+            log("test du relais : ce moteur WebRTC ne sait pas le faire");
+            return null;
+        }
+        final result<Boolean> told = hif.relay(reachable);
+        if (reachable) {
+            log("test du relais : atteint" + (told.successful() ? ", HiF prévenu" : ", HiF non prévenu (" + told.reason() + ")"));
+            return null;
+        }
+        warn("test du relais : INJOIGNABLE depuis cet appareil" + (told.successful() ? ", HiF prévenu"
+                + (Boolean.TRUE.equals(told.value()) ? " (il le juge injoignable pour tous)" : "")
+                : ", HiF non prévenu (" + told.reason() + ")"));
+        return "relay";
     }
 
     // ================================================================== journal
