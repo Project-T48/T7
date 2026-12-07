@@ -55,6 +55,10 @@ public final class mesh {
     public static final String REASON_ONE = "one";
     /** HiF's relay is off: the links go direct only, where both members allow it. */
     public static final String REASON_OFF = "off";
+    /** The HiF's administration switched the ephemeral groups off (HiF beta-106). */
+    public static final String REASON_DISABLED = "disabled";
+    /** The HiF's relay port is not open or not available (HiF beta-106). */
+    public static final String REASON_PORT = "port";
 
     private final transport transport;
     private final stream stream;

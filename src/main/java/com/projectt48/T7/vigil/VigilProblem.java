@@ -34,6 +34,10 @@ public enum VigilProblem {
     LEVEL,
     /** The relay could not be reached. */
     RELAY,
+    /** The HiF's administration switched the ephemeral groups off (HiF beta-106). */
+    DISABLED,
+    /** The HiF's relay port is not open or not available (HiF beta-106): its administration must open it. */
+    PORT,
     /** A link with a member closed before it opened: the relay or the network could not be reached. */
     LINK,
     /** No WebRTC engine on this device: the links fail, the rest works. */

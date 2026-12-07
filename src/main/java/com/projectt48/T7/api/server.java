@@ -113,9 +113,21 @@ public final class server {
      * A HiF older than beta-32 gives nothing: it offers everything.
      */
     public result<java.util.Set<enumGroupContent>> disabledContents() {
+        final result<com.projectt48.T7.records.instanceContents> read = contents();
+        return read.successful() && read.value() != null ? result.success(read.value().disabled())
+                : result.failure(read.reason());
+    }
+
+    /**
+     * What this HiF offers, in one read of its card: the contents switched off for everyone and the state of its
+     * ephemeral groups (HiF beta-106: {@code meshState}).
+     */
+    public result<com.projectt48.T7.records.instanceContents> contents() {
         final serverResponse response = transport.call("selectHiF", Map.of());
         if (!response.successful()) return result.failure(response.reason());
-        return result.success(disabledOf(reader.text(response.data(), "Code_Return", "disabledContent")));
+        return result.success(new com.projectt48.T7.records.instanceContents(
+                disabledOf(reader.text(response.data(), "Code_Return", "disabledContent")),
+                reader.text(response.data(), "Code_Return", "meshState")));
     }
 
     /** The kinds of a comma-separated list; a name this version does not know is skipped. */

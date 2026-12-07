@@ -54,6 +54,13 @@ public interface Startup {
         /** The contents the Temple switched off for everyone (the map first). */
         void disabledContents(Set<enumGroupContent> off);
 
+        /**
+         * The state of the Temple's ephemeral groups (HiF beta-106): {@code on}, or why a new group or member is
+         * refused now — {@code disabled} (hide them), {@code port}, {@code relay} ({@link com.projectt48.T7.records.instanceContents}).
+         */
+        default void meshState(String state) {
+        }
+
         /** Keeps the version of the circles just kept in the {@link AccountState} (phase 8). */
         void circlesVersion(int version);
 

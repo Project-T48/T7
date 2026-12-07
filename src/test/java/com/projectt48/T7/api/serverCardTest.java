@@ -72,6 +72,18 @@ public class serverCardTest {
     }
 
     @Test
+    public void theCardSaysTheStateOfTheEphemeralGroups() {
+        final com.projectt48.T7.records.instanceContents port =
+                serverAnswering("{\"idHiF\":\"h1\",\"meshState\":\"port\"}").contents().value();
+        assertEquals("port", port.meshState());
+        assertTrue(port.meshOffered());
+        assertFalse(serverAnswering("{\"idHiF\":\"h1\",\"meshState\":\"disabled\"}").contents().value()
+                .meshOffered());
+        // a server older than HiF beta-106 says nothing: offered, HiF refuses anyway
+        assertEquals("on", serverAnswering("{\"idHiF\":\"h1\"}").contents().value().meshState());
+    }
+
+    @Test
     public void theCardGivesTheIdentityOfTheInstance() {
         final serverCard card = serverAnswering("{\"idHiF\":\"h1\",\"instanceProfile\":{\"name\":\" Hif des Alpes \","
                 + "\"description\":\"Une instance de montagne.\",\"logo\":\"0123456789abcdef\"}}").card().value();

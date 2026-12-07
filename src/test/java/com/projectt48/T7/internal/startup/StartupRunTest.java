@@ -96,6 +96,11 @@ public class StartupRunTest {
         }
 
         @Override
+        public void meshState(String state) {
+            calls.add("mesh " + state);
+        }
+
+        @Override
         public void circlesVersion(int version) {
             calls.add("circles v" + version);
         }
@@ -204,8 +209,9 @@ public class StartupRunTest {
         }
 
         @Override
-        public result<Set<enumGroupContent>> disabledContents() {
-            return result.success(Set.of(enumGroupContent.location));
+        public result<com.projectt48.T7.records.instanceContents> contents() {
+            return result.success(new com.projectt48.T7.records.instanceContents(Set.of(enumGroupContent.location),
+                    "port"));
         }
 
         @Override
@@ -267,7 +273,7 @@ public class StartupRunTest {
         final StartupResult result = run();
         assertEquals(Kind.READY, result.kind());
         assertTrue(result.failures().isEmpty());
-        assertEquals(List.of("progress VERSIONS", "serverVersions", "disabled 1", "progress CIRCLES", "circles v3",
+        assertEquals(List.of("progress VERSIONS", "serverVersions", "disabled 1", "mesh port", "progress CIRCLES", "circles v3",
                 "news 1 v2", "resume ada", "reported 0", "progress GROUPS", "groups", "progress MEMBERS"), host.calls);
         assertEquals("T7 keeps the circles and the points; the points were read: only the rights are left",
                 List.of("circles 2", "points 12.5", "rights ada"), account.calls);

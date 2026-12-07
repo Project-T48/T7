@@ -41,7 +41,7 @@ public final class StartupRun implements Startup {
     interface Reader {
         result<modelVersionModule> versions();
 
-        result<Set<enumGroupContent>> disabledContents();
+        result<com.projectt48.T7.records.instanceContents> contents();
 
         result<List<modelCircle>> circles();
 
@@ -63,8 +63,8 @@ public final class StartupRun implements Startup {
                 }
 
                 @Override
-                public result<Set<enumGroupContent>> disabledContents() {
-                    return client.server().disabledContents();
+                public result<com.projectt48.T7.records.instanceContents> contents() {
+                    return client.server().contents();
                 }
 
                 @Override
@@ -151,9 +151,14 @@ public final class StartupRun implements Startup {
                     + versions.getVersionT8() + " : écran de mise à jour");
             return new StartupResult(Kind.OBSOLETE, Collections.emptyMap(), false);
         }
-        // the contents the Temple switched off for everyone (HiF beta-32): unknown keeps the last known
-        final result<Set<enumGroupContent>> off = reader.disabledContents();
-        if (off.successful() && off.value() != null) host.disabledContents(off.value());
+        // the contents the Temple switched off for everyone (HiF beta-32) and the state of its ephemeral groups
+        // (HiF beta-106): unknown keeps the last known
+        final result<com.projectt48.T7.records.instanceContents> offered = reader.contents();
+        if (offered.successful() && offered.value() != null) {
+            host.disabledContents(offered.value().disabled());
+            host.meshState(offered.value().meshState());
+            Journals.info(journal, TAG, "groupes éphémères du serveur : " + offered.value().meshState());
+        }
 
         host.progress(StartupProgress.CIRCLES);
         if (!loadCircles(reader, versions, steps) || !loadNews(reader, versions, steps)) return failed(steps);
