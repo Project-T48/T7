@@ -69,6 +69,22 @@ public class surveysTest {
         assertEquals(10, surveys.get(0).getQuestions().get(0).getScaleMax());
     }
 
+    /** The card of a survey in a group's chat reads it alone (HiF CONTENUS-CHAT.md, owner, 2026-12-07). */
+    @Test
+    public void oneSurveyForItsCardAndHiFsRefusalAsAReason() {
+        final fakeServer server = new fakeServer().answer("selectSurvey", fakeServer.ok("\"Survey\":[{\"idSurvey\":\"s1\","
+                + "\"title\":\"Lunch\",\"results\":\"always\",\"answered\":false,\"answerCount\":2}]"));
+        final modelSurvey survey = on(server).one("u1", "s1").value();
+        assertEquals("Lunch", survey.getTitle());
+        assertEquals(2, survey.getAnswerCount());
+        assertEquals("s1", server.requests.get(0).form().get("idSurvey"));
+
+        final fakeServer refusing = new fakeServer().answer("selectSurvey", fakeServer.refused("circle13"));
+        assertEquals("circle13", on(refusing).one("u1", "s1").reason());
+        final fakeServer empty = new fakeServer().answer("selectSurvey", fakeServer.ok("\"Survey\":[]"));
+        assertFalse(on(empty).one("u1", "s1").successful());
+    }
+
     @Test
     public void answersGoOnePerQuestionAndARefusalIsAFailure() {
         final fakeServer server = new fakeServer()

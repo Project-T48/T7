@@ -53,6 +53,22 @@ public class eventsTest {
                 && !sent.contains("secret"));
     }
 
+    /** The card of an event in a group's chat reads it alone (HiF CONTENUS-CHAT.md, owner, 2026-12-07). */
+    @Test
+    public void oneEventForItsCardWithoutThePlaceItMayNotSee() {
+        final fakeServer server = new fakeServer().answer("selectEvent", fakeServer.ok("\"GroupEvent\":[{\"idEvent\":\"e1\","
+                + "\"title\":\"Picnic\",\"zone\":\"France\",\"placeShown\":false,\"latitude\":0,\"longitude\":0,"
+                + "\"privateKind\":\"none\",\"registered\":3,\"myState\":\"none\"}]"));
+        final modelGroupEvent event = on(server).one("u1", "e1").value();
+        assertEquals("Picnic", event.getTitle());
+        assertFalse(event.isPlaceShown());
+        assertEquals(3, event.getRegistered());
+        assertEquals("e1", server.requests.get(0).form().get("idEvent"));
+
+        final fakeServer refusing = new fakeServer().answer("selectEvent", fakeServer.refused("access"));
+        assertEquals("access", on(refusing).one("u1", "e1").reason());
+    }
+
     @Test
     public void aListGivesTheEventsAndWhatConcernsTheAccount() {
         final fakeServer server = new fakeServer().answer("selectEvents", fakeServer.ok("\"GroupEvent\":[{\"idEvent\":\"e1\","

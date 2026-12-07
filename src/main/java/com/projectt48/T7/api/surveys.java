@@ -99,6 +99,17 @@ public final class surveys {
         return list(idUser, idGroup);
     }
 
+    /**
+     * One survey, as {@link #ofGroup} gives it, for its card in a group's chat (HiF CONTENUS-CHAT.md): HiF applies the
+     * rules of the lists ({@code access}, {@code circle13}).
+     */
+    public result<modelSurvey> one(String idUser, String idSurvey) {
+        final serverResponse response = transport.call("selectSurvey", Map.of("idUser", idUser, "idSurvey", idSurvey));
+        if (!response.successful()) return result.failure(response.reason());
+        final modelSurvey survey = reader.first(response.data(), "Survey", modelSurvey.class);
+        return survey == null ? result.failure(serverResponse.REASON_UNREADABLE) : result.success(survey);
+    }
+
     /** The surveys of the administration this account may answer. */
     public result<List<modelSurvey>> ofServer(String idUser) {
         return list(idUser, "");

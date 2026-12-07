@@ -142,6 +142,17 @@ public final class events {
         return result.success(reader.list(response.data(), "GroupEvent", modelGroupEvent.class));
     }
 
+    /**
+     * One event, as {@link #ofGroup} gives it, for its card in a group's chat (HiF CONTENUS-CHAT.md): the place only
+     * for who may see it, as in the list.
+     */
+    public result<modelGroupEvent> one(String idUser, String idEvent) {
+        final serverResponse response = transport.call("selectEvent", Map.of("idUser", idUser, "idEvent", idEvent));
+        if (!response.successful()) return result.failure(response.reason());
+        final modelGroupEvent event = reader.first(response.data(), "GroupEvent", modelGroupEvent.class);
+        return event == null ? result.failure(serverResponse.REASON_UNREADABLE) : result.success(event);
+    }
+
     /** Asks to register to an event; the organiser is told and answers. */
     public result<Boolean> request(String idUser, String idEvent) {
         return done(transport.call("insertEventRequest", Map.of("idUser", idUser, "idEvent", idEvent)));
