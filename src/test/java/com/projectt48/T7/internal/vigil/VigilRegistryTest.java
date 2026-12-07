@@ -46,7 +46,8 @@ public class VigilRegistryTest {
             () -> changed++, journal, new VigilRegistry.Starter() {
         @Override
         public @Nullable meshNetwork start(clientT7 client, String idUser, @Nullable String installation,
-                                           meshStore files, rtcEngine engine, meshListener listener) {
+                                           meshStore files, rtcEngine engine, meshListener listener,
+                                           Journal journal) {
             calls.add("start " + idUser + " " + installation);
             if (startFails != null) throw startFails;
             return null;

@@ -8,7 +8,9 @@ import com.projectt48.T6.model.mesh.modelMeshCharter;
 import com.projectt48.T6.model.mesh.modelMeshMessage;
 import com.projectt48.T6.model.mesh.modelMeshReceipt;
 import com.projectt48.T6.model.mesh.modelMeshSignal;
+import com.projectt48.T7.host.Journal;
 import com.projectt48.T7.interfaces.meshListener;
+import com.projectt48.T7.internal.host.Journals;
 import com.projectt48.T7.interfaces.meshStore;
 import com.projectt48.T7.interfaces.rtcEngine;
 import com.projectt48.T7.records.iceServers;
@@ -87,7 +89,11 @@ public final class meshNetwork {
     private final meshListener listener;
     private final Executor events;
     private final LongSupplier clock;
+    private final Journal journal;
     private final SecureRandom random = new SecureRandom();
+
+    /** The journal channel of the serverless groups (Logcat tag on Android). */
+    public static final String TAG = "T7Mesh";
 
     private volatile boolean allowDirect;
     private boolean started;
@@ -144,6 +150,17 @@ public final class meshNetwork {
      */
     public meshNetwork(String me, String nameT8, server hif, meshStore store, rtcEngine engine, meshListener listener,
                        Executor events, LongSupplier clock) {
+        this(me, nameT8, hif, store, engine, listener, events, clock, Journal.SILENT);
+    }
+
+    /**
+     * @param journal where every step of the linking is written ({@link #TAG}): the signals sent and received, why one
+     *                is dropped, the relay asked, each link opened, failed or closed (bug of 2026-12-07: an unreachable
+     *                relay closed every link without a word anywhere)
+     */
+    public meshNetwork(String me, String nameT8, server hif, meshStore store, rtcEngine engine, meshListener listener,
+                       Executor events, LongSupplier clock, Journal journal) {
+        this.journal = journal;
         this.me = me;
         this.nameT8 = nameT8;
         this.hif = hif;
@@ -247,7 +264,7 @@ public final class meshNetwork {
         final List<String> members = new ArrayList<>(held.charter.members());
         members.add(account);
         revise(held, members);
-        if (!hif.signal(new modelMeshSignal(held.compact, null, account, modelMeshSignal.INVITE, ""))) {
+        if (!signal(new modelMeshSignal(held.compact, null, account, modelMeshSignal.INVITE, ""))) {
             return result.failure("stream");
         }
         return result.success(held.charter);
@@ -264,7 +281,7 @@ public final class meshNetwork {
         final List<String> members = new ArrayList<>(held.charter.members());
         members.remove(account);
         revise(held, members);
-        hif.signal(new modelMeshSignal(before, null, account, modelMeshSignal.BYE, bye("removed")));
+        signal(new modelMeshSignal(before, null, account, modelMeshSignal.BYE, bye("removed")));
         close(held, account);
         return result.success(held.charter);
     }
@@ -283,7 +300,7 @@ public final class meshNetwork {
         final group held = new group(compact, charter);
         groups.put(groupId, held);
         store.charter(groupId, compact);
-        hif.signal(new modelMeshSignal(compact, null, charter.creator(), modelMeshSignal.ACCEPT, ""));
+        signal(new modelMeshSignal(compact, null, charter.creator(), modelMeshSignal.ACCEPT, ""));
         listener.onCharter(charter);
         knockAll(held);
         return result.success(charter);
@@ -295,7 +312,7 @@ public final class meshNetwork {
         final String compact = invitations.remove(groupId);
         final modelMeshCharter charter = compact == null ? null : readCharter(compact);
         if (charter != null) {
-            hif.signal(new modelMeshSignal(compact, null, charter.creator(), modelMeshSignal.DECLINE, ""));
+            signal(new modelMeshSignal(compact, null, charter.creator(), modelMeshSignal.DECLINE, ""));
         }
     }
 
@@ -313,7 +330,7 @@ public final class meshNetwork {
         if (device != null && certificate != null) publish(held, modelMeshMessage.LEAVE, "");
         for (String member : held.charter.members()) {
             if (!member.equals(me)) {
-                hif.signal(new modelMeshSignal(held.compact, null, member, modelMeshSignal.BYE, bye("left")));
+                signal(new modelMeshSignal(held.compact, null, member, modelMeshSignal.BYE, bye("left")));
             }
         }
         forget(held);
@@ -338,7 +355,7 @@ public final class meshNetwork {
         for (group held : mine) {
             for (String member : held.charter.members()) {
                 if (!member.equals(me)) {
-                    hif.signal(new modelMeshSignal(held.compact, null, member, modelMeshSignal.BYE, bye("closed")));
+                    signal(new modelMeshSignal(held.compact, null, member, modelMeshSignal.BYE, bye("closed")));
                 }
             }
         }
@@ -408,8 +425,12 @@ public final class meshNetwork {
     public void online() {
         events.execute(() -> {
             synchronized (meshNetwork.this) {
-                if (ensureCertificate() == null) {
+                final String missing = ensureCertificate();
+                if (missing == null) {
+                    log("flux ouvert et signé : on frappe aux membres de " + groups.size() + " groupe(s)");
                     for (group held : new ArrayList<>(groups.values())) knockAll(held);
+                } else {
+                    warn("flux ouvert, mais pas de certificat d'appareil : " + missing + " ; aucun lien tenté");
                 }
             }
         });
@@ -428,8 +449,13 @@ public final class meshNetwork {
     private void handle(modelMeshSignal signal) {
         final String from = signal.from();
         final modelMeshCharter charter = readCharter(signal.charter());
-        if (from == null || signal.kind() == null || charter == null) return;
+        if (from == null || signal.kind() == null || charter == null) {
+            warn("signal " + signal.kind() + " de " + shortId(from) + " ignoré : charte illisible ou incomplète");
+            return;
+        }
         final group held = groups.get(charter.group());
+        log("reçu " + signal.kind() + " de " + shortId(from) + " pour " + charter.group()
+                + (held == null ? " (groupe non tenu ici)" : ""));
         final JsonObject body = json(signal.body());
         switch (signal.kind()) {
             case modelMeshSignal.INVITE -> {
@@ -462,7 +488,10 @@ public final class meshNetwork {
                 knocked(held, from, flag(body, "back"), flag(body, "direct"));
             }
             case modelMeshSignal.OFFER -> {
-                if (held == null) return;
+                if (held == null) {
+                    warn("offre de " + shortId(from) + " ignorée : groupe non tenu ici");
+                    return;
+                }
                 adopt(held, signal.charter(), charter);
                 offered(held, from, text(body, "id"), text(body, "sdp"), flag(body, "direct"));
             }
@@ -474,6 +503,10 @@ public final class meshNetwork {
                         && current.id.equals(text(body, "id"))) {
                     current.answered = true;
                     current.rtc.accept(sdp);
+                } else {
+                    warn("réponse de " + shortId(from) + " ignorée : " + (current == null ? "aucun lien en cours"
+                            : !current.offerer ? "ce n'est pas nous qui offrons" : current.answered ? "déjà répondu"
+                            : "id ou sdp différent"));
                 }
             }
             case modelMeshSignal.BYE -> {
@@ -488,6 +521,7 @@ public final class meshNetwork {
             }
             case modelMeshSignal.ABSENT -> {
                 // the member is not on the stream: a link waiting for it goes
+                log(shortId(from) + " absent du flux de HiF (signal " + signal.body() + ")");
                 if (held != null) {
                     final link waiting = held.links.get(from);
                     if (waiting != null && !waiting.open) close(held, from);
@@ -502,6 +536,7 @@ public final class meshNetwork {
 
     private void refused(@Nullable group held, modelMeshCharter charter, String member, @Nullable String body) {
         final String reason = body == null ? "" : body.substring(body.indexOf(':') + 1);
+        warn("HiF refuse le signal vers " + shortId(member) + " : " + body);
         if (held == null) {
             listener.onProblem(charter.group(), member, reason);
             return;
@@ -542,11 +577,16 @@ public final class meshNetwork {
         final JsonObject body = new JsonObject();
         body.addProperty("back", back);
         body.addProperty("direct", allowDirect);
-        hif.signal(new modelMeshSignal(held.compact, null, member, modelMeshSignal.KNOCK, body.toString()));
+        signal(new modelMeshSignal(held.compact, null, member, modelMeshSignal.KNOCK, body.toString()));
     }
 
     private void knocked(group held, String from, boolean back, boolean direct) {
-        if (from.equals(me) || !held.charter.members().contains(from)) return;
+        if (from.equals(me) || !held.charter.members().contains(from)) {
+            warn("frappe de " + shortId(from) + " ignorée : pas membre de " + held.charter.group());
+            return;
+        }
+        log("frappe de " + shortId(from) + (back ? " (retour)" : "") + " : "
+                + (me.compareTo(from) < 0 ? "nous offrons" : back ? "il offrira" : "on frappe en retour, il offrira"));
         link current = held.links.get(from);
         if (!back && current != null) {
             // the member arrives again (it restarted): the old link is worth nothing
@@ -564,12 +604,14 @@ public final class meshNetwork {
         final boolean direct = allowDirect && peerDirect;
         final iceServers servers = ice();
         if (servers == null && !direct) {
+            warn("pas de lien avec " + shortId(peer) + " : relais indisponible et lien direct non permis");
             listener.onProblem(held.charter.group(), peer, "relay");
             return;
         }
         final link created = new link(peer, newId(), true);
         held.links.put(peer, created);
         created.rtc = engine.create(servers, !direct, events(held, created));
+        log("offre en préparation vers " + shortId(peer) + (direct ? " (direct permis)" : " (relais seul)"));
         final String groupId = held.charter.group();
         created.rtc.offer(sdp -> events.execute(() -> {
             synchronized (meshNetwork.this) {
@@ -579,24 +621,30 @@ public final class meshNetwork {
                 body.addProperty("id", created.id);
                 body.addProperty("sdp", sdp);
                 body.addProperty("direct", direct);
-                hif.signal(new modelMeshSignal(now.compact, null, peer, modelMeshSignal.OFFER, body.toString()));
+                signal(new modelMeshSignal(now.compact, null, peer, modelMeshSignal.OFFER, body.toString()));
             }
         }), failure -> failed(groupId, created));
     }
 
     private void offered(group held, String from, @Nullable String id, @Nullable String sdp, boolean direct) {
         // the member that sorts first offers: an offer the other way round is not followed
-        if (id == null || sdp == null || from.compareTo(me) >= 0 || !held.charter.members().contains(from)) return;
+        if (id == null || sdp == null || from.compareTo(me) >= 0 || !held.charter.members().contains(from)) {
+            warn("offre de " + shortId(from) + " ignorée : " + (id == null || sdp == null ? "id ou sdp absent"
+                    : from.compareTo(me) >= 0 ? "c'est nous qui offrons" : "pas membre"));
+            return;
+        }
         close(held, from);
         final boolean both = direct && allowDirect;
         final iceServers servers = ice();
         if (servers == null && !both) {
+            warn("pas de réponse à " + shortId(from) + " : relais indisponible et lien direct non permis");
             listener.onProblem(held.charter.group(), from, "relay");
             return;
         }
         final link created = new link(from, id, false);
         held.links.put(from, created);
         created.rtc = engine.create(servers, !both, events(held, created));
+        log("réponse en préparation pour " + shortId(from) + (both ? " (direct permis)" : " (relais seul)"));
         final String groupId = held.charter.group();
         created.rtc.answer(sdp, answer -> events.execute(() -> {
             synchronized (meshNetwork.this) {
@@ -605,7 +653,7 @@ public final class meshNetwork {
                 final JsonObject body = new JsonObject();
                 body.addProperty("id", id);
                 body.addProperty("sdp", answer);
-                hif.signal(new modelMeshSignal(now.compact, null, from, modelMeshSignal.ANSWER, body.toString()));
+                signal(new modelMeshSignal(now.compact, null, from, modelMeshSignal.ANSWER, body.toString()));
             }
         }), failure -> failed(groupId, created));
     }
@@ -615,6 +663,7 @@ public final class meshNetwork {
             synchronized (meshNetwork.this) {
                 final group held = groups.get(groupId);
                 if (held == null || held.links.get(failed.peer) != failed) return;
+                warn("lien avec " + shortId(failed.peer) + " en échec : description WebRTC refusée");
                 close(held, failed.peer);
                 listener.onProblem(groupId, failed.peer, "link");
             }
@@ -631,6 +680,7 @@ public final class meshNetwork {
                         final group now = groups.get(groupId);
                         if (now == null || now.links.get(owner.peer) != owner || owner.open) return;
                         owner.open = true;
+                        log("lien ouvert avec " + shortId(owner.peer) + " dans " + groupId);
                         listener.onLink(groupId, owner.peer, true);
                         hello(now, owner);
                     }
@@ -653,6 +703,11 @@ public final class meshNetwork {
                     synchronized (meshNetwork.this) {
                         final group now = groups.get(groupId);
                         if (now != null && now.links.get(owner.peer) == owner) {
+                            if (owner.open) {
+                                log("lien fermé avec " + shortId(owner.peer));
+                            } else {
+                                warn("lien avec " + shortId(owner.peer) + " fermé avant de s'ouvrir (ICE en échec : relais ou réseau injoignable ?)");
+                            }
                             now.links.remove(owner.peer);
                             if (owner.open) listener.onLink(groupId, owner.peer, false);
                         }
@@ -708,6 +763,7 @@ public final class meshNetwork {
             }
             case "msg" -> {
                 final String message = text(data, "doc");
+                log("message reçu de " + shortId(owner.peer) + " par le lien");
                 final String device = text(data, "device");
                 if (message != null && device != null) take(held, message, device);
             }
@@ -779,9 +835,12 @@ public final class meshNetwork {
         final String compact = meshDocument.sign(enumIdentityDocument.meshMessage, device, message).compact();
         store.message(held.charter.group(), me, seq, compact, certificate);
         final String envelope = envelope(compact, certificate);
+        int sent = 0;
         for (link current : held.links.values()) {
-            if (current.open && current.rtc != null) current.rtc.send(envelope);
+            if (current.open && current.rtc != null && current.rtc.send(envelope)) sent++;
         }
+        log(kind + " n°" + seq + " gardé et envoyé à " + sent + " membre(s) lié(s) sur "
+                + (held.charter.members().size() - 1));
         return message;
     }
 
@@ -957,10 +1016,40 @@ public final class meshNetwork {
         final result<iceServers> asked = hif.ice();
         if (asked.successful() && asked.value() != null) {
             ice = asked.value();
+            // the addresses only: the credentials never go to a journal
+            log("relais donné par HiF : " + ice.urls());
             return ice;
         }
         if ("off".equals(asked.reason())) iceOffUntil = now + ICE_OFF_MILLIS;
+        warn("relais refusé par HiF : " + asked.reason());
         return null;
+    }
+
+    // ================================================================== journal
+
+    /** Sends a signal over the stream and says so; false when the stream is not open. */
+    private boolean signal(modelMeshSignal signal) {
+        final boolean sent = hif.signal(signal);
+        if (sent) {
+            log("envoyé " + signal.kind() + " à " + shortId(signal.to()));
+        } else {
+            warn("non envoyé " + signal.kind() + " à " + shortId(signal.to()) + " : flux fermé ou sans clé mesh");
+        }
+        return sent;
+    }
+
+    private void log(String message) {
+        Journals.info(journal, TAG, message);
+    }
+
+    private void warn(String message) {
+        Journals.warn(journal, TAG, message, null);
+    }
+
+    /** The start of an account id: enough to tell the members apart in a journal. */
+    static String shortId(@Nullable String id) {
+        if (id == null) return "?";
+        return id.length() <= 10 ? id : id.substring(0, 10) + "…";
     }
 
     private String newId() {

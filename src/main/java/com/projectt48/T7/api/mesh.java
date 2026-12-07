@@ -76,8 +76,13 @@ public final class mesh {
      * @param me     the account
      * @param nameT8 this installation (written in the device certificate)
      */
+    public meshNetwork start(String me, String nameT8, meshStore store, rtcEngine engine, meshListener listener) {
+        return start(me, nameT8, store, engine, listener, com.projectt48.T7.host.Journal.SILENT);
+    }
+
+    /** The same, writing every step of the linking to {@code journal} (channel {@link meshNetwork#TAG}). */
     public synchronized meshNetwork start(String me, String nameT8, meshStore store, rtcEngine engine,
-                                          meshListener listener) {
+                                          meshListener listener, com.projectt48.T7.host.Journal journal) {
         final meshNetwork running = network;
         if (running != null) return running;
         final ScheduledExecutorService events = Executors.newSingleThreadScheduledExecutor(task -> {
@@ -86,7 +91,7 @@ public final class mesh {
             return thread;
         });
         final meshNetwork created = new meshNetwork(me, nameT8, server(), store, engine, listener, events,
-                System::currentTimeMillis);
+                System::currentTimeMillis, journal);
         created.start();
         executor = events;
         network = created;

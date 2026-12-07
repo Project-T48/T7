@@ -29,7 +29,7 @@ public final class VigilRegistry implements Vigils, VigilRun.Events {
     /** How a network starts on a client and stops: T7's route {@code mesh}, a fake in the tests. */
     interface Starter {
         @Nullable meshNetwork start(clientT7 client, String idUser, @Nullable String installation, meshStore files,
-                                    rtcEngine engine, meshListener listener);
+                                    rtcEngine engine, meshListener listener, Journal journal);
 
         void stop(clientT7 client);
     }
@@ -37,8 +37,8 @@ public final class VigilRegistry implements Vigils, VigilRun.Events {
     private static final Starter MESH = new Starter() {
         @Override
         public meshNetwork start(clientT7 client, String idUser, @Nullable String installation, meshStore files,
-                                 rtcEngine engine, meshListener listener) {
-            return client.mesh().start(idUser, installation, files, engine, listener);
+                                 rtcEngine engine, meshListener listener, Journal journal) {
+            return client.mesh().start(idUser, installation, files, engine, listener, journal);
         }
 
         @Override
@@ -109,7 +109,7 @@ public final class VigilRegistry implements Vigils, VigilRun.Events {
         final VigilRun run = new VigilRun(server, client, idUser, files, this, () -> starter.stop(client), journal);
         try {
             final @Nullable meshNetwork network = starter.start(client, idUser, host.installation(), files,
-                    host.engine(), run);
+                    host.engine(), run, journal);
             run.network(network);
             if (network != null) network.allowDirect(keeper.direct());
             shared = run;
