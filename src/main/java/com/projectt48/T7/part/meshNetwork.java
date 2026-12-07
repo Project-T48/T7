@@ -659,6 +659,18 @@ public final class meshNetwork {
             }
             case modelMeshSignal.KNOCK -> {
                 if (held == null) {
+                    // a group this account was in and left while the knocker was away (2026-12-07, hif-alpha: Cleo
+                    // left Big Essai's group while its creator was unreachable, and stayed a member there for good):
+                    // the departure is said again, and the creator takes this account out
+                    if (flag(body, "in") && charter.members().contains(me) && charter.members().contains(from)) {
+                        log("frappe de " + shortId(from) + " pour " + charter.group()
+                                + ", groupe quitté ici : départ redit");
+                        refusedGroups.add(charter.group());
+                        invitations.remove(charter.group());
+                        invitedAt.remove(charter.group());
+                        signal(new modelMeshSignal(signal.charter(), null, from, modelMeshSignal.BYE, bye("left")));
+                        return;
+                    }
                     // an invitation this device lost (it restarted before answering): a member's knock shows it again
                     if (charter.members().contains(me) && charter.members().contains(from)
                             && !refusedGroups.contains(charter.group())
@@ -771,6 +783,8 @@ public final class meshNetwork {
         final JsonObject body = new JsonObject();
         body.addProperty("back", back);
         body.addProperty("direct", allowDirect);
+        // whether the member is known to be in (T7 1.29.0): a member that does not hold the group any more left it
+        body.addProperty("in", in(held).contains(member));
         signal(new modelMeshSignal(held.compact, null, member, modelMeshSignal.KNOCK, body.toString()));
     }
 

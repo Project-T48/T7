@@ -639,6 +639,48 @@ public class meshNetworkTest {
         assertEquals(second, bob.network.groups().get(0).group());
     }
 
+    @Test
+    public void aMemberWhoLeftWhileTheCreatorWasAwayIsTakenOutAtTheNextKnock() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        final String group = groupOf(bob, ana);
+        // the creator is unreachable: no link, no stream
+        bob.network.stop();
+        bob.leaveStream();
+        pump();
+        ana.network.leave(group);
+        pump();
+        assertEquals("the departure was lost", List.of("bob", "ana"), bob.network.groups().get(0).members());
+        // ana's phone restarted meanwhile: what it left is not in its memory any more
+        final phone again = new phone("ana");
+        phones.put("ana", again);
+        again.store.copyFrom(ana.store);
+        again.network.start();
+        again.online = true;
+        bob.comeBack();
+        pump();
+        assertEquals(List.of("bob"), bob.network.groups().get(0).members());
+        assertTrue("no invitation shown again", again.network.invitations().isEmpty());
+        assertTrue(again.invites.isEmpty());
+    }
+
+    @Test
+    public void aKnockOfAnInvitationNotAnsweredStillShowsItAgain() {
+        final phone bob = phone("bob");
+        phone("ana");
+        final String group = bob.network.create(modelMeshCharter.CATCH_UP).value().group();
+        bob.network.invite(group, "ana");
+        pump();
+        final phone again = new phone("ana");
+        phones.put("ana", again);
+        again.network.start();
+        again.online = true;
+        bob.network.check();
+        pump();
+        assertEquals(1, again.network.invitations().size());
+        assertEquals(List.of("bob", "ana"), bob.network.groups().get(0).members());
+    }
+
     // ================================================================== helpers
 
     /** A group of the first phone, with the others in it and linked. */
