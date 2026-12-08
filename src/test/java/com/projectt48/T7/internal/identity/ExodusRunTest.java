@@ -17,6 +17,8 @@ import java.util.List;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertFalse;
 
 /**
  * The six steps of an Exodus, the two servers played by the test.
@@ -91,9 +93,12 @@ public class ExodusRunTest {
         }, store, Journal.SILENT);
     }
 
+    /** More calls that fail, with {@link #failReason}. */
+    private final java.util.Set<String> failing = new java.util.HashSet<>();
+
     private <T> result<T> answer(String call, T value) {
         calls.add(call);
-        return call.equals(failAt) ? result.failure(failReason) : result.success(value);
+        return call.equals(failAt) || failing.contains(call) ? result.failure(failReason) : result.success(value);
     }
 
     private final ExodusFlow.Progress progress = new ExodusFlow.Progress() {
@@ -143,6 +148,68 @@ public class ExodusRunTest {
         assertEquals(Arrays.asList("A:identity", "B:identity", "A:token", "B:export", "A:receipt", "A:moved",
                 "B:move"), calls);
         assertEquals("done https://b.hif.test/", seen.get(seen.size() - 1));
+    }
+
+    @Test
+    public void aReceiptWhoseStepFiveGotNoAnswerIsKeptAndOnlyThatStepIsAskedAgain() {
+        failing.add("A:receipt");
+        failing.add("A:moved");
+        failReason = "network";
+        flow.run("https://b.hif.test/", "ancien12", "nouveau12", progress);
+        assertEquals("failed MOVE network", seen.get(seen.size() - 1));
+        assertNull("no move yet", flow.pending());
+        assertNotNull("the receipt is kept", kept());
+
+        // the next attempt, even with another address typed, asks step 5 again with that receipt, for its server
+        calls.clear();
+        seen.clear();
+        failing.clear();
+        flow.run("https://c.hif.test/", "", "", progress);
+        assertEquals(Arrays.asList("A:receipt", "B:move"), calls);
+        assertEquals("https://b.hif.test/", newServerAsked);
+        assertEquals(Arrays.asList("MOVE", "COMPLETE", "done https://b.hif.test/"), seen);
+        assertNull(kept());
+    }
+
+    @Test
+    public void aKeptReceiptIsResumedWithoutTheForm() {
+        // the phone switched off after step 4: at the next start the host resumes, no password asked again
+        failing.add("A:receipt");
+        failing.add("A:moved");
+        failReason = "network";
+        flow.run("https://b.hif.test/", "ancien12", "nouveau12", progress);
+        assertEquals("https://b.hif.test/", flow.keptServer());
+
+        calls.clear();
+        seen.clear();
+        failing.clear();
+        assertTrue(flow.resume(progress));
+        assertEquals(Arrays.asList("A:receipt", "B:move"), calls);
+        assertEquals(Arrays.asList("MOVE", "COMPLETE", "done https://b.hif.test/"), seen);
+        assertNull(flow.keptServer());
+        seen.clear();
+        assertFalse("nothing kept any more", flow.resume(progress));
+        assertTrue(seen.isEmpty());
+    }
+
+    @Test
+    public void aReceiptTheOldMasterNeverSignedForIsDropped() {
+        failing.add("A:receipt");
+        failing.add("A:moved");
+        failReason = "none";
+        flow.run("https://b.hif.test/", "ancien12", "nouveau12", progress);
+        assertEquals("failed MOVE none", seen.get(seen.size() - 1));
+        assertNull("the next attempt starts again from step 1", kept());
+    }
+
+    @Test
+    public void onlyTheOldMastersOwnRefusalsAreFinal() {
+        assertTrue(ExodusRun.refusedForGood("none"));
+        assertTrue(ExodusRun.refusedForGood("expired"));
+        assertTrue(ExodusRun.refusedForGood("documentRefused:SIGNATURE"));
+        assertFalse(ExodusRun.refusedForGood("identity"));
+        assertFalse(ExodusRun.refusedForGood("network"));
+        assertFalse(ExodusRun.refusedForGood(null));
     }
 
     @Test

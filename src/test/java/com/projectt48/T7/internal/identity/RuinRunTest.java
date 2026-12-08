@@ -161,6 +161,17 @@ public class RuinRunTest {
     }
 
     @Test
+    public void aReturnAlreadySignedEndsWithoutSigningAgain() {
+        // the answer of an earlier return lost on the way: the old master says it is the master (review 2026-12-08)
+        state = new formerState(RuinRun.MASTER, 4, false);
+        run(RuinFlow.Choice.RETURN);
+        assertEquals(List.of("A:login", "A:state"), calls);
+        assertNull(failedStep);
+        assertEquals(RuinFlow.Choice.RETURN, done);
+        assertTrue(closed);
+    }
+
+    @Test
     public void aSecondaryHasNothingLeftToChoose() {
         state = new formerState(RuinFlow.SECONDARY, 3, false);
         run(RuinFlow.Choice.DELETE);

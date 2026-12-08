@@ -41,11 +41,9 @@ public final class ExodusRun implements ExodusFlow {
 
     @Override
     public void run(String newServer, String password, @Nullable String otp, String newPassword, Progress progress) {
-        final @Nullable ExodusMove kept = pending();
-        if (kept != null) {
-            finish(kept, progress);
-            return;
-        }
+        // a move kept (step 6 left), or a receipt kept from an attempt whose step 5 got no answer: only what is left
+        // is asked, nothing before it, to the server it was for
+        if (resume(progress)) return;
         final NewServer target = servers.apply(newServer);
 
         progress.step(Step.IDENTITY);
@@ -73,14 +71,50 @@ public final class ExodusRun implements ExodusFlow {
             progress.failed(Step.RECEIPT, reason(receipt));
             return;
         }
+        // kept before step 5: if its answer is lost, the old master may have let go already, and only this receipt
+        // gets the move back (without it the account would wait 30 days on the new server, review of 2026-12-08)
+        stored.save(ExodusFile.ofReceipt(newServer, receipt.value()));
+        depart(newServer, receipt.value(), progress);
+    }
+
+    @Override
+    public @Nullable String keptServer() {
+        final @Nullable ExodusFile file = stored.load();
+        if (file == null) return null;
+        final @Nullable ExodusMove move = file.move();
+        if (move != null) return move.server();
+        return file.receipt() == null ? null : file.server();
+    }
+
+    @Override
+    public boolean resume(Progress progress) {
+        final @Nullable ExodusFile file = stored.load();
+        if (file == null) return false;
+        final @Nullable ExodusMove move = file.move();
+        if (move != null) {
+            finish(move, progress);
+            return true;
+        }
+        final @Nullable List<String> receipt = file.receipt();
+        final @Nullable String server = file.server();
+        if (receipt == null || server == null) return false;
+        depart(server, receipt, progress);
+        return true;
+    }
+
+    /** Step 5 with the receipt of {@code newServer}, then step 6. */
+    private void depart(String newServer, List<String> receipt, Progress progress) {
         progress.step(Step.MOVE);
-        result<List<String>> move = oldMaster.depart(receipt.value());
+        result<List<String>> move = oldMaster.depart(receipt);
         if (!succeeded(move)) {
             // the move may well be signed and its answer lost: the old master erased the account, the receipt asks
-            final result<List<String>> again = oldMaster.departed(receipt.value());
+            final result<List<String>> again = oldMaster.departed(receipt);
             if (succeeded(again)) {
                 move = again;
             } else {
+                // the old master never signed for this receipt (no export waiting, expired, another code): the
+                // receipt is worth nothing, the next attempt starts again from step 1; otherwise it is kept
+                if (refusedForGood(reason(move)) && refusedForGood(reason(again))) stored.remove();
                 progress.failed(Step.MOVE, reason(move));
                 return;
             }
@@ -89,6 +123,15 @@ public final class ExodusRun implements ExodusFlow {
         // the old master let go: the move is kept before the new server is asked to take it
         stored.save(new ExodusFile(signed));
         finish(signed, progress);
+    }
+
+    /** A refusal of the old master that a later attempt with the same receipt cannot change (HiF's own codes). */
+    static boolean refusedForGood(@Nullable String reason) {
+        if (reason == null) return false;
+        return switch (reason) {
+            case "none", "expired", "code", "unknown" -> true;
+            default -> reason.startsWith("documentRefused:");
+        };
     }
 
     @Override

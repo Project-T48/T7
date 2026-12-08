@@ -160,10 +160,36 @@ public class EmergencyExodusRunTest {
     @Test
     public void aRefusedOfferStopsBeforeTheConsent() {
         failAt = "offer";
-        failReason = "selfMaster";
+        failReason = "server_full";
         run();
         assertEquals(List.of("offer"), calls);
         assertEquals("OFFER", failedStep);
+        assertEquals("server_full", failedReason);
+        assertNull(former);
+    }
+
+    @Test
+    public void aServerThatTookOverAlreadyEndsTheEmergencyAndKeepsTheRuin() {
+        // an earlier attempt went through, its answer lost on the way (review of 2026-12-08)
+        failAt = "offer";
+        failReason = "selfMaster";
+        run();
+        assertEquals(List.of("offer"), calls);
+        assertNull(failedStep);
+        assertEquals(NEW, doneServer);
+        assertEquals("its choices are offered when it answers again", OLD, former);
+    }
+
+    @Test
+    public void theOldMasterItselfIsNoEmergencyTarget() {
+        kept = Ark.of(new identityHeld("hif1abc", 1, "ca.r.d", "co.p.y", List.of("bi.r.th", "mo.v.e"),
+                List.of("ro.ta.tion")), NEW + "/");
+        failAt = "offer";
+        failReason = "selfMaster";
+        run();
+        assertEquals("OFFER", failedStep);
         assertEquals("selfMaster", failedReason);
+        assertNull(doneServer);
+        assertNull(former);
     }
 }

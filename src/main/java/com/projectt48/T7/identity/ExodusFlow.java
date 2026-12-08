@@ -25,9 +25,9 @@ import java.util.function.Function;
  * </ol>
  *
  * <p>Nothing is final before step 5: a failure there leaves the old master as it was, and the next attempt starts
- * again from step 1 (each server replaces its migration in progress). From step 5 the old master has let go: the move
- * is kept in the host's store ({@link #STORE_KEY}) before anything else, and only step 6 is attempted until the new
- * server takes it.
+ * again from step 1 (each server replaces its migration in progress). The receipt of step 4 is kept in the host's store
+ * ({@link #STORE_KEY}) just before step 5, whose answer may be lost after the old master let go; from step 5 the move
+ * is kept in its place, and only step 6 is attempted until the new server takes it ({@link #resume}).
  *
  * <p>Every call blocks: the host runs them on a thread of its own.
  *
@@ -35,7 +35,10 @@ import java.util.function.Function;
  */
 public interface ExodusFlow {
 
-    /** The key of the signed move in the host's {@link Store} (JSON), present only between steps 5 and 6. */
+    /**
+     * The key in the host's {@link Store} (JSON) of what the Exodus keeps: the receipt of the new server just before
+     * step 5, then the signed move between steps 5 and 6.
+     */
     String STORE_KEY = "exodus";
 
     enum Step {IDENTITY, TOKEN, EXPORT, RECEIPT, MOVE, COMPLETE}
@@ -97,4 +100,17 @@ public interface ExodusFlow {
 
     /** Step 6 only: the kept move to its server. */
     void finish(ExodusMove move, Progress progress);
+
+    /**
+     * The server of what an earlier attempt kept, if anything: the move (step 6 left), or the receipt of the new
+     * server when the answer of step 5 was lost (step 5 asked again, then step 6). {@code null} when nothing is kept:
+     * the next attempt starts from step 1 (review of 2026-12-08).
+     */
+    @Nullable String keptServer();
+
+    /**
+     * Carries again what an earlier attempt kept, without the form: step 5 with the kept receipt then step 6, or step
+     * 6 with the kept move; blocks. {@code false}, and nothing told to {@code progress}, when nothing is kept.
+     */
+    boolean resume(Progress progress);
 }

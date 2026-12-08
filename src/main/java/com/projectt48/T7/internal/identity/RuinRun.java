@@ -15,6 +15,9 @@ import static com.projectt48.T7.internal.identity.Answers.succeeded;
 /** The {@link RuinFlow}. */
 public final class RuinRun implements RuinFlow {
 
+    /** HiF's state of an identity it is the master of. */
+    static final String MASTER = "master";
+
     private final Current current;
     private final Function<String, Former> formers;
 
@@ -44,6 +47,12 @@ public final class RuinRun implements RuinFlow {
             }
             if (SECONDARY.equals(state.value().state())) {
                 progress.failed(Step.STATE, SECONDARY);
+                return;
+            }
+            // the return already signed by an earlier attempt whose answer was lost: the old master is the master
+            // again (HiF answers so when the phone still holds the emergency chain; review of 2026-12-08)
+            if (choice == Choice.RETURN && MASTER.equals(state.value().state())) {
+                progress.done(choice, former);
                 return;
             }
             if (!chosen(old, choice, state.value(), password, otp, progress)) return;
