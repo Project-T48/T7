@@ -87,7 +87,7 @@ public final class clientT7 {
         this.reports = new reports(this.transport);
         this.server = new server(this.transport);
         this.resources = new resources(baseUrl, network, session, obsolete, origin);
-        this.identity = new identity(this.transport, session);
+        this.identity = new identity(this.transport, session, this.resources);
         this.alertHistory = new alertHistory(this.transport);
         this.mesh = new mesh(this.transport, this.stream);
     }

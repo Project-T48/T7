@@ -64,6 +64,26 @@ public class identityTest {
     }
 
     @Test
+    public void anEntryMayAskThePhotoOfThePublicIdentityWhichIsThenNamedThere() {
+        // HiF owner, 2026-12-08: the secondary keeps the photo only if its bytes have the digest the master signed
+        final String path = "RessourceUser/hif1abc/ressources_Profil/avatar.jpg";
+        final fakeServer server = new fakeServer()
+                .answer("identityEnter", fakeServer.ok("\"Session\":[{\"token\":\"tB\",\"idUser\":\"hif1abc\",\"version\":2,"
+                        + "\"circle\":\"c3\",\"master\":\"https://a.hif.test\",\"online\":true,\"unverified\":false,"
+                        + "\"photoWanted\":true}]"))
+                .answer("identityPhoto", fakeServer.ok(""))
+                .answer("identityPhoto", fakeServer.refused("photoDigest"));
+        final fakeServer.memory session = new fakeServer.memory(null, null);
+        final identity identity = new identity(server.transport(session), session);
+        assertTrue(identity.enter(List.of("b", "c", "t")).value().photoWanted());
+        assertTrue(identity.attachPhoto(path).successful());
+        assertEquals(path, server.requests.get(1).form().get("photo"));
+        assertEquals("tB", server.requests.get(1).token());
+        assertEquals("photoDigest", identity.attachPhoto(path).reason());
+        assertFalse("nothing to send it with", identity.givePhoto(new java.io.File("absent.jpg"), "image/jpeg").successful());
+    }
+
+    @Test
     public void aRefusedEntryKeepsItsStableReason() {
         final fakeServer server = new fakeServer().answer("identityEnter", fakeServer.refused("entryRefused:REPLAYED"));
         final fakeServer.memory session = new fakeServer.memory(null, null);

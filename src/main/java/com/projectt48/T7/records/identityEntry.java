@@ -14,6 +14,14 @@ package com.projectt48.T7.records;
  * @param master     l'adresse du maître actuel
  * @param online     l'utilisateur était connecté au maître quand la fiche a été signée
  * @param unverified migration d'urgence qu'aucun serveur de confiance du secondaire n'a contresignée
+ * @param photoWanted the photo the card announces is missing on that secondary: the host gives it
+ *                    ({@code identity.givePhoto}, HiF owner 2026-12-08); {@code false} from a HiF that does not say it
  */
-public record identityEntry(String idUser, long version, String circle, String master, boolean online, boolean unverified) {
+public record identityEntry(String idUser, long version, String circle, String master, boolean online, boolean unverified,
+                            boolean photoWanted) {
+
+    /** An entry whose secondary asks no photo. */
+    public identityEntry(String idUser, long version, String circle, String master, boolean online, boolean unverified) {
+        this(idUser, version, circle, master, online, unverified, false);
+    }
 }

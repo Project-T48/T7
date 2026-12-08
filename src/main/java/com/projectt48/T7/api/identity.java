@@ -19,6 +19,7 @@ import com.projectt48.T7.records.identityHeld;
 import com.projectt48.T7.records.migrationExport;
 import com.projectt48.T7.records.result;
 import com.projectt48.T7.records.serverResponse;
+import com.projectt48.T7.records.uploadResult;
 import org.jspecify.annotations.Nullable;
 
 import java.nio.charset.StandardCharsets;
@@ -46,10 +47,17 @@ public final class identity {
 
     private final transport transport;
     private final sessionStorage session;
+    /** Where the photo of the public identity is sent; {@code null} for an identity built without them (tests). */
+    private final @Nullable resources files;
 
     identity(transport transport, sessionStorage session) {
+        this(transport, session, null);
+    }
+
+    identity(transport transport, sessionStorage session, @Nullable resources files) {
         this.transport = transport;
         this.session = session;
+        this.files = files;
     }
 
     /**
@@ -118,8 +126,42 @@ public final class identity {
         if (token == null || token.isBlank() || idUser == null) return result.failure(serverResponse.REASON_UNREADABLE);
         session.sessionToken(token);
         session.renewalToken(null);
+        // a HiF before 2026-12-08 does not say it: no photo asked
+        final boolean photoWanted = entered.has("photoWanted") && !entered.get("photoWanted").isJsonNull()
+                && entered.get("photoWanted").getAsBoolean();
         return result.success(new identityEntry(idUser, entered.get("version").getAsLong(), text(entered, "circle"),
-                text(entered, "master"), entered.get("online").getAsBoolean(), entered.get("unverified").getAsBoolean()));
+                text(entered, "master"), entered.get("online").getAsBoolean(), entered.get("unverified").getAsBoolean(),
+                photoWanted));
+    }
+
+    // ---------------------------------------------------------------- the public identity (HiF owner, 2026-12-08)
+
+    /**
+     * On a secondary, after an entry that asked it ({@link identityEntry#photoWanted}): sends the photo of the public
+     * identity, the very bytes the master keeps (the secondary keeps it only if they have the digest the master signed
+     * in the card), then names it. Failure reasons: those of the upload ({@code upload:} and its outcome), {@code photo}
+     * (not a file of this account there), {@code photoDigest} (other bytes than the master's, or no photo asked),
+     * {@code identity}.
+     *
+     * @param photo     the photo as the master serves it, unchanged
+     * @param mediaType its type ({@code image/jpeg}…)
+     */
+    public result<Boolean> givePhoto(java.io.File photo, String mediaType) {
+        final resources sending = files;
+        if (sending == null) return result.failure(serverResponse.REASON_UNREADABLE);
+        final uploadResult sent = sending.upload(resources.PROFILE_DIR, resources.PROFILE_PHOTO_NAME, photo, mediaType, null)
+                .result();
+        if (!sent.successful() || sent.path() == null) return result.failure(UPLOAD + sent.outcome());
+        return attachPhoto(sent.path());
+    }
+
+    /** Prefix of a {@link #givePhoto} that failed at the upload; the rest is the {@code uploadOutcome}. */
+    public static final String UPLOAD = "upload:";
+
+    /** Names the photo already sent there ({@code /identityPhoto}); see {@link #givePhoto}. */
+    public result<Boolean> attachPhoto(String path) {
+        final serverResponse response = transport.call("identityPhoto", Map.of("photo", path == null ? "" : path));
+        return response.successful() ? result.success(Boolean.TRUE) : result.failure(response.reason());
     }
 
     // ---------------------------------------------------------------- the device key (HiF IDENTITY.md §5.7)
