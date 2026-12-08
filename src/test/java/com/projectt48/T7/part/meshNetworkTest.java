@@ -29,6 +29,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -407,6 +408,8 @@ public class meshNetworkTest {
         final phone bob = phone("bob");
         final phone ana = phone("ana");
         bob.network.allowDirect(true);
+        // the relay in reserve (2026-12-08): without the box, bob would refuse ana's relay-only link
+        bob.network.relayFallback(true);
         final String group = groupOf(bob, ana);
         assertTrue("ana did not allow it", wire.relayOnly);
         ana.network.allowDirect(true);
@@ -417,6 +420,85 @@ public class meshNetworkTest {
         pump();
         assertTrue(ana.linked.contains(group + ":bob"));
         assertFalse("both allowed it", wire.relayOnly);
+    }
+
+    /** Owner, 2026-12-08: the link follows what each phone asked; the relay only with the box ticked. */
+    @Test
+    public void thePathFollowsWhatBothPhonesAsked() {
+        // my direct, my relay, its direct, its relay
+        assertEquals(meshNetwork.PATH_RELAY, meshNetwork.path(false, true, false, true));
+        assertEquals(meshNetwork.PATH_RELAY, meshNetwork.path(false, true, true, true));
+        assertEquals(meshNetwork.PATH_BOTH, meshNetwork.path(true, true, true, true));
+        assertEquals("one never takes the relay", meshNetwork.PATH_DIRECT, meshNetwork.path(true, false, true, true));
+        assertEquals(meshNetwork.PATH_DIRECT, meshNetwork.path(true, false, true, false));
+        assertNull("direct only against relay only", meshNetwork.path(true, false, false, true));
+        assertNull(meshNetwork.path(false, true, true, false));
+    }
+
+    @Test
+    public void aDirectOnlyLinkTakesNoRelayCandidate() {
+        final String sdp = "v=0\r\na=candidate:1 1 udp 2122260223 10.0.0.2 5000 typ host\r\n"
+                + "a=candidate:2 1 udp 8331263 1.2.3.4 3478 typ relay raddr 0.0.0.0 rport 0\r\n"
+                + "a=candidate:3 1 udp 1686052607 5.6.7.8 6000 typ srflx raddr 10.0.0.2 rport 5000\r\n";
+        final String kept = meshNetwork.withoutRelay(sdp);
+        assertFalse(kept.contains("typ relay"));
+        assertTrue(kept.contains("typ host") && kept.contains("typ srflx"));
+        assertTrue(kept.startsWith("v=0\r\n") && kept.endsWith("\r\n"));
+    }
+
+    @Test
+    public void directWithoutTheBoxGivesWebRtcNoRelay() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        bob.network.allowDirect(true);
+        ana.network.allowDirect(true);
+        ana.network.relayFallback(true);
+        final String group = groupOf(bob, ana);
+        assertTrue(bob.linked.contains(group + ":ana"));
+        assertFalse(wire.relayOnly);
+        assertNull("bob never takes the relay: STUN only, and the fake HiF has none", wire.lastIce);
+    }
+
+    @Test
+    public void directWithTheBoxOnBothSidesKeepsTheRelayInReserve() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        bob.network.allowDirect(true);
+        bob.network.relayFallback(true);
+        ana.network.allowDirect(true);
+        ana.network.relayFallback(true);
+        final String group = groupOf(bob, ana);
+        assertTrue(bob.linked.contains(group + ":ana"));
+        assertFalse(wire.relayOnly);
+        assertNotNull(wire.lastIce);
+        assertTrue(wire.lastIce.urls().contains("turn:hif:3478"));
+    }
+
+    @Test
+    public void directOnlyAgainstRelayOnlyMakesNoLinkAndSaysWhy() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        bob.network.allowDirect(true);
+        final String group = groupOf(bob, ana);
+        assertFalse(bob.linked.contains(group + ":ana"));
+        assertEquals("one open link", 0, wire.open());
+        final List<String> said = new ArrayList<>(bob.problems);
+        said.addAll(ana.problems);
+        assertTrue(said.toString(), said.contains(group + ":ana:relay-only") || said.contains(group + ":bob:direct-only"));
+    }
+
+    @Test
+    public void aDirectThatCannotBeMadeWithoutTheBoxSaysSo() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        bob.network.allowDirect(true);
+        ana.network.allowDirect(true);
+        wire.failAll = true;
+        final String group = groupOf(bob, ana);
+        assertFalse(bob.linked.contains(group + ":ana"));
+        final List<String> said = new ArrayList<>(bob.problems);
+        said.addAll(ana.problems);
+        assertTrue(said.toString(), said.contains(group + ":ana:direct") || said.contains(group + ":bob:direct"));
     }
 
     @Test
@@ -961,6 +1043,10 @@ public class meshNetworkTest {
         final Map<String, fakePeer> peers = new HashMap<>();
         int links;
         boolean relayOnly;
+        /** The servers the last peer was made with. */
+        @Nullable iceServers lastIce;
+        /** The ICE checks of every link fail: the links close before opening. */
+        boolean failAll;
         /** What the relay test answers; {@code null}: the engine cannot tell (the default of rtcEngine). */
         @Nullable Boolean relayReached;
         private int next;
@@ -976,6 +1062,7 @@ public class meshNetworkTest {
                 @Override
                 public peer create(@Nullable iceServers ice, boolean relayOnly, events events) {
                     fakeWire.this.relayOnly = relayOnly;
+                    fakeWire.this.lastIce = ice;
                     final fakePeer created = new fakePeer("p" + (++next), account, events);
                     peers.put(created.id, created);
                     return created;
@@ -1042,6 +1129,11 @@ public class meshNetworkTest {
             public void accept(String answer) {
                 final fakePeer answerer = peers.get(answer.substring("answer:".length()));
                 if (answerer == null || answerer != other || closed || answerer.closed) return;
+                if (failAll) {
+                    queue.add(events::onClosed);
+                    queue.add(answerer.events::onClosed);
+                    return;
+                }
                 links++;
                 open = true;
                 answerer.open = true;

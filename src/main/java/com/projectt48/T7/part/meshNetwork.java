@@ -102,10 +102,22 @@ public final class meshNetwork {
     private final Journal journal;
     private final SecureRandom random = new SecureRandom();
 
+    /** The path of a link: both ways, ICE choosing (the direct first, the relay when it fails). */
+    static final String PATH_BOTH = "both";
+    /** The path of a link: direct only, no relay server given to WebRTC and no relay candidate taken. */
+    static final String PATH_DIRECT = "direct";
+    /** The path of a link: the relay only, the address of this device hidden. */
+    static final String PATH_RELAY = "relay";
+
     /** The journal channel of the serverless groups (Logcat tag on Android). */
     public static final String TAG = "T7Mesh";
 
     private volatile boolean allowDirect;
+    /**
+     * With the direct links allowed, the relay of HiF is taken when the direct cannot be made (owner, 2026-12-08: « une
+     * petite case […] permettre le rattrapage si le direct n'est pas disponible »); without it, never the relay.
+     */
+    private volatile boolean relayFallback;
     /** « Qui peut m'inviter » (owner, 2026-12-08): {@code false} declines every new invitation at once. */
     private volatile boolean acceptInvitations = true;
     private boolean started;
@@ -163,6 +175,8 @@ public final class meshNetwork {
         final String id;
         final boolean offerer;
         rtcEngine.@Nullable peer rtc;
+        /** {@link #PATH_BOTH}, {@link #PATH_DIRECT} or {@link #PATH_RELAY}. */
+        String path = PATH_BOTH;
         boolean open;
         boolean answered;
         /** The certificate the member presented in its hello, once checked. */
@@ -230,6 +244,57 @@ public final class meshNetwork {
     /** Lets the links go direct (the device address shown to the member) when the member allows it too. */
     public void allowDirect(boolean allow) {
         this.allowDirect = allow;
+    }
+
+    /**
+     * With the direct links allowed: {@code true} takes the relay of HiF when the direct cannot be made with a member,
+     * {@code false} never (owner, 2026-12-08: the link follows what was asked, « jamais de relais »).
+     */
+    public void relayFallback(boolean fallback) {
+        this.relayFallback = fallback;
+    }
+
+    /** Does this device accept links through the relay? Always without the direct; with it, only with the fallback. */
+    private boolean acceptsRelay() {
+        return !allowDirect || relayFallback;
+    }
+
+    /**
+     * The path of a link (owner, 2026-12-08: the connection follows what each phone asked). The direct needs both
+     * phones to allow it (each one's address is shown to the other); the relay needs both to accept it (everything
+     * passes through HiF). {@code null} when nothing fits: one only accepts the direct, the other only the relay.
+     */
+    static @Nullable String path(boolean myDirect, boolean myRelay, boolean peerDirect, boolean peerRelay) {
+        final boolean direct = myDirect && peerDirect;
+        final boolean relay = myRelay && peerRelay;
+        if (direct && relay) return PATH_BOTH;
+        if (direct) return PATH_DIRECT;
+        if (relay) return PATH_RELAY;
+        return null;
+    }
+
+    /** Why there is no path with a member: it only accepts the direct, or only the relay. */
+    private static String noPath(boolean myDirect, boolean peerDirect) {
+        return peerDirect && !myDirect ? "direct-only" : "relay-only";
+    }
+
+    /** The relay candidates out of a description: a direct-only link takes none, even from an older member. */
+    static String withoutRelay(String sdp) {
+        final StringBuilder kept = new StringBuilder();
+        for (String line : sdp.split("\r\n", -1)) {
+            if (line.startsWith("a=candidate:") && line.contains(" typ relay")) continue;
+            if (kept.length() > 0) kept.append("\r\n");
+            kept.append(line);
+        }
+        return kept.toString();
+    }
+
+    /** STUN only, never the relay: the device learns its public address and nothing passes through HiF. */
+    private static @Nullable iceServers stunOnly(@Nullable iceServers servers) {
+        if (servers == null) return null;
+        final List<String> stun = new ArrayList<>();
+        for (String url : servers.urls()) if (url.startsWith("stun:")) stun.add(url);
+        return stun.isEmpty() ? null : new iceServers(stun, servers.username(), servers.credential(), servers.expiresAt());
     }
 
     /**
@@ -701,7 +766,7 @@ public final class meshNetwork {
                     return;
                 }
                 adopt(held, signal.charter(), charter);
-                knocked(held, from, flag(body, "back"), flag(body, "direct"));
+                knocked(held, from, flag(body, "back"), flag(body, "direct"), relayFlag(body));
             }
             case modelMeshSignal.OFFER -> {
                 if (held == null) {
@@ -709,7 +774,7 @@ public final class meshNetwork {
                     return;
                 }
                 adopt(held, signal.charter(), charter);
-                offered(held, from, text(body, "id"), text(body, "sdp"), flag(body, "direct"));
+                offered(held, from, text(body, "id"), text(body, "sdp"), flag(body, "direct"), relayFlag(body));
             }
             case modelMeshSignal.ANSWER -> {
                 if (held == null) return;
@@ -718,7 +783,7 @@ public final class meshNetwork {
                 if (current != null && current.offerer && !current.answered && current.rtc != null && sdp != null
                         && current.id.equals(text(body, "id"))) {
                     current.answered = true;
-                    current.rtc.accept(sdp);
+                    current.rtc.accept(PATH_DIRECT.equals(current.path) ? withoutRelay(sdp) : sdp);
                 } else {
                     warn("réponse de " + shortId(from) + " ignorée : " + (current == null ? "aucun lien en cours"
                             : !current.offerer ? "ce n'est pas nous qui offrons" : current.answered ? "déjà répondu"
@@ -803,12 +868,13 @@ public final class meshNetwork {
         final JsonObject body = new JsonObject();
         body.addProperty("back", back);
         body.addProperty("direct", allowDirect);
+        body.addProperty("relay", acceptsRelay());
         // whether the member is known to be in (T7 1.29.0): a member that does not hold the group any more left it
         body.addProperty("in", in(held).contains(member));
         signal(new modelMeshSignal(held.compact, null, member, modelMeshSignal.KNOCK, body.toString()));
     }
 
-    private void knocked(group held, String from, boolean back, boolean direct) {
+    private void knocked(group held, String from, boolean back, boolean direct, boolean relay) {
         if (from.equals(me) || !held.charter.members().contains(from)) {
             warn("frappe de " + shortId(from) + " ignorée : pas membre de " + held.charter.group());
             return;
@@ -822,24 +888,32 @@ public final class meshNetwork {
             current = null;
         }
         if (me.compareTo(from) < 0) {
-            if (current == null) offer(held, from, direct);
+            if (current == null) offer(held, from, direct, relay);
         } else if (!back) {
             knock(held, from, true);
         }
     }
 
-    private void offer(group held, String peer, boolean peerDirect) {
-        final boolean direct = allowDirect && peerDirect;
-        final iceServers servers = ice();
-        if (servers == null && !direct) {
+    private void offer(group held, String peer, boolean peerDirect, boolean peerRelay) {
+        final String path = path(allowDirect, acceptsRelay(), peerDirect, peerRelay);
+        if (path == null) {
+            warn("pas de lien avec " + shortId(peer) + " : " + (peerDirect ? "il n'accepte que le direct, ici le relais seul"
+                    : "il n'accepte que le relais, ici le direct sans relais"));
+            listener.onProblem(held.charter.group(), peer, noPath(allowDirect, peerDirect));
+            return;
+        }
+        final boolean direct = !PATH_RELAY.equals(path);
+        final iceServers servers = PATH_DIRECT.equals(path) ? stunOnly(ice()) : ice();
+        if (servers == null && PATH_RELAY.equals(path)) {
             warn("pas de lien avec " + shortId(peer) + " : relais indisponible et lien direct non permis");
             listener.onProblem(held.charter.group(), peer, "relay");
             return;
         }
         final link created = new link(peer, newId(), true);
+        created.path = path;
         held.links.put(peer, created);
         created.rtc = engine.create(servers, !direct, events(held, created));
-        log("offre en préparation vers " + shortId(peer) + (direct ? " (direct permis)" : " (relais seul)"));
+        log("offre en préparation vers " + shortId(peer) + " (" + said(path) + ")");
         final String groupId = held.charter.group();
         created.rtc.offer(sdp -> events.execute(() -> {
             synchronized (meshNetwork.this) {
@@ -849,12 +923,14 @@ public final class meshNetwork {
                 body.addProperty("id", created.id);
                 body.addProperty("sdp", sdp);
                 body.addProperty("direct", direct);
+                body.addProperty("relay", acceptsRelay());
                 signal(new modelMeshSignal(now.compact, null, peer, modelMeshSignal.OFFER, body.toString()));
             }
         }), failure -> failed(groupId, created));
     }
 
-    private void offered(group held, String from, @Nullable String id, @Nullable String sdp, boolean direct) {
+    private void offered(group held, String from, @Nullable String id, @Nullable String sdp, boolean direct,
+                         boolean relay) {
         // the member that sorts first offers: an offer the other way round is not followed
         if (id == null || sdp == null || from.compareTo(me) >= 0 || !held.charter.members().contains(from)) {
             warn("offre de " + shortId(from) + " ignorée : " + (id == null || sdp == null ? "id ou sdp absent"
@@ -862,19 +938,27 @@ public final class meshNetwork {
             return;
         }
         close(held, from);
-        final boolean both = direct && allowDirect;
-        final iceServers servers = ice();
-        if (servers == null && !both) {
+        final String path = path(allowDirect, acceptsRelay(), direct, relay);
+        if (path == null) {
+            warn("pas de réponse à " + shortId(from) + " : " + (direct ? "il n'accepte que le direct, ici le relais seul"
+                    : "il n'accepte que le relais, ici le direct sans relais"));
+            listener.onProblem(held.charter.group(), from, noPath(allowDirect, direct));
+            return;
+        }
+        final boolean both = !PATH_RELAY.equals(path);
+        final iceServers servers = PATH_DIRECT.equals(path) ? stunOnly(ice()) : ice();
+        if (servers == null && PATH_RELAY.equals(path)) {
             warn("pas de réponse à " + shortId(from) + " : relais indisponible et lien direct non permis");
             listener.onProblem(held.charter.group(), from, "relay");
             return;
         }
         final link created = new link(from, id, false);
+        created.path = path;
         held.links.put(from, created);
         created.rtc = engine.create(servers, !both, events(held, created));
-        log("réponse en préparation pour " + shortId(from) + (both ? " (direct permis)" : " (relais seul)"));
+        log("réponse en préparation pour " + shortId(from) + " (" + said(path) + ")");
         final String groupId = held.charter.group();
-        created.rtc.answer(sdp, answer -> events.execute(() -> {
+        created.rtc.answer(PATH_DIRECT.equals(path) ? withoutRelay(sdp) : sdp, answer -> events.execute(() -> {
             synchronized (meshNetwork.this) {
                 final group now = groups.get(groupId);
                 if (now == null || now.links.get(from) != created) return;
@@ -941,6 +1025,10 @@ public final class meshNetwork {
                             now.links.remove(owner.peer);
                             if (owner.open) {
                                 listener.onLink(groupId, owner.peer, false);
+                            } else if (PATH_DIRECT.equals(owner.path)) {
+                                // the direct asked could not be made, and the relay is not allowed (2026-12-08)
+                                warn("direct impossible avec " + shortId(owner.peer) + " : relais non permis, pas de lien");
+                                listener.onProblem(groupId, owner.peer, "direct");
                             } else {
                                 // it said nothing before (2026-12-07): the member stayed « ○ » with no reason
                                 listener.onProblem(groupId, owner.peer, "link");
@@ -1395,6 +1483,20 @@ public final class meshNetwork {
         } catch (RuntimeException unreadable) {
             return null;
         }
+    }
+
+    /** The words of a path, in the journal. */
+    private static String said(String path) {
+        return switch (path) {
+            case PATH_DIRECT -> "direct seul, jamais de relais";
+            case PATH_RELAY -> "relais seul";
+            default -> "direct permis, relais en secours";
+        };
+    }
+
+    /** Does the member accept the relay? A member older than T7 1.32.0 says nothing, and always took it. */
+    private static boolean relayFlag(JsonObject body) {
+        return !body.has("relay") || flag(body, "relay");
     }
 
     private static boolean flag(JsonObject object, String name) {

@@ -93,6 +93,11 @@ public interface Vigils {
 
         void direct(boolean direct);
 
+        /** With the direct allowed, the relay when the direct cannot be made (owner, 2026-12-08); off by default. */
+        boolean relayFallback();
+
+        void relayFallback(boolean fallback);
+
         /** « Qui peut m'inviter » (owner, 2026-12-08): {@code true} for everyone, {@code false} for no one. */
         boolean invitable();
 
@@ -141,6 +146,14 @@ public interface Vigils {
     boolean allowDirect();
 
     void allowDirect(boolean allow);
+
+    /**
+     * With the direct allowed: {@code true} takes the relay of HiF when the direct cannot be made with a member,
+     * {@code false} never (owner, 2026-12-08: « jamais de relais » unless this box is ticked).
+     */
+    boolean relayFallback();
+
+    void relayFallback(boolean fallback);
 
     /** « Qui peut m'inviter » (owner, 2026-12-08): {@code true} for everyone, {@code false} for no one. */
     boolean acceptInvitations();

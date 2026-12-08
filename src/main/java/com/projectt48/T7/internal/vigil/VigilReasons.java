@@ -29,6 +29,10 @@ public final class VigilReasons {
             Map.entry("port", VigilProblem.PORT),
             // a link closed before it opened: the ICE checks failed (relay or network unreachable)
             Map.entry("link", VigilProblem.LINK),
+            // the path asked by each phone (2026-12-08): the direct failed with no relay allowed, or nothing fits
+            Map.entry("direct", VigilProblem.DIRECT_FAILED),
+            Map.entry("direct-only", VigilProblem.DIRECT_ONLY),
+            Map.entry("relay-only", VigilProblem.RELAY_ONLY),
             // what an engine reports when this device has no WebRTC (T8 MeshEngines.NO_ENGINE)
             Map.entry("webrtc", VigilProblem.WEBRTC),
             Map.entry("stream", VigilProblem.NETWORK),

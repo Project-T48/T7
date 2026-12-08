@@ -42,6 +42,12 @@ public enum VigilProblem {
     PORT,
     /** A link with a member closed before it opened: the relay or the network could not be reached. */
     LINK,
+    /** The direct asked could not be made with a member, and the relay is not allowed (2026-12-08). */
+    DIRECT_FAILED,
+    /** The member only accepts the direct; this device only the relay (2026-12-08). */
+    DIRECT_ONLY,
+    /** The member only accepts the relay; this device the direct without the relay (2026-12-08). */
+    RELAY_ONLY,
     /** No WebRTC engine on this device: the links fail, the rest works. */
     WEBRTC,
     /** The stream or the network is down. */

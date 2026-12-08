@@ -120,6 +120,7 @@ public class VigilRegistryTest {
         boolean held;
         boolean direct;
         boolean invitable = true;
+        boolean fallback;
 
         @Override
         public String server() {
@@ -149,6 +150,16 @@ public class VigilRegistryTest {
         @Override
         public void direct(boolean direct) {
             this.direct = direct;
+        }
+
+        @Override
+        public boolean relayFallback() {
+            return fallback;
+        }
+
+        @Override
+        public void relayFallback(boolean fallback) {
+            this.fallback = fallback;
         }
 
         @Override

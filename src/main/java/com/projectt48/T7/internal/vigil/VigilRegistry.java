@@ -114,6 +114,7 @@ public final class VigilRegistry implements Vigils, VigilRun.Events {
             run.network(network);
             if (network != null) {
                 network.allowDirect(keeper.direct());
+                network.relayFallback(keeper.relayFallback());
                 network.acceptInvitations(keeper.invitable());
             }
             shared = run;
@@ -291,6 +292,21 @@ public final class VigilRegistry implements Vigils, VigilRun.Events {
         final @Nullable VigilRun current = shared;
         final @Nullable meshNetwork running = current == null ? null : current.network();
         if (running != null) running.allowDirect(allow);
+    }
+
+    // ------------------------------------------------------------------ the relay when the direct fails
+
+    @Override
+    public boolean relayFallback() {
+        return keeper.relayFallback();
+    }
+
+    @Override
+    public void relayFallback(boolean fallback) {
+        keeper.relayFallback(fallback);
+        final @Nullable VigilRun current = shared;
+        final @Nullable meshNetwork running = current == null ? null : current.network();
+        if (running != null) running.relayFallback(fallback);
     }
 
     // ------------------------------------------------------------------ the setting « Qui peut m'inviter »

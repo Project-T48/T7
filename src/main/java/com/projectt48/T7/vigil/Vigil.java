@@ -38,6 +38,14 @@ public interface Vigil {
     boolean linked(String group, String member);
 
     /**
+     * Why the link to this member is not open, as a reason of {@link VigilProblem} (2026-12-08: « direct-only »,
+     * « relay-only », « direct », « link », « relay »); {@code null} when it is open or nothing was said.
+     */
+    default @Nullable String trouble(String group, String member) {
+        return null;
+    }
+
+    /**
      * The people invited to a held Vigil who are not in yet, kept apart from its members (owner, 2026-12-07: « en
      * attente à part »); their place is kept in the limit.
      */

@@ -51,6 +51,8 @@ final class VigilRun implements Vigil, meshListener {
     private final Journal journal;
     private volatile @Nullable meshNetwork network;
     private final Set<String> links = Collections.synchronizedSet(new HashSet<>());
+    /** Why a link is not open, by group and member (2026-12-08): the member's sheet says it. */
+    private final java.util.Map<String, String> troubles = new java.util.concurrent.ConcurrentHashMap<>();
     private volatile @Nullable String lastProblem;
 
     VigilRun(String server, clientT7 client, String me, VigilFiles files, Events events, Runnable stop,
@@ -137,6 +139,11 @@ final class VigilRun implements Vigil, meshListener {
     }
 
     @Override
+    public @Nullable String trouble(String group, String member) {
+        return troubles.get(group + "\n" + member);
+    }
+
+    @Override
     public List<String> pending(String group) {
         final @Nullable meshNetwork running = network;
         return running == null ? new ArrayList<>() : running.pending(group);
@@ -187,8 +194,12 @@ final class VigilRun implements Vigil, meshListener {
 
     @Override
     public void onLink(String group, String member, boolean open) {
-        if (open) links.add(group + "\n" + member);
-        else links.remove(group + "\n" + member);
+        if (open) {
+            links.add(group + "\n" + member);
+            troubles.remove(group + "\n" + member);
+        } else {
+            links.remove(group + "\n" + member);
+        }
         events.shown();
     }
 
@@ -207,6 +218,7 @@ final class VigilRun implements Vigil, meshListener {
     @Override
     public void onProblem(String group, String member, String reason) {
         lastProblem = reason;
+        if (group != null && member != null && reason != null) troubles.put(group + "\n" + member, reason);
         events.shown();
     }
 }
