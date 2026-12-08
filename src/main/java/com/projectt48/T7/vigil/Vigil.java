@@ -46,6 +46,14 @@ public interface Vigil {
     }
 
     /**
+     * The path the open link with this member took (2026-12-08): {@code "direct"} or {@code "relay"}
+     * ({@code rtcEngine.ROUTE_*}); {@code null} when it is not open or the engine cannot tell.
+     */
+    default @Nullable String route(String group, String member) {
+        return null;
+    }
+
+    /**
      * The people invited to a held Vigil who are not in yet, kept apart from its members (owner, 2026-12-07: « en
      * attente à part »); their place is kept in the limit.
      */

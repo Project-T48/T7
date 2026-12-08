@@ -52,7 +52,20 @@ public interface rtcEngine {
 
         /** Closes the link; {@link events#onClosed} follows. */
         void close();
+
+        /**
+         * The path the open link took (2026-12-08: the member's sheet says « Relié en direct » or « Relié par le
+         * relais »): {@link #ROUTE_DIRECT}, {@link #ROUTE_RELAY}, or {@code null} while the engine cannot tell.
+         */
+        default @Nullable String route() {
+            return null;
+        }
     }
+
+    /** {@link peer#route()}: from device to device, nothing through HiF. */
+    String ROUTE_DIRECT = "direct";
+    /** {@link peer#route()}: through the relay of HiF. */
+    String ROUTE_RELAY = "relay";
 
     /** What a link reports. */
     interface events {

@@ -460,6 +460,18 @@ public class meshNetworkTest {
     }
 
     @Test
+    public void theRouteOfAnOpenLinkIsTheEnginesAndNoneWithoutLink() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        final String group = groupOf(bob, ana);
+        assertEquals("the fake tells the relay", rtcEngine.ROUTE_RELAY, bob.network.route(group, "ana"));
+        assertNull("nobody of that name", bob.network.route(group, "cid"));
+        wire.closeAll();
+        pump();
+        assertNull("closed", bob.network.route(group, "ana"));
+    }
+
+    @Test
     public void directWithTheBoxOnBothSidesKeepsTheRelayInReserve() {
         final phone bob = phone("bob");
         final phone ana = phone("ana");
@@ -1139,6 +1151,11 @@ public class meshNetworkTest {
                 answerer.open = true;
                 queue.add(events::onOpen);
                 queue.add(answerer.events::onOpen);
+            }
+
+            @Override
+            public String route() {
+                return relayOnly ? rtcEngine.ROUTE_RELAY : rtcEngine.ROUTE_DIRECT;
             }
 
             @Override

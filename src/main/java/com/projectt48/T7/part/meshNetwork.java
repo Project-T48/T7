@@ -241,6 +241,16 @@ public final class meshNetwork {
         }
     }
 
+    /**
+     * The path the open link with {@code member} took ({@link rtcEngine#ROUTE_DIRECT} or {@link rtcEngine#ROUTE_RELAY});
+     * {@code null} when no link is open or the engine cannot tell.
+     */
+    public synchronized @Nullable String route(String groupId, String member) {
+        final group held = groups.get(groupId);
+        final link current = held == null ? null : held.links.get(member);
+        return current == null || !current.open || current.rtc == null ? null : current.rtc.route();
+    }
+
     /** Lets the links go direct (the device address shown to the member) when the member allows it too. */
     public void allowDirect(boolean allow) {
         this.allowDirect = allow;

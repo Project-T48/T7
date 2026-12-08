@@ -139,6 +139,12 @@ final class VigilRun implements Vigil, meshListener {
     }
 
     @Override
+    public @Nullable String route(String group, String member) {
+        final @Nullable meshNetwork running = network;
+        return running == null ? null : running.route(group, member);
+    }
+
+    @Override
     public @Nullable String trouble(String group, String member) {
         return troubles.get(group + "\n" + member);
     }
