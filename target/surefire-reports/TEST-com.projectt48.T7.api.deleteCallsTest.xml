@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<testsuite tests="10" failures="0" name="com.projectt48.T7.api.deleteCallsTest" time="0.92" errors="0" skipped="0">
+<testsuite tests="10" failures="0" name="com.projectt48.T7.api.deleteCallsTest" time="0.908" errors="0" skipped="0">
   <properties>
-    <property name="projectt48.t6.version" value="1.0.0"/>
+    <property name="projectt48.t6.version" value="1.0.1"/>
     <property name="java.runtime.name" value="Java(TM) SE Runtime Environment"/>
     <property name="java.vm.version" value="27.0.1.1+4-22"/>
     <property name="sun.boot.library.path" value="C:\Program Files\Java\jdk-27.0.1.1\bin"/>
@@ -48,7 +48,7 @@
     <property name="org.slf4j.simpleLogger.defaultLogLevel" value="error"/>
     <property name="java.vm.specification.version" value="27"/>
     <property name="sun.arch.data.model" value="64"/>
-    <property name="sun.java.command" value="org.codehaus.plexus.classworlds.launcher.Launcher -o -q install -Dprojectt48.t6.version=1.0.0"/>
+    <property name="sun.java.command" value="org.codehaus.plexus.classworlds.launcher.Launcher -o -q install -Dprojectt48.t6.version=1.0.1"/>
     <property name="java.home" value="C:\Program Files\Java\jdk-27.0.1.1"/>
     <property name="user.language" value="fr"/>
     <property name="java.specification.vendor" value="Oracle Corporation"/>
@@ -64,14 +64,14 @@
     <property name="sun.cpu.endian" value="little"/>
     <property name="sun.cpu.isalist" value="amd64"/>
   </properties>
-  <testcase classname="com.projectt48.T7.api.deleteCallsTest" name="okAndNotFoundAreSuccessfulAnswersWithTheirOwnMeaning" time="0.002"/>
-  <testcase classname="com.projectt48.T7.api.deleteCallsTest" name="aMissingSessionAnswerClearsTheTokenAndSaysSession" time="0.903"/>
+  <testcase classname="com.projectt48.T7.api.deleteCallsTest" name="okAndNotFoundAreSuccessfulAnswersWithTheirOwnMeaning" time="0"/>
+  <testcase classname="com.projectt48.T7.api.deleteCallsTest" name="aMissingSessionAnswerClearsTheTokenAndSaysSession" time="0.884"/>
   <testcase classname="com.projectt48.T7.api.deleteCallsTest" name="aRefusedStateKeepsTheServersReason" time="0.001"/>
-  <testcase classname="com.projectt48.T7.api.deleteCallsTest" name="aForbiddenCallIsAnHttpFailure" time="0.003"/>
-  <testcase classname="com.projectt48.T7.api.deleteCallsTest" name="tooManyDeletionsIsAnHttpFailureTheCallerCanRecognise" time="0.004"/>
+  <testcase classname="com.projectt48.T7.api.deleteCallsTest" name="aForbiddenCallIsAnHttpFailure" time="0.007"/>
+  <testcase classname="com.projectt48.T7.api.deleteCallsTest" name="tooManyDeletionsIsAnHttpFailureTheCallerCanRecognise" time="0.008"/>
   <testcase classname="com.projectt48.T7.api.deleteCallsTest" name="aCodeThatIsNotInTheEnumIsUnreadableNotASuccess" time="0.001"/>
-  <testcase classname="com.projectt48.T7.api.deleteCallsTest" name="aSuccessfulStateWithoutACodeIsUnreadable" time="0.001"/>
+  <testcase classname="com.projectt48.T7.api.deleteCallsTest" name="aSuccessfulStateWithoutACodeIsUnreadable" time="0"/>
   <testcase classname="com.projectt48.T7.api.deleteCallsTest" name="deletingAGroupCallsTheRouteWithTheGroupOnly" time="0.001"/>
   <testcase classname="com.projectt48.T7.api.deleteCallsTest" name="deletingAMessageCallsTheRouteWithTheGroupAndTheMessageOnly" time="0.004"/>
-  <testcase classname="com.projectt48.T7.api.deleteCallsTest" name="noNetworkIsReportedAsNetwork" time="0"/>
+  <testcase classname="com.projectt48.T7.api.deleteCallsTest" name="noNetworkIsReportedAsNetwork" time="0.002"/>
 </testsuite>

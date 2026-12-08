@@ -127,7 +127,8 @@ public final class server {
         if (!response.successful()) return result.failure(response.reason());
         return result.success(new com.projectt48.T7.records.instanceContents(
                 disabledOf(reader.text(response.data(), "Code_Return", "disabledContent")),
-                reader.text(response.data(), "Code_Return", "meshState")));
+                reader.text(response.data(), "Code_Return", "meshState"),
+                reader.text(response.data(), "Code_Return", "conversationState")));
     }
 
     /** The kinds of a comma-separated list; a name this version does not know is skipped. */

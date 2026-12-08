@@ -38,4 +38,12 @@ public class GroupRowRulesTest {
         assertFalse(GroupRowRules.creatorOfPrivate(group(enumTypeGroup.Private, "cleo"), ""));
         assertFalse(GroupRowRules.creatorOfPrivate(null, "cleo"));
     }
+
+    @Test
+    public void whoOpenedAConversationLeavesItLikeTheOther() {
+        final modelGroup conversation = group(enumTypeGroup.Private, "cleo");
+        conversation.setConversation("cleo", "ben");
+        assertFalse(GroupRowRules.creatorOfPrivate(conversation, "cleo"));
+        assertFalse(GroupRowRules.creatorOfPrivate(conversation, "ben"));
+    }
 }

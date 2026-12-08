@@ -22,7 +22,9 @@ public class HeraldCatalogueTest {
     public void theKindsAPersonReadsHaveAPageTheTechnicalOnesNone() {
         for (enumAlertType type : enumAlertType.values()) {
             final boolean technical = type == enumAlertType.circleChange || type == enumAlertType.rightsChange;
-            assertEquals(type.name(), !technical, HeraldCatalogue.shown(type));
+            // a request to talk is shown in Groupes > Demandes, not in the inbox (HiF CONVERSATIONS.md, owner 2026-12-08)
+            final boolean elsewhere = type == enumAlertType.conversationRequest;
+            assertEquals(type.name(), !technical && !elsewhere, HeraldCatalogue.shown(type));
         }
         assertFalse(HeraldCatalogue.shown(null));
     }

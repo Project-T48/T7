@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <testsuite tests="18" failures="0" name="com.projectt48.T7.internal.chat.MessageListTest" time="0.002" errors="0" skipped="0">
   <properties>
-    <property name="projectt48.t6.version" value="1.0.0"/>
+    <property name="projectt48.t6.version" value="1.0.1"/>
     <property name="java.runtime.name" value="Java(TM) SE Runtime Environment"/>
     <property name="java.vm.version" value="27.0.1.1+4-22"/>
     <property name="sun.boot.library.path" value="C:\Program Files\Java\jdk-27.0.1.1\bin"/>
@@ -48,7 +48,7 @@
     <property name="org.slf4j.simpleLogger.defaultLogLevel" value="error"/>
     <property name="java.vm.specification.version" value="27"/>
     <property name="sun.arch.data.model" value="64"/>
-    <property name="sun.java.command" value="org.codehaus.plexus.classworlds.launcher.Launcher -o -q install -Dprojectt48.t6.version=1.0.0"/>
+    <property name="sun.java.command" value="org.codehaus.plexus.classworlds.launcher.Launcher -o -q install -Dprojectt48.t6.version=1.0.1"/>
     <property name="java.home" value="C:\Program Files\Java\jdk-27.0.1.1"/>
     <property name="user.language" value="fr"/>
     <property name="java.specification.vendor" value="Oracle Corporation"/>
@@ -67,19 +67,19 @@
   <testcase classname="com.projectt48.T7.internal.chat.MessageListTest" name="lHistoriqueRecuDansLeDesordreSAfficheDansLOrdreDesDates" time="0"/>
   <testcase classname="com.projectt48.T7.internal.chat.MessageListTest" name="unMessageSupprimeQueLaListeNeContientPasNeChangeRien" time="0"/>
   <testcase classname="com.projectt48.T7.internal.chat.MessageListTest" name="laLigneDAttenteSePoseDansUneListeVide" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.chat.MessageListTest" name="unMessageSupprimeDisparaitSansRienAsaPlace" time="0"/>
+  <testcase classname="com.projectt48.T7.internal.chat.MessageListTest" name="unMessageSupprimeDisparaitSansRienAsaPlace" time="0.001"/>
   <testcase classname="com.projectt48.T7.internal.chat.MessageListTest" name="lesAnciensMessagesSAjoutentEnTete" time="0"/>
   <testcase classname="com.projectt48.T7.internal.chat.MessageListTest" name="laLigneDAttenteSePoseEnTeteUneSeuleFois" time="0"/>
   <testcase classname="com.projectt48.T7.internal.chat.MessageListTest" name="unePositionHorsDeLaListeNeDonneAucunMessage" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.chat.MessageListTest" name="lesMessagesDejaPresentsOuRepetesEntrentUneSeuleFois" time="0.001"/>
+  <testcase classname="com.projectt48.T7.internal.chat.MessageListTest" name="lesMessagesDejaPresentsOuRepetesEntrentUneSeuleFois" time="0"/>
   <testcase classname="com.projectt48.T7.internal.chat.MessageListTest" name="rienDeNouveauNeDonneAucuneAnnonce" time="0"/>
   <testcase classname="com.projectt48.T7.internal.chat.MessageListTest" name="lesMessagesSansIdentifiantEntrentEtLesLignesVidesNon" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.chat.MessageListTest" name="lEchecDuChargementRetireLaLigneDAttente" time="0.001"/>
+  <testcase classname="com.projectt48.T7.internal.chat.MessageListTest" name="lEchecDuChargementRetireLaLigneDAttente" time="0"/>
   <testcase classname="com.projectt48.T7.internal.chat.MessageListTest" name="unMessageIntrouvableEstALaPositionMoinsUn" time="0"/>
   <testcase classname="com.projectt48.T7.internal.chat.MessageListTest" name="laSuppressionNeTouchePasALaLigneDAttente" time="0"/>
   <testcase classname="com.projectt48.T7.internal.chat.MessageListTest" name="unRechargementSansRienDeNouveauNeRetireQueLAttente" time="0"/>
   <testcase classname="com.projectt48.T7.internal.chat.MessageListTest" name="lesMessagesChargesSAjoutentALaSuiteSansOrdreInverse" time="0"/>
   <testcase classname="com.projectt48.T7.internal.chat.MessageListTest" name="unMessageDejaObsoleteOuInconnuNeChangeRien" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.chat.MessageListTest" name="laLigneDAttenteDisparaitAvecLArriveeDesMessages" time="0"/>
+  <testcase classname="com.projectt48.T7.internal.chat.MessageListTest" name="laLigneDAttenteDisparaitAvecLArriveeDesMessages" time="0.001"/>
   <testcase classname="com.projectt48.T7.internal.chat.MessageListTest" name="lExpirationMarqueLeMessageEtLeRedessine" time="0"/>
 </testsuite>

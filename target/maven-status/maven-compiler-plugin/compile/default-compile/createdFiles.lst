@@ -185,6 +185,7 @@ com\projectt48\T7\vigil\VigilFiles.class
 com\projectt48\T7\internal\net\wsConnection$session.class
 com\projectt48\T7\api\events.class
 com\projectt48\T7\internal\chat\GroupKeyMerge.class
+com\projectt48\T7\records\conversationOpening.class
 com\projectt48\T7\records\formerState.class
 com\projectt48\T7\chat\GroupRows$Row.class
 com\projectt48\T7\internal\temple\GroupOperations$Calls.class
@@ -193,6 +194,7 @@ com\projectt48\T7\api\resources$1.class
 com\projectt48\T7\internal\chat\GroupTable.class
 com\projectt48\T7\internal\temple\ShrineState.class
 com\projectt48\T7\internal\chat\MurmurTable.class
+com\projectt48\T7\records\instanceContents.class
 com\projectt48\T7\temple\TempleSession$Host.class
 com\projectt48\T7\internal\identity\ExodusFile.class
 com\projectt48\T7\chat\LimboText.class

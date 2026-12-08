@@ -8,6 +8,7 @@ import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.projectt48.T6.enums.enumRefReturnDelete;
 import com.projectt48.T6.enums.enumTypeGroup;
 import com.projectt48.T6.model.modelCity;
+import com.projectt48.T6.model.modelConversationRequest;
 import com.projectt48.T6.model.modelExtraGroupUser;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelRequestGroup;
@@ -18,6 +19,7 @@ import com.projectt48.T7.internal.chat.GroupExportRun;
 import com.projectt48.T7.internal.net.reader;
 import com.projectt48.T7.internal.net.transport;
 import com.projectt48.T7.records.serverResponse;
+import com.projectt48.T7.records.conversationOpening;
 import com.projectt48.T7.records.followedGroups;
 import com.projectt48.T7.records.groupsPage;
 import com.projectt48.T7.records.result;
@@ -313,6 +315,68 @@ public final class groups {
         final modelExtraGroupUser status =
                 reader.first(response.data(), "StatusResponse", modelExtraGroupUser.class);
         return status != null ? result.success(status) : result.failure(serverResponse.REASON_UNREADABLE);
+    }
+
+    /**
+     * Opens the conversation of {@code idUser} with {@code idOther} (HiF CONVERSATIONS.md, owner 2026-12-08): HiF
+     * creates it and asks the other account, accepts the other's request when there is one, or says where it stands.
+     * Free and without reward. A failure {@code disabled} when the administration switched the conversations off.
+     */
+    public result<conversationOpening> openConversation(String idUser, String idOther) {
+        return opening(transport.call("openConversation", Map.of("idUser", idUser, "idOther", idOther)));
+    }
+
+    /** Accepts the request of a conversation waiting for {@code idUser}: both accounts become its members. */
+    public result<conversationOpening> acceptConversation(String idUser, String idGroup) {
+        return answerConversation(idUser, idGroup, "accept");
+    }
+
+    /** Refuses the request of a conversation waiting for {@code idUser}; the one who asked is not told. */
+    public result<conversationOpening> refuseConversation(String idUser, String idGroup) {
+        return answerConversation(idUser, idGroup, "refuse");
+    }
+
+    /** Withdraws the request {@code idUser} sent, as if never asked. */
+    public result<conversationOpening> withdrawConversation(String idUser, String idGroup) {
+        return answerConversation(idUser, idGroup, "withdraw");
+    }
+
+    /**
+     * The requests of conversations of {@code idUser}: those waiting for its answer, those it sent that wait, and its
+     * refused ones while it must still wait ({@code retryAt}). The newest first.
+     */
+    public result<List<modelConversationRequest>> conversationRequests(String idUser) {
+        final serverResponse response = transport.call("selectConversations", Map.of("idUser", idUser));
+        if (!response.successful()) return result.failure(response.reason());
+        final List<modelConversationRequest> requests = new java.util.ArrayList<>();
+        // a state this version does not know arrives as null: such a request is left out
+        for (modelConversationRequest one : reader.list(response.data(), "ConversationRequest",
+                modelConversationRequest.class)) {
+            if (one != null && one.state() != null && one.idGroup() != null) requests.add(one);
+        }
+        return result.success(requests);
+    }
+
+    private result<conversationOpening> answerConversation(String idUser, String idGroup, String answer) {
+        return opening(transport.call("answerConversation", Map.of("idUser", idUser, "idGroup", idGroup,
+                "answer", answer)));
+    }
+
+    private static result<conversationOpening> opening(serverResponse response) {
+        if (!response.successful()) return result.failure(response.reason());
+        final String outcome = reader.text(response.data(), "Code_Return", "reussite");
+        final String idGroup = reader.text(response.data(), "Code_Return", "idGroup");
+        if (outcome == null || idGroup == null) return result.failure(serverResponse.REASON_UNREADABLE);
+        long retryAt = 0;
+        final String retry = reader.text(response.data(), "Code_Return", "retryAt");
+        if (retry != null) {
+            try {
+                retryAt = Long.parseLong(retry.trim());
+            } catch (NumberFormatException unreadable) {
+                retryAt = 0;
+            }
+        }
+        return result.success(new conversationOpening(outcome, idGroup, retryAt));
     }
 
     /**

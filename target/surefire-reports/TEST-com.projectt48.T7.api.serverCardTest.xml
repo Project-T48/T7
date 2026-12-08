@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<testsuite tests="8" failures="0" name="com.projectt48.T7.api.serverCardTest" time="0.003" errors="0" skipped="0">
+<testsuite tests="9" failures="0" name="com.projectt48.T7.api.serverCardTest" time="0.005" errors="0" skipped="0">
   <properties>
-    <property name="projectt48.t6.version" value="1.0.0"/>
+    <property name="projectt48.t6.version" value="1.0.1"/>
     <property name="java.runtime.name" value="Java(TM) SE Runtime Environment"/>
     <property name="java.vm.version" value="27.0.1.1+4-22"/>
     <property name="sun.boot.library.path" value="C:\Program Files\Java\jdk-27.0.1.1\bin"/>
@@ -48,7 +48,7 @@
     <property name="org.slf4j.simpleLogger.defaultLogLevel" value="error"/>
     <property name="java.vm.specification.version" value="27"/>
     <property name="sun.arch.data.model" value="64"/>
-    <property name="sun.java.command" value="org.codehaus.plexus.classworlds.launcher.Launcher -o -q install -Dprojectt48.t6.version=1.0.0"/>
+    <property name="sun.java.command" value="org.codehaus.plexus.classworlds.launcher.Launcher -o -q install -Dprojectt48.t6.version=1.0.1"/>
     <property name="java.home" value="C:\Program Files\Java\jdk-27.0.1.1"/>
     <property name="user.language" value="fr"/>
     <property name="java.specification.vendor" value="Oracle Corporation"/>
@@ -66,10 +66,11 @@
   </properties>
   <testcase classname="com.projectt48.T7.api.serverCardTest" name="theCardGivesTheAddressAndTheKey" time="0"/>
   <testcase classname="com.projectt48.T7.api.serverCardTest" name="anOlderServerWithoutKeyGivesACardThatCannotBePinned" time="0.001"/>
+  <testcase classname="com.projectt48.T7.api.serverCardTest" name="theCardSaysTheStateOfTheEphemeralGroups" time="0.001"/>
   <testcase classname="com.projectt48.T7.api.serverCardTest" name="theLogoHasAnAddressOfItsOwnPerVersion" time="0"/>
-  <testcase classname="com.projectt48.T7.api.serverCardTest" name="theCardGivesTheIdentityOfTheInstance" time="0.001"/>
-  <testcase classname="com.projectt48.T7.api.serverCardTest" name="aRefusalIsAFailure" time="0"/>
+  <testcase classname="com.projectt48.T7.api.serverCardTest" name="theCardGivesTheIdentityOfTheInstance" time="0"/>
+  <testcase classname="com.projectt48.T7.api.serverCardTest" name="aRefusalIsAFailure" time="0.001"/>
   <testcase classname="com.projectt48.T7.api.serverCardTest" name="aServerThatSaysNothingOfItselfHasNoIdentity" time="0"/>
-  <testcase classname="com.projectt48.T7.api.serverCardTest" name="theCardSaysTheMajorVersion" time="0"/>
+  <testcase classname="com.projectt48.T7.api.serverCardTest" name="theCardSaysTheMajorVersion" time="0.001"/>
   <testcase classname="com.projectt48.T7.api.serverCardTest" name="theCardSaysWhatTheServerSwitchedOff" time="0.001"/>
 </testsuite>

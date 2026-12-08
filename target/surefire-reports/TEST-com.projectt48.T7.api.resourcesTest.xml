@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<testsuite tests="49" failures="0" name="com.projectt48.T7.api.resourcesTest" time="0.454" errors="0" skipped="0">
+<testsuite tests="49" failures="0" name="com.projectt48.T7.api.resourcesTest" time="0.441" errors="0" skipped="0">
   <properties>
-    <property name="projectt48.t6.version" value="1.0.0"/>
+    <property name="projectt48.t6.version" value="1.0.1"/>
     <property name="java.runtime.name" value="Java(TM) SE Runtime Environment"/>
     <property name="java.vm.version" value="27.0.1.1+4-22"/>
     <property name="sun.boot.library.path" value="C:\Program Files\Java\jdk-27.0.1.1\bin"/>
@@ -48,7 +48,7 @@
     <property name="org.slf4j.simpleLogger.defaultLogLevel" value="error"/>
     <property name="java.vm.specification.version" value="27"/>
     <property name="sun.arch.data.model" value="64"/>
-    <property name="sun.java.command" value="org.codehaus.plexus.classworlds.launcher.Launcher -o -q install -Dprojectt48.t6.version=1.0.0"/>
+    <property name="sun.java.command" value="org.codehaus.plexus.classworlds.launcher.Launcher -o -q install -Dprojectt48.t6.version=1.0.1"/>
     <property name="java.home" value="C:\Program Files\Java\jdk-27.0.1.1"/>
     <property name="user.language" value="fr"/>
     <property name="java.specification.vendor" value="Oracle Corporation"/>
@@ -64,53 +64,53 @@
     <property name="sun.cpu.endian" value="little"/>
     <property name="sun.cpu.isalist" value="amd64"/>
   </properties>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="userFileUrlIsNullWhenThereIsNoFile" time="0.001"/>
+  <testcase classname="com.projectt48.T7.api.resourcesTest" name="userFileUrlIsNullWhenThereIsNoFile" time="0"/>
   <testcase classname="com.projectt48.T7.api.resourcesTest" name="userFileUrlAcceptsEveryWayToWriteThePath" time="0"/>
   <testcase classname="com.projectt48.T7.api.resourcesTest" name="invalidSegmentsAreRefused" time="0.001"/>
   <testcase classname="com.projectt48.T7.api.resourcesTest" name="sanitizeSegmentGivesNothingWhenNothingIsLeft" time="0.001"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="aSuccessWithoutAUsableBodyIsStillOk" time="0.001"/>
+  <testcase classname="com.projectt48.T7.api.resourcesTest" name="aSuccessWithoutAUsableBodyIsStillOk" time="0.002"/>
   <testcase classname="com.projectt48.T7.api.resourcesTest" name="aDeleteGoesToTheAddressOfTheFile" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="whatIsNotAnAnswerOfTheContractIsPermanent" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="notFoundIsGoneToo" time="0.002"/>
+  <testcase classname="com.projectt48.T7.api.resourcesTest" name="whatIsNotAnAnswerOfTheContractIsPermanent" time="0.001"/>
+  <testcase classname="com.projectt48.T7.api.resourcesTest" name="notFoundIsGoneToo" time="0.001"/>
   <testcase classname="com.projectt48.T7.api.resourcesTest" name="theTokenNeverGoesToAnotherHost" time="0.001"/>
   <testcase classname="com.projectt48.T7.api.resourcesTest" name="sanitizeDirKeepsAValidDir" time="0"/>
   <testcase classname="com.projectt48.T7.api.resourcesTest" name="baseAddressIsNormalised" time="0.001"/>
   <testcase classname="com.projectt48.T7.api.resourcesTest" name="theLimitIsFiftyMebibytes" time="0"/>
   <testcase classname="com.projectt48.T7.api.resourcesTest" name="folderHelpersDoNotDouble" time="0.002"/>
   <testcase classname="com.projectt48.T7.api.resourcesTest" name="validDirs" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="userFileUrlNeverClimbsNorLeavesTheBase" time="0.001"/>
+  <testcase classname="com.projectt48.T7.api.resourcesTest" name="userFileUrlNeverClimbsNorLeavesTheBase" time="0"/>
   <testcase classname="com.projectt48.T7.api.resourcesTest" name="aPathThatIsNotAUserPathIsNotTrusted" time="0.001"/>
   <testcase classname="com.projectt48.T7.api.resourcesTest" name="validUserPaths" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="defaultImageUrlAcceptsANameOrAPath" time="0"/>
+  <testcase classname="com.projectt48.T7.api.resourcesTest" name="defaultImageUrlAcceptsANameOrAPath" time="0.002"/>
   <testcase classname="com.projectt48.T7.api.resourcesTest" name="noAnswerIsTransient" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="sanitizeSegmentRepairsWhatItCan" time="0.005"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="sanitizeDirGivesNothingWhenItCannotBeSent" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="aBaseThatIsNotHttpsIsRefused" time="0.002"/>
+  <testcase classname="com.projectt48.T7.api.resourcesTest" name="sanitizeSegmentRepairsWhatItCan" time="0.002"/>
+  <testcase classname="com.projectt48.T7.api.resourcesTest" name="sanitizeDirGivesNothingWhenItCannotBeSent" time="0.001"/>
+  <testcase classname="com.projectt48.T7.api.resourcesTest" name="aBaseThatIsNotHttpsIsRefused" time="0.003"/>
   <testcase classname="com.projectt48.T7.api.resourcesTest" name="unauthorizedMeansLoginAgain" time="0"/>
   <testcase classname="com.projectt48.T7.api.resourcesTest" name="theTokenHeaderIsTheOneOfEveryOtherCall" time="0"/>
   <testcase classname="com.projectt48.T7.api.resourcesTest" name="anUnusablePathShowsTheMissingImageWithoutToken" time="0.001"/>
   <testcase classname="com.projectt48.T7.api.resourcesTest" name="invalidUserPaths" time="0"/>
   <testcase classname="com.projectt48.T7.api.resourcesTest" name="sanitizeFileNameGivesNothingWhenNothingIsLeft" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="aDeleteIsRetriedOnTooManyRequestsServerErrorsAndSilence" time="0"/>
+  <testcase classname="com.projectt48.T7.api.resourcesTest" name="aDeleteIsRetriedOnTooManyRequestsServerErrorsAndSilence" time="0.001"/>
   <testcase classname="com.projectt48.T7.api.resourcesTest" name="tooManyRequestsMeansRetryAfterTheDelay" time="0"/>
   <testcase classname="com.projectt48.T7.api.resourcesTest" name="deletedMeansGone" time="0"/>
   <testcase classname="com.projectt48.T7.api.resourcesTest" name="userFileUrlEncodesEverySegment" time="0.001"/>
   <testcase classname="com.projectt48.T7.api.resourcesTest" name="defaultImageUrlFallsBackToTheMissingImage" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="aUserFileNeedsTheTokenAndADefaultImageDoesNot" time="0.001"/>
+  <testcase classname="com.projectt48.T7.api.resourcesTest" name="aUserFileNeedsTheTokenAndADefaultImageDoesNot" time="0"/>
   <testcase classname="com.projectt48.T7.api.resourcesTest" name="sanitizeSegmentKeepsAValidSegment" time="0"/>
   <testcase classname="com.projectt48.T7.api.resourcesTest" name="aForbiddenOrUnknownDeleteAnswerIsPermanent" time="0"/>
   <testcase classname="com.projectt48.T7.api.resourcesTest" name="userFilePathIsNullWhenNothingCanBeStored" time="0.001"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="pathLengthLimitIsTwoHundred" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="theClientHasTheResourcesOnItsOwnBase" time="0.173"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="everyFourHundredButTwoIsPermanent" time="0.001"/>
+  <testcase classname="com.projectt48.T7.api.resourcesTest" name="pathLengthLimitIsTwoHundred" time="0.001"/>
+  <testcase classname="com.projectt48.T7.api.resourcesTest" name="theClientHasTheResourcesOnItsOwnBase" time="0.171"/>
+  <testcase classname="com.projectt48.T7.api.resourcesTest" name="everyFourHundredButTwoIsPermanent" time="0"/>
   <testcase classname="com.projectt48.T7.api.resourcesTest" name="sanitizeDirRepairsEverySegment" time="0.001"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="sanitizingIsStableAndAlwaysValid" time="0.254"/>
+  <testcase classname="com.projectt48.T7.api.resourcesTest" name="sanitizingIsStableAndAlwaysValid" time="0.242"/>
   <testcase classname="com.projectt48.T7.api.resourcesTest" name="sanitizeFileNameKeepsTheExtension" time="0.001"/>
   <testcase classname="com.projectt48.T7.api.resourcesTest" name="sanitizeFileNameCutsTheBaseAndNotTheExtension" time="0"/>
   <testcase classname="com.projectt48.T7.api.resourcesTest" name="everyFiveHundredButTheQuotaIsTransient" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="aCreatedOrReplacedFileIsOkWithItsPath" time="0"/>
+  <testcase classname="com.projectt48.T7.api.resourcesTest" name="aCreatedOrReplacedFileIsOkWithItsPath" time="0.001"/>
   <testcase classname="com.projectt48.T7.api.resourcesTest" name="validSegmentsFollowTheServerRule" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="userFilePathIsWhatAnUploadWillSend" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="aDeleteWithoutASessionMeansLoginAgain" time="0.001"/>
+  <testcase classname="com.projectt48.T7.api.resourcesTest" name="userFilePathIsWhatAnUploadWillSend" time="0.001"/>
+  <testcase classname="com.projectt48.T7.api.resourcesTest" name="aDeleteWithoutASessionMeansLoginAgain" time="0"/>
   <testcase classname="com.projectt48.T7.api.resourcesTest" name="theContractCodesMapAsDocumented" time="0"/>
 </testsuite>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<testsuite tests="44" failures="0" name="com.projectt48.T7.api.restAccountsTest" time="0.02" errors="0" skipped="0">
+<testsuite tests="44" failures="0" name="com.projectt48.T7.api.restAccountsTest" time="0.023" errors="0" skipped="0">
   <properties>
-    <property name="projectt48.t6.version" value="1.0.0"/>
+    <property name="projectt48.t6.version" value="1.0.1"/>
     <property name="java.runtime.name" value="Java(TM) SE Runtime Environment"/>
     <property name="java.vm.version" value="27.0.1.1+4-22"/>
     <property name="sun.boot.library.path" value="C:\Program Files\Java\jdk-27.0.1.1\bin"/>
@@ -48,7 +48,7 @@
     <property name="org.slf4j.simpleLogger.defaultLogLevel" value="error"/>
     <property name="java.vm.specification.version" value="27"/>
     <property name="sun.arch.data.model" value="64"/>
-    <property name="sun.java.command" value="org.codehaus.plexus.classworlds.launcher.Launcher -o -q install -Dprojectt48.t6.version=1.0.0"/>
+    <property name="sun.java.command" value="org.codehaus.plexus.classworlds.launcher.Launcher -o -q install -Dprojectt48.t6.version=1.0.1"/>
     <property name="java.home" value="C:\Program Files\Java\jdk-27.0.1.1"/>
     <property name="user.language" value="fr"/>
     <property name="java.specification.vendor" value="Oracle Corporation"/>
@@ -64,48 +64,48 @@
     <property name="sun.cpu.endian" value="little"/>
     <property name="sun.cpu.isalist" value="amd64"/>
   </properties>
-  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="anOutageKeepsTheRenewalToken" time="0.005"/>
+  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="anOutageKeepsTheRenewalToken" time="0.007"/>
   <testcase classname="com.projectt48.T7.api.restAccountsTest" name="logoutForgetsTheT10RenewalToken" time="0"/>
   <testcase classname="com.projectt48.T7.api.restAccountsTest" name="aRenewalThatMeetsAnObligationOpensNothing" time="0"/>
   <testcase classname="com.projectt48.T7.api.restAccountsTest" name="backupKeysAreReadThenNoted" time="0.001"/>
   <testcase classname="com.projectt48.T7.api.restAccountsTest" name="renewalWithoutATokenDoesNotCallT10" time="0"/>
-  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="anOpenAnswerWithoutATokenIsUnreadableAndStoresNothing" time="0.001"/>
-  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="anOpenSessionStoresTheTokenAndTheDevice" time="0"/>
+  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="anOpenAnswerWithoutATokenIsUnreadableAndStoresNothing" time="0"/>
+  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="anOpenSessionStoresTheTokenAndTheDevice" time="0.001"/>
   <testcase classname="com.projectt48.T7.api.restAccountsTest" name="backupKeysWithoutTheListAreUnreadable" time="0"/>
   <testcase classname="com.projectt48.T7.api.restAccountsTest" name="aRefusalWithoutAProblemBodyKeepsItsStatus" time="0"/>
   <testcase classname="com.projectt48.T7.api.restAccountsTest" name="aRealmIdCannotInjectAPath" time="0.001"/>
   <testcase classname="com.projectt48.T7.api.restAccountsTest" name="ordersGiveThePendingIdTheKeysAndTheOfferedOrders" time="0.001"/>
   <testcase classname="com.projectt48.T7.api.restAccountsTest" name="aKnownDeviceIsPresented" time="0"/>
-  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="doneOrdersOpenTheSessionWithItsRenewalToken" time="0"/>
-  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="sessionWithoutATokenDoesNotCallT10" time="0.001"/>
+  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="doneOrdersOpenTheSessionWithItsRenewalToken" time="0.001"/>
+  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="sessionWithoutATokenDoesNotCallT10" time="0"/>
   <testcase classname="com.projectt48.T7.api.restAccountsTest" name="aSessionAlreadyClearedLocallyIsClosedAtT10WithItsToken" time="0"/>
   <testcase classname="com.projectt48.T7.api.restAccountsTest" name="anUnknownStateIsUnreadable" time="0.001"/>
   <testcase classname="com.projectt48.T7.api.restAccountsTest" name="aMissingIntervalIsTheDefaultOne" time="0"/>
   <testcase classname="com.projectt48.T7.api.restAccountsTest" name="loginPostsTheCredentialsAsJsonToTheRealm" time="0"/>
   <testcase classname="com.projectt48.T7.api.restAccountsTest" name="anExportGivesItsContent" time="0.001"/>
   <testcase classname="com.projectt48.T7.api.restAccountsTest" name="aBrowserStepGivesTheCodeTheAddressAndThePollId" time="0"/>
-  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="aRefusedRenewalForgetsTheToken" time="0.001"/>
-  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="aSilentNetworkIsTold" time="0"/>
-  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="aMissingTokenIsToldWithoutACall" time="0.001"/>
+  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="aRefusedRenewalForgetsTheToken" time="0"/>
+  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="aSilentNetworkIsTold" time="0.002"/>
+  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="aMissingTokenIsToldWithoutACall" time="0"/>
   <testcase classname="com.projectt48.T7.api.restAccountsTest" name="anOrderCanBeWithdrawn" time="0"/>
-  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="refusalsAreReadInTheWordsOfTheLegacyLogin" time="0.001"/>
+  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="refusalsAreReadInTheWordsOfTheLegacyLogin" time="0.002"/>
   <testcase classname="com.projectt48.T7.api.restAccountsTest" name="theOtpCodeGoesWithThePendingId" time="0"/>
   <testcase classname="com.projectt48.T7.api.restAccountsTest" name="aRefusedSessionClearsTheStoredToken" time="0"/>
-  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="anErasureIsConfirmedAndEndsTheLogin" time="0"/>
-  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="aHostWithoutJsonSupportSaysSo" time="0.001"/>
+  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="anErasureIsConfirmedAndEndsTheLogin" time="0.001"/>
+  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="aHostWithoutJsonSupportSaysSo" time="0"/>
   <testcase classname="com.projectt48.T7.api.restAccountsTest" name="continuingALoginCarriesThePendingId" time="0"/>
   <testcase classname="com.projectt48.T7.api.restAccountsTest" name="aLostNetworkIsReportedAsSuch" time="0"/>
-  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="anHtmlPageInsteadOfJsonIsTold" time="0.001"/>
-  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="logoutWithoutASessionSendsNothing" time="0"/>
+  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="anHtmlPageInsteadOfJsonIsTold" time="0"/>
+  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="logoutWithoutASessionSendsNothing" time="0.001"/>
   <testcase classname="com.projectt48.T7.api.restAccountsTest" name="aSecondFactorIsAskedWithThePendingId" time="0"/>
   <testcase classname="com.projectt48.T7.api.restAccountsTest" name="ordersWithoutKeysNorBrowserAreReadToo" time="0"/>
   <testcase classname="com.projectt48.T7.api.restAccountsTest" name="aRefusalIsToldWithTheStatusAndTheCodeNeverTheCredentials" time="0"/>
-  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="sessionAsksT10WithTheBearerAndReadsTheUser" time="0"/>
+  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="sessionAsksT10WithTheBearerAndReadsTheUser" time="0.001"/>
   <testcase classname="com.projectt48.T7.api.restAccountsTest" name="anExpiredCodeSaysToStartAgain" time="0"/>
-  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="logoutClearsTheTokenEvenWhenTheNetworkIsDown" time="0.001"/>
+  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="logoutClearsTheTokenEvenWhenTheNetworkIsDown" time="0"/>
   <testcase classname="com.projectt48.T7.api.restAccountsTest" name="logoutIsConfirmedByT10OrByItsIgnoranceOfTheSession" time="0"/>
-  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="renewalSendsOnlyTheRenewalTokenAndStoresTheNewPair" time="0"/>
-  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="anAddressInTheClearIsRefused" time="0.001"/>
+  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="renewalSendsOnlyTheRenewalTokenAndStoresTheNewPair" time="0.001"/>
+  <testcase classname="com.projectt48.T7.api.restAccountsTest" name="anAddressInTheClearIsRefused" time="0"/>
   <testcase classname="com.projectt48.T7.api.restAccountsTest" name="pollingWalksPendingSlowDownContinueOpen" time="0.001"/>
   <testcase classname="com.projectt48.T7.api.restAccountsTest" name="anExpiredPendingIdIsAReasonToo" time="0"/>
 </testsuite>

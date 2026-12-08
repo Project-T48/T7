@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<testsuite tests="17" failures="0" name="com.projectt48.T7.internal.temple.TempleRegistryTest" time="0.013" errors="0" skipped="0">
+<testsuite tests="17" failures="0" name="com.projectt48.T7.internal.temple.TempleRegistryTest" time="0.015" errors="0" skipped="0">
   <properties>
-    <property name="projectt48.t6.version" value="1.0.0"/>
+    <property name="projectt48.t6.version" value="1.0.1"/>
     <property name="java.runtime.name" value="Java(TM) SE Runtime Environment"/>
     <property name="java.vm.version" value="27.0.1.1+4-22"/>
     <property name="sun.boot.library.path" value="C:\Program Files\Java\jdk-27.0.1.1\bin"/>
@@ -48,7 +48,7 @@
     <property name="org.slf4j.simpleLogger.defaultLogLevel" value="error"/>
     <property name="java.vm.specification.version" value="27"/>
     <property name="sun.arch.data.model" value="64"/>
-    <property name="sun.java.command" value="org.codehaus.plexus.classworlds.launcher.Launcher -o -q install -Dprojectt48.t6.version=1.0.0"/>
+    <property name="sun.java.command" value="org.codehaus.plexus.classworlds.launcher.Launcher -o -q install -Dprojectt48.t6.version=1.0.1"/>
     <property name="java.home" value="C:\Program Files\Java\jdk-27.0.1.1"/>
     <property name="user.language" value="fr"/>
     <property name="java.specification.vendor" value="Oracle Corporation"/>
@@ -64,15 +64,15 @@
     <property name="sun.cpu.endian" value="little"/>
     <property name="sun.cpu.isalist" value="amd64"/>
   </properties>
-  <testcase classname="com.projectt48.T7.internal.temple.TempleRegistryTest" name="aShrineNoLongerWantedIsStoppedAndANewOneOpens" time="0.005"/>
-  <testcase classname="com.projectt48.T7.internal.temple.TempleRegistryTest" name="anyEndIsTriedAgainAfterAMinuteAndForgetsTheKeysAndGroups" time="0.002"/>
+  <testcase classname="com.projectt48.T7.internal.temple.TempleRegistryTest" name="aShrineNoLongerWantedIsStoppedAndANewOneOpens" time="0.006"/>
+  <testcase classname="com.projectt48.T7.internal.temple.TempleRegistryTest" name="anyEndIsTriedAgainAfterAMinuteAndForgetsTheKeysAndGroups" time="0.001"/>
   <testcase classname="com.projectt48.T7.internal.temple.TempleRegistryTest" name="nothingOpensBeforeTheDeviceIsKnownThenTheWantedShrinesOpen" time="0"/>
   <testcase classname="com.projectt48.T7.internal.temple.TempleRegistryTest" name="aShrineNeverVisitedGetsNoStream" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.temple.TempleRegistryTest" name="anotherServerAtTheAddressEndsTheShrineForGood" time="0"/>
+  <testcase classname="com.projectt48.T7.internal.temple.TempleRegistryTest" name="anotherServerAtTheAddressEndsTheShrineForGood" time="0.001"/>
   <testcase classname="com.projectt48.T7.internal.temple.TempleRegistryTest" name="aLostSessionLogsInAgainAfterAMinute" time="0.001"/>
-  <testcase classname="com.projectt48.T7.internal.temple.TempleRegistryTest" name="aShrineUnderMaintenanceIsTriedAgainWhenItSaysWithinFiveAndSixtySeconds" time="0.001"/>
-  <testcase classname="com.projectt48.T7.internal.temple.TempleRegistryTest" name="onlyTheGroupsTheAccountFollowsThereAreConnectedInTheirOrder" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.temple.TempleRegistryTest" name="aShrinesStreamNeverClosesOnItsOwnNorOnAFailedSend" time="0.001"/>
+  <testcase classname="com.projectt48.T7.internal.temple.TempleRegistryTest" name="aShrineUnderMaintenanceIsTriedAgainWhenItSaysWithinFiveAndSixtySeconds" time="0"/>
+  <testcase classname="com.projectt48.T7.internal.temple.TempleRegistryTest" name="onlyTheGroupsTheAccountFollowsThereAreConnectedInTheirOrder" time="0.002"/>
+  <testcase classname="com.projectt48.T7.internal.temple.TempleRegistryTest" name="aShrinesStreamNeverClosesOnItsOwnNorOnAFailedSend" time="0"/>
   <testcase classname="com.projectt48.T7.internal.temple.TempleRegistryTest" name="theKeysOpenTheShrineAndARenewalKeepsItsGroups" time="0"/>
   <testcase classname="com.projectt48.T7.internal.temple.TempleRegistryTest" name="aStreamLostOnErrorIsTriedAgain" time="0"/>
   <testcase classname="com.projectt48.T7.internal.temple.TempleRegistryTest" name="theAccountsOwnDepartureAndADeletedGroupLeaveTheShrine" time="0.002"/>
@@ -80,5 +80,5 @@
   <testcase classname="com.projectt48.T7.internal.temple.TempleRegistryTest" name="aRefusedVersionEndsTheShrineForGood" time="0"/>
   <testcase classname="com.projectt48.T7.internal.temple.TempleRegistryTest" name="aSessionRefusedForNowIsTriedAgainAfterAMinuteAFinalOneNever" time="0.001"/>
   <testcase classname="com.projectt48.T7.internal.temple.TempleRegistryTest" name="theShrinesJournalNamesTheServer" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.temple.TempleRegistryTest" name="aStoppedShrineIsNeverTriedAgain" time="0"/>
+  <testcase classname="com.projectt48.T7.internal.temple.TempleRegistryTest" name="aStoppedShrineIsNeverTriedAgain" time="0.001"/>
 </testsuite>

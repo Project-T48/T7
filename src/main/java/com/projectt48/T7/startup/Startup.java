@@ -61,6 +61,13 @@ public interface Startup {
         default void meshState(String state) {
         }
 
+        /**
+         * The state of the Temple's conversations between two accounts (HiF beta-110, CONVERSATIONS.md): {@code on},
+         * or {@code disabled} (hide « Écrire »; a HiF that does not know them says {@code disabled}).
+         */
+        default void conversationState(String state) {
+        }
+
         /** Keeps the version of the circles just kept in the {@link AccountState} (phase 8). */
         void circlesVersion(int version);
 

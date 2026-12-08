@@ -12,7 +12,8 @@ public final class GroupRowChecks {
     }
 
     public static boolean creatorOfPrivate(@Nullable modelGroup group, @Nullable String me) {
+        // a conversation between two accounts has no owner (HiF CONVERSATIONS.md): who opened it leaves it like the other
         return group != null && me != null && !me.isEmpty() && group.getTypeGroup() == enumTypeGroup.Private
-                && me.equals(group.getIdUser());
+                && !group.isConversation() && me.equals(group.getIdUser());
     }
 }

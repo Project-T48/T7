@@ -140,6 +140,7 @@ com\projectt48\T7\internal\temple\TempleFakes$Reconnect.class
 com\projectt48\T7\internal\net\incidentsTest.class
 com\projectt48\T7\internal\vigil\VigilRegistryTest.class
 com\projectt48\T7\api\groupExportClientTest.class
+com\projectt48\T7\part\meshNetworkTest$fakeWire$1.class
 com\projectt48\T7\internal\account\CircleCardsTest$1.class
 com\projectt48\T7\internal\temple\GroupActionsTest.class
 com\projectt48\T7\internal\chat\LimboKeeperTest$2.class

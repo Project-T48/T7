@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<testsuite tests="15" failures="0" name="com.projectt48.T7.internal.chat.UserTableTest" time="0.46" errors="0" skipped="0">
+<testsuite tests="15" failures="0" name="com.projectt48.T7.internal.chat.UserTableTest" time="0.462" errors="0" skipped="0">
   <properties>
-    <property name="projectt48.t6.version" value="1.0.0"/>
+    <property name="projectt48.t6.version" value="1.0.1"/>
     <property name="java.runtime.name" value="Java(TM) SE Runtime Environment"/>
     <property name="java.vm.version" value="27.0.1.1+4-22"/>
     <property name="sun.boot.library.path" value="C:\Program Files\Java\jdk-27.0.1.1\bin"/>
@@ -48,7 +48,7 @@
     <property name="org.slf4j.simpleLogger.defaultLogLevel" value="error"/>
     <property name="java.vm.specification.version" value="27"/>
     <property name="sun.arch.data.model" value="64"/>
-    <property name="sun.java.command" value="org.codehaus.plexus.classworlds.launcher.Launcher -o -q install -Dprojectt48.t6.version=1.0.0"/>
+    <property name="sun.java.command" value="org.codehaus.plexus.classworlds.launcher.Launcher -o -q install -Dprojectt48.t6.version=1.0.1"/>
     <property name="java.home" value="C:\Program Files\Java\jdk-27.0.1.1"/>
     <property name="user.language" value="fr"/>
     <property name="java.specification.vendor" value="Oracle Corporation"/>
@@ -64,18 +64,18 @@
     <property name="sun.cpu.endian" value="little"/>
     <property name="sun.cpu.isalist" value="amd64"/>
   </properties>
-  <testcase classname="com.projectt48.T7.internal.chat.UserTableTest" name="sansFluxOuvertRienNePartEtOnNeCompteAucuneDemande" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.chat.UserTableTest" name="requestNeDemandeQueLesProfilsManquantsSansDoublon" time="0.001"/>
+  <testcase classname="com.projectt48.T7.internal.chat.UserTableTest" name="sansFluxOuvertRienNePartEtOnNeCompteAucuneDemande" time="0.001"/>
+  <testcase classname="com.projectt48.T7.internal.chat.UserTableTest" name="requestNeDemandeQueLesProfilsManquantsSansDoublon" time="0"/>
   <testcase classname="com.projectt48.T7.internal.chat.UserTableTest" name="peekNeDemandeRien" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.chat.UserTableTest" name="unProfilQuiN_arrivePasRendNullApresLeDelai" time="0.401"/>
-  <testcase classname="com.projectt48.T7.internal.chat.UserTableTest" name="putIgnoreUnIdentifiantOuUnProfilNul" time="0.002"/>
+  <testcase classname="com.projectt48.T7.internal.chat.UserTableTest" name="unProfilQuiN_arrivePasRendNullApresLeDelai" time="0.402"/>
+  <testcase classname="com.projectt48.T7.internal.chat.UserTableTest" name="putIgnoreUnIdentifiantOuUnProfilNul" time="0"/>
   <testcase classname="com.projectt48.T7.internal.chat.UserTableTest" name="clearOublieLesProfilsEtLesDemandes" time="0"/>
   <testcase classname="com.projectt48.T7.internal.chat.UserTableTest" name="putRangeLeProfilPourPeek" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.chat.UserTableTest" name="putAllRangeChaqueProfilSousSonIdentifiantEtIgnoreLesAutres" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.chat.UserTableTest" name="surLeFilDuFluxOnN_attendJamais" time="0.003"/>
-  <testcase classname="com.projectt48.T7.internal.chat.UserTableTest" name="unProfilManquantEstDemandeUneFois" time="0"/>
+  <testcase classname="com.projectt48.T7.internal.chat.UserTableTest" name="putAllRangeChaqueProfilSousSonIdentifiantEtIgnoreLesAutres" time="0.001"/>
+  <testcase classname="com.projectt48.T7.internal.chat.UserTableTest" name="surLeFilDuFluxOnN_attendJamais" time="0.002"/>
+  <testcase classname="com.projectt48.T7.internal.chat.UserTableTest" name="unProfilManquantEstDemandeUneFois" time="0.001"/>
   <testcase classname="com.projectt48.T7.internal.chat.UserTableTest" name="uneDemandeNeSeRepeteQuApresLeDelai" time="0"/>
-  <testcase classname="com.projectt48.T7.internal.chat.UserTableTest" name="unFilDeTravailAttendLaReponseQuiArrive" time="0.052"/>
+  <testcase classname="com.projectt48.T7.internal.chat.UserTableTest" name="unFilDeTravailAttendLaReponseQuiArrive" time="0.054"/>
   <testcase classname="com.projectt48.T7.internal.chat.UserTableTest" name="unProfilConnuNeDemandeRien" time="0"/>
   <testcase classname="com.projectt48.T7.internal.chat.UserTableTest" name="surLeFilDAffichageOnN_attendJamais" time="0.001"/>
   <testcase classname="com.projectt48.T7.internal.chat.UserTableTest" name="requestSansRienDeManquantRendLaMain" time="0"/>

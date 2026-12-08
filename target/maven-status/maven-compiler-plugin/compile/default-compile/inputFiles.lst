@@ -153,6 +153,7 @@ P:\project\HiF-system\core\T7\src\main\java\com\projectt48\T7\net\ServerAddress.
 P:\project\HiF-system\core\T7\src\main\java\com\projectt48\T7\net\Transfer.java
 P:\project\HiF-system\core\T7\src\main\java\com\projectt48\T7\part\meshDocument.java
 P:\project\HiF-system\core\T7\src\main\java\com\projectt48\T7\part\meshNetwork.java
+P:\project\HiF-system\core\T7\src\main\java\com\projectt48\T7\records\conversationOpening.java
 P:\project\HiF-system\core\T7\src\main\java\com\projectt48\T7\records\deleteOutcome.java
 P:\project\HiF-system\core\T7\src\main\java\com\projectt48\T7\records\deleteResult.java
 P:\project\HiF-system\core\T7\src\main\java\com\projectt48\T7\records\emergencyOffer.java
@@ -162,6 +163,7 @@ P:\project\HiF-system\core\T7\src\main\java\com\projectt48\T7\records\groupsPage
 P:\project\HiF-system\core\T7\src\main\java\com\projectt48\T7\records\iceServers.java
 P:\project\HiF-system\core\T7\src\main\java\com\projectt48\T7\records\identityEntry.java
 P:\project\HiF-system\core\T7\src\main\java\com\projectt48\T7\records\identityHeld.java
+P:\project\HiF-system\core\T7\src\main\java\com\projectt48\T7\records\instanceContents.java
 P:\project\HiF-system\core\T7\src\main\java\com\projectt48\T7\records\instanceProfile.java
 P:\project\HiF-system\core\T7\src\main\java\com\projectt48\T7\records\loginStep.java
 P:\project\HiF-system\core\T7\src\main\java\com\projectt48\T7\records\messagePage.java

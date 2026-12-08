@@ -79,6 +79,15 @@ public final class alerts {
         return body(alert, keys, enumAlertType.groupDeleted, modelGroupDeleted.class);
     }
 
+    /**
+     * The body of a verified {@code conversationRequest} alert (HiF CONVERSATIONS.md, owner 2026-12-08): someone asks
+     * to talk with this account ({@code pending}), or the one asked accepted ({@code accepted}); {@code null} otherwise.
+     */
+    public static com.projectt48.T6.model.@Nullable modelConversationRequest conversationRequest(
+            @Nullable modelAlert alert, @Nullable modelKeyPrivateUser keys) {
+        return body(alert, keys, enumAlertType.conversationRequest, com.projectt48.T6.model.modelConversationRequest.class);
+    }
+
     private static <T> @Nullable T body(@Nullable modelAlert alert, @Nullable modelKeyPrivateUser keys,
                                         enumAlertType type, Class<T> kind) {
         if (alert == null || alert.type() != type || !verified(alert, keys)) return null;

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<testsuite tests="23" failures="0" name="com.projectt48.T7.part.meshNetworkTest" time="0.377" errors="0" skipped="0">
+<testsuite tests="46" failures="0" name="com.projectt48.T7.part.meshNetworkTest" time="0.592" errors="0" skipped="0">
   <properties>
-    <property name="projectt48.t6.version" value="1.0.0"/>
+    <property name="projectt48.t6.version" value="1.0.1"/>
     <property name="java.runtime.name" value="Java(TM) SE Runtime Environment"/>
     <property name="java.vm.version" value="27.0.1.1+4-22"/>
     <property name="sun.boot.library.path" value="C:\Program Files\Java\jdk-27.0.1.1\bin"/>
@@ -48,7 +48,7 @@
     <property name="org.slf4j.simpleLogger.defaultLogLevel" value="error"/>
     <property name="java.vm.specification.version" value="27"/>
     <property name="sun.arch.data.model" value="64"/>
-    <property name="sun.java.command" value="org.codehaus.plexus.classworlds.launcher.Launcher -o -q install -Dprojectt48.t6.version=1.0.0"/>
+    <property name="sun.java.command" value="org.codehaus.plexus.classworlds.launcher.Launcher -o -q install -Dprojectt48.t6.version=1.0.1"/>
     <property name="java.home" value="C:\Program Files\Java\jdk-27.0.1.1"/>
     <property name="user.language" value="fr"/>
     <property name="java.specification.vendor" value="Oracle Corporation"/>
@@ -64,27 +64,50 @@
     <property name="sun.cpu.endian" value="little"/>
     <property name="sun.cpu.isalist" value="amd64"/>
   </properties>
-  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="anInvitationLostByARestartComesBackWithAKnock" time="0.031"/>
-  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="theLawLevelRuleIsChosenAtTheCreationAndKept" time="0.024"/>
-  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="aMemberWhoArrivesLaterCatchesUpFromAnotherMember" time="0.037"/>
-  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="oneGroupPerAccountCreatedOrJoined" time="0.024"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="anInvitationLostByARestartComesBackWithAKnock" time="0.033"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="aRelayThisPhoneCannotReachRefusesTheCreationBeforeAnyPointAndTellsHiF" time="0.003"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="theLawLevelRuleIsChosenAtTheCreationAndKept" time="0.029"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="aMemberWhoArrivesLaterCatchesUpFromAnotherMember" time="0.054"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="anInvitationWaitingBeforeNoOneMayInviteStaysToBeAnswered" time="0.021"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="oneGroupPerAccountCreatedOrJoined" time="0.026"/>
   <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="aDeclinedInvitationTakesTheInviteeOut" time="0.007"/>
-  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="bothMembersKnockingAtOnceMakeOneLink" time="0.025"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="aMemberInvitedBeforeARestartIsNeverTakenOutByItself" time="0.007"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="bothMembersKnockingAtOnceMakeOneLink" time="0.019"/>
   <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="theCreatorTakesAMemberOut" time="0.013"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="directWithTheBoxOnBothSidesKeepsTheRelayInReserve" time="0.013"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="thePathFollowsWhatBothPhonesAsked" time="0"/>
   <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="oneGroupAtATimeDeletedBeforeAnotherIsCreated" time="0.012"/>
-  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="directOnlyWhenBothMembersAllowIt" time="0.016"/>
-  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="onlyTheCreatorNamesTheGroup" time="0.011"/>
-  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="aCertificateCloseToItsEndIsRenewedAndTheCharterSignedAgain" time="0.013"/>
-  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="aGroupThisPhoneLostCanStillBeDeleted" time="0.002"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="anEngineThatCannotTestLeavesTheRulesAsBefore" time="0.002"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="directOnlyWhenBothMembersAllowIt" time="0.017"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="aCreationWhoseAnswerWasLostComesBackWithoutDeleting" time="0.002"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="aDirectThatCannotBeMadeWithoutTheBoxSaysSo" time="0.01"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="onlyTheCreatorNamesTheGroup" time="0.012"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="credentialsFromBeforeARestartOfHifAreAskedAgainBeforeTheRelayIsJudged" time="0.003"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="aFormerMemberInvitedAgainWaitsUntilItAccepts" time="0.024"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="aCertificateCloseToItsEndIsRenewedAndTheCharterSignedAgain" time="0.012"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="aGroupThisPhoneLostCanStillBeDeleted" time="0.001"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="aMemberWhoLeftWhileTheCreatorWasAwayIsTakenOutAtTheNextKnock" time="0.015"/>
   <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="aMemberAwayLearnsTheDeletionFromHiF" time="0.012"/>
   <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="inDirectHistoryNothingIsCaughtUp" time="0.025"/>
   <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="aGroupIsCreatedJoinedAndTalksDirectlyBetweenPhones" time="0.012"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="aKnockOfAnInvitationNotAnsweredStillShowsItAgain" time="0.004"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="acceptingInsteadLeavesTheGroupHeldThenJoins" time="0.032"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="aDirectOnlyLinkTakesNoRelayCandidate" time="0.001"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="directOnlyAgainstRelayOnlyMakesNoLinkAndSaysWhy" time="0.006"/>
   <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="aMessageNotSignedByItsAuthorsDeviceIsDropped" time="0.012"/>
-  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="aMemberWhoLeavesIsTakenOutByTheCreator" time="0.045"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="aMemberWhoLeavesIsTakenOutByTheCreator" time="0.028"/>
   <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="withoutTheRelayAndWithoutDirectThereIsNoLink" time="0.006"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="theCreatorCancelsAnInvitationAndTheInviteeNoLongerSeesIt" time="0.005"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="directWithoutTheBoxGivesWebRtcNoRelay" time="0.01"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="anInviteeIsPendingApartUntilItAcceptsThenEveryMemberSeesItIn" time="0.025"/>
   <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="aRevokedNoticeHiFDoesNotConfirmDeletesNothing" time="0.01"/>
-  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="aCreatorWhoLostTheRightLosesTheGroupOnEveryPhone" time="0.025"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="aRelayThisPhoneCannotReachRefusesToJoinAndTheInvitationStays" time="0.005"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="aCreatorWhoLostTheRightLosesTheGroupOnEveryPhone" time="0.027"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="aStreamOpenedAgainForgetsTheCredentialsOfTheRelay" time="0.002"/>
   <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="anInvitationFromSomeoneElseThanTheCreatorIsIgnored" time="0.004"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="anInvitationWithoutAnswerGoesAfterADayOnBothPhones" time="0.005"/>
   <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="theCheckChangesNothingForAGroupThatStands" time="0.01"/>
-  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="aDeletionHiFCouldNotMakeKeepsTheGroup" time="0.001"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="theRouteOfAnOpenLinkIsTheEnginesAndNoneWithoutLink" time="0.01"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="noOneMayInviteDeclinesAtOnceWithoutShowingIt" time="0.004"/>
+  <testcase classname="com.projectt48.T7.part.meshNetworkTest" name="aDeletionHiFCouldNotMakeKeepsTheGroup" time="0.002"/>
 </testsuite>

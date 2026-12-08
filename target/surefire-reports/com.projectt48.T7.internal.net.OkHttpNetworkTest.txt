@@ -1,4 +1,4 @@
 -------------------------------------------------------------------------------
 Test set: com.projectt48.T7.internal.net.OkHttpNetworkTest
 -------------------------------------------------------------------------------
-Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.659 sec
+Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.637 sec

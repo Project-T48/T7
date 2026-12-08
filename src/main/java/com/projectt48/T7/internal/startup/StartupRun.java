@@ -158,6 +158,9 @@ public final class StartupRun implements Startup {
             host.disabledContents(offered.value().disabled());
             host.meshState(offered.value().meshState());
             Journals.info(journal, TAG, "groupes éphémères du serveur : " + offered.value().meshState());
+            // the conversations between two accounts (HiF beta-110, CONVERSATIONS.md)
+            host.conversationState(offered.value().conversationState());
+            Journals.info(journal, TAG, "conversations à deux du serveur : " + offered.value().conversationState());
         }
 
         host.progress(StartupProgress.CIRCLES);
