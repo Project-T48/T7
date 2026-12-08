@@ -119,6 +119,7 @@ public class VigilRegistryTest {
         String server = "";
         boolean held;
         boolean direct;
+        boolean invitable = true;
 
         @Override
         public String server() {
@@ -148,6 +149,16 @@ public class VigilRegistryTest {
         @Override
         public void direct(boolean direct) {
             this.direct = direct;
+        }
+
+        @Override
+        public boolean invitable() {
+            return invitable;
+        }
+
+        @Override
+        public void invitable(boolean invitable) {
+            this.invitable = invitable;
         }
     }
 
@@ -271,6 +282,14 @@ public class VigilRegistryTest {
         vigils.allowDirect(true);
         assertTrue(keeper.direct);
         assertTrue(vigils.allowDirect());
+    }
+
+    @Test
+    public void theInvitationSettingIsKept() {
+        assertTrue("everyone by default", vigils.acceptInvitations());
+        vigils.acceptInvitations(false);
+        assertFalse(keeper.invitable);
+        assertFalse(vigils.acceptInvitations());
     }
 
     @Test

@@ -112,7 +112,10 @@ public final class VigilRegistry implements Vigils, VigilRun.Events {
             final @Nullable meshNetwork network = starter.start(client, idUser, host.installation(), files,
                     host.engine(), run, journal);
             run.network(network);
-            if (network != null) network.allowDirect(keeper.direct());
+            if (network != null) {
+                network.allowDirect(keeper.direct());
+                network.acceptInvitations(keeper.invitable());
+            }
             shared = run;
             remember(run);
         } catch (RuntimeException failed) {
@@ -288,5 +291,20 @@ public final class VigilRegistry implements Vigils, VigilRun.Events {
         final @Nullable VigilRun current = shared;
         final @Nullable meshNetwork running = current == null ? null : current.network();
         if (running != null) running.allowDirect(allow);
+    }
+
+    // ------------------------------------------------------------------ the setting « Qui peut m'inviter »
+
+    @Override
+    public boolean acceptInvitations() {
+        return keeper.invitable();
+    }
+
+    @Override
+    public void acceptInvitations(boolean accept) {
+        keeper.invitable(accept);
+        final @Nullable VigilRun current = shared;
+        final @Nullable meshNetwork running = current == null ? null : current.network();
+        if (running != null) running.acceptInvitations(accept);
     }
 }

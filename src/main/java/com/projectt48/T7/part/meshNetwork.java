@@ -106,6 +106,8 @@ public final class meshNetwork {
     public static final String TAG = "T7Mesh";
 
     private volatile boolean allowDirect;
+    /** « Qui peut m'inviter » (owner, 2026-12-08): {@code false} declines every new invitation at once. */
+    private volatile boolean acceptInvitations = true;
     private boolean started;
     private meshDocument.@Nullable key device;
     private @Nullable String certificate;
@@ -228,6 +230,15 @@ public final class meshNetwork {
     /** Lets the links go direct (the device address shown to the member) when the member allows it too. */
     public void allowDirect(boolean allow) {
         this.allowDirect = allow;
+    }
+
+    /**
+     * « Qui peut m'inviter » (owner, 2026-12-08): {@code false} for « personne » declines every new invitation as it
+     * arrives, without showing it (the creator gets the refusal and frees the place); the invitations already waiting
+     * stay to be answered.
+     */
+    public void acceptInvitations(boolean accept) {
+        this.acceptInvitations = accept;
     }
 
     /** The charters of the groups this device holds. */
@@ -646,6 +657,11 @@ public final class meshNetwork {
                 if (!from.equals(charter.creator()) || !charter.members().contains(me)) return;
                 if (held != null) {
                     adopt(held, signal.charter(), charter);
+                } else if (!acceptInvitations && !invitations.containsKey(charter.group())) {
+                    log("invitation de " + shortId(from) + " pour " + charter.group()
+                            + " refusée d'office (« Qui peut m'inviter » : personne)");
+                    refusedGroups.add(charter.group());
+                    signal(new modelMeshSignal(signal.charter(), null, from, modelMeshSignal.DECLINE, ""));
                 } else {
                     refusedGroups.remove(charter.group());
                     invitations.put(charter.group(), signal.charter());
@@ -677,7 +693,7 @@ public final class meshNetwork {
                     }
                     // an invitation this device lost (it restarted before answering): a member's knock shows it again
                     if (charter.members().contains(me) && charter.members().contains(from)
-                            && !refusedGroups.contains(charter.group())
+                            && !refusedGroups.contains(charter.group()) && acceptInvitations
                             && invitations.putIfAbsent(charter.group(), signal.charter()) == null) {
                         invitedAt.putIfAbsent(charter.group(), clock.getAsLong());
                         listener.onInvite(charter);

@@ -353,6 +353,38 @@ public class meshNetworkTest {
         assertEquals(List.of("bob"), bob.network.groups().get(0).members());
     }
 
+    /** Owner, 2026-12-08: « Qui peut m'inviter : personne » declines at once, nothing shown, the place freed. */
+    @Test
+    public void noOneMayInviteDeclinesAtOnceWithoutShowingIt() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        ana.network.acceptInvitations(false);
+        final String group = bob.network.create(modelMeshCharter.CATCH_UP).value().group();
+        bob.network.invite(group, "ana");
+        pump();
+        assertTrue(ana.invites.isEmpty());
+        assertTrue(ana.network.invitations().isEmpty());
+        assertEquals(List.of("ana:false"), bob.answers);
+        assertEquals(List.of("bob"), bob.network.groups().get(0).members());
+        bob.network.check();
+        pump();
+        assertTrue("a knock does not show it either", ana.network.invitations().isEmpty());
+    }
+
+    @Test
+    public void anInvitationWaitingBeforeNoOneMayInviteStaysToBeAnswered() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        final String group = bob.network.create(modelMeshCharter.CATCH_UP).value().group();
+        bob.network.invite(group, "ana");
+        pump();
+        ana.network.acceptInvitations(false);
+        bob.network.check();
+        pump();
+        assertEquals(1, ana.network.invitations().size());
+        assertTrue(ana.network.accept(group).successful());
+    }
+
     @Test
     public void bothMembersKnockingAtOnceMakeOneLink() {
         final phone bob = phone("bob");

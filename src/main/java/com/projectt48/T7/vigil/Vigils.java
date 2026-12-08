@@ -92,6 +92,11 @@ public interface Vigils {
         boolean direct();
 
         void direct(boolean direct);
+
+        /** « Qui peut m'inviter » (owner, 2026-12-08): {@code true} for everyone, {@code false} for no one. */
+        boolean invitable();
+
+        void invitable(boolean invitable);
     }
 
     /**
@@ -136,4 +141,10 @@ public interface Vigils {
     boolean allowDirect();
 
     void allowDirect(boolean allow);
+
+    /** « Qui peut m'inviter » (owner, 2026-12-08): {@code true} for everyone, {@code false} for no one. */
+    boolean acceptInvitations();
+
+    /** Kept on the device; {@code false} declines every new invitation as it arrives, without showing it. */
+    void acceptInvitations(boolean accept);
 }
