@@ -74,6 +74,38 @@ public final class messages {
     }
 
     /**
+     * Records a message in a form (HiF FORMATS.md): the number of its media lets HiF check what the form carries.
+     * Checked here first ({@link com.projectt48.T7.chat.MessageFormats#problem}); HiF refuses with
+     * {@link #REASON_FORMAT} what does not hold.
+     *
+     * @param media  the kinds of its media, in the order {@link #attachMedia} sends them
+     * @param format its form; {@code null} for a classic message
+     */
+    public result<String> send(String idGroup, String idUser, String idMessage, String message,
+                               java.util.List<com.projectt48.T6.enums.enumRefMedia> media,
+                               com.projectt48.T6.model.format.@Nullable modelMessageFormat format, long date) {
+        if (format != null) {
+            final String problem = com.projectt48.T7.chat.MessageFormats.problem(format, media);
+            if (problem != null) return result.failure(REASON_FORMAT);
+        }
+        final Map<String, String> parameters = new LinkedHashMap<>();
+        parameters.put("idGroup", idGroup);
+        parameters.put("idUser", idUser);
+        parameters.put("idMessage", idMessage);
+        parameters.put("message", message);
+        // HiF 127 and later read the count; older ones only whether it is 0
+        parameters.put("mediaContent", String.valueOf(media.size()));
+        parameters.put("date", String.valueOf(date));
+        if (format != null) parameters.put("format", FORMAT_JSON.toJson(format));
+        return returnCode(transport.call("insertMessage", parameters));
+    }
+
+    /** The reason a message in a form fails with when the form does not hold (HiF {@code MessageFormats}). */
+    public static final String REASON_FORMAT = "format";
+
+    private static final com.google.gson.Gson FORMAT_JSON = new com.google.gson.Gson();
+
+    /**
      * Modifie un message déjà envoyé. Le serveur conserve l'historique : une modification s'ajoute,
      * elle ne remplace pas.
      */
