@@ -77,6 +77,14 @@ public final class meshNetwork {
         /** The public keys of HiF, by kid. */
         result<Map<String, String>> keys();
 
+        /**
+         * What the media of the Vigils may be on this HiF (owner, 2026-12-13), as its last answer with the keys or the
+         * relay said; the defaults before any.
+         */
+        default mediaRules media() {
+            return mediaRules.DEFAULTS;
+        }
+
         /** Sends a signal over the stream; false when the stream is not open. */
         boolean signal(modelMeshSignal signal);
 
@@ -190,6 +198,26 @@ public final class meshNetwork {
     private final Map<String, assembly> assemblies = new HashMap<>();
     /** When a media was last asked, by group, author, number and link. */
     private final Map<String, Long> wantedAt = new HashMap<>();
+
+    /**
+     * What the media of the Vigils may be on a HiF (section {@code contents}): the largest size, and whether photos and
+     * sounds are offered at all.
+     */
+    public record mediaRules(int maxBytes, boolean images, boolean sounds) {
+
+        /** Before HiF said anything: 512 KB, photos and sounds. */
+        public static final mediaRules DEFAULTS = new mediaRules(VigilMedia.MAX_BYTES, true, true);
+
+        /** Does this HiF offer this kind of media ({@code "image"} or {@code "sound"})? */
+        public boolean offers(String type) {
+            return VigilMedia.IMAGE.equals(type) ? images : VigilMedia.SOUND.equals(type) && sounds;
+        }
+    }
+
+    /** What the media may be on this HiF, as it last said ({@link server#media}). */
+    public mediaRules mediaRules() {
+        return hif.media();
+    }
 
     /** A group held on this device. */
     private static final class group {
@@ -680,7 +708,8 @@ public final class meshNetwork {
     /**
      * Sends a photo or a short sound to the group (owner, 2026-12-13: « Téléphone à téléphone »): a signed message
      * names its type, size and digest; the bytes stay on this device and go to each member who asks for them, in
-     * pieces, at the pace of the link. The host compresses them before and checks the circle allows them.
+     * pieces, at the pace of the link. The host compresses them before and checks the circle allows them; this HiF's
+     * size and switches ({@link #mediaRules}) apply.
      *
      * @param type {@code "image"} or {@code "sound"}
      * @param mime the format of the bytes ({@code image/…} or {@code audio/…})
@@ -688,7 +717,11 @@ public final class meshNetwork {
     public synchronized result<modelMeshMessage> sendMedia(String groupId, String type, String mime, byte[] bytes) {
         final group held = groups.get(groupId);
         if (held == null) return result.failure("group");
-        if (bytes == null || !VigilMedia.allowed(type, mime, bytes.length)) return result.failure("media");
+        final mediaRules rules = hif.media();
+        if (!rules.offers(type)) return result.failure("media-off");
+        if (bytes == null || !VigilMedia.allowed(type, mime, bytes.length, rules.maxBytes())) {
+            return result.failure("media");
+        }
         final String problem = ensureCertificate();
         if (problem != null) return result.failure(problem);
         final long seq = store.held(held.charter.group()).getOrDefault(me, 0L) + 1;

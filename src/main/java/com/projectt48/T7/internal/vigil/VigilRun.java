@@ -200,7 +200,9 @@ final class VigilRun implements Vigil, meshListener {
 
     @Override
     public void onMessage(modelMeshMessage message) {
-        if (modelMeshMessage.TEXT.equals(message.kind()) && !me.equals(message.author())) events.heard(this, message);
+        // a photo or a sound is told too (owner, 2026-12-13: « médias notifiés »); an edit stays silent
+        final boolean told = modelMeshMessage.TEXT.equals(message.kind()) || VigilMedia.valid(message);
+        if (told && !me.equals(message.author())) events.heard(this, message);
         events.shown();
     }
 

@@ -593,6 +593,23 @@ public class meshNetworkTest {
     }
 
     @Test
+    public void theAuthorFollowsTheSizeAndSwitchesOfItsHif() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        final String group = groupOf(bob, ana);
+        final byte[] big = new byte[com.projectt48.T7.internal.vigil.VigilMedia.MAX_BYTES * 2];
+        assertFalse("512 KB by default", bob.network.sendMedia(group, "image", "image/jpeg", big).successful());
+
+        // the instance chose 2 MB: bob sends 1 MB, and ana, who takes up to 4 MB from anyone, gets it
+        hif.media = new meshNetwork.mediaRules(2048 * 1024, true, false);
+        final modelMeshMessage sent = bob.network.sendMedia(group, "image", "image/jpeg", big).value();
+        pump();
+        assertTrue(java.util.Arrays.equals(big, ana.store.media(group, "bob", sent.seq())));
+        assertEquals("sounds switched off on this HiF", "media-off",
+                bob.network.sendMedia(group, "sound", "audio/mp4", new byte[10]).reason());
+    }
+
+    @Test
     public void piecesThatDoNotMatchTheSignedDigestAreNotKept() {
         final phone bob = phone("bob");
         final phone ana = phone("ana");
@@ -1002,9 +1019,16 @@ public class meshNetworkTest {
         /** What each phone told HiF about the relay test, « account:true|false ». */
         final List<String> relayReports = new ArrayList<>();
         final Set<String> revoked = new HashSet<>();
+        /** What this HiF says of the media of the Vigils (section contents). */
+        meshNetwork.mediaRules media = meshNetwork.mediaRules.DEFAULTS;
 
         meshNetwork.server serverFor(String account) {
             return new meshNetwork.server() {
+                @Override
+                public meshNetwork.mediaRules media() {
+                    return media;
+                }
+
                 @Override
                 public result<iceServers> ice() {
                     if (relayOff) return result.failure("off");

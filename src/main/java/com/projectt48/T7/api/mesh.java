@@ -129,12 +129,33 @@ public final class mesh {
     /** What the network asks HiF: the route {@code mesh}, and the stream for the signals. */
     meshNetwork.server server() {
         return new meshNetwork.server() {
+            /** What HiF last said of the media of the Vigils, with its keys or its relay. */
+            private volatile meshNetwork.mediaRules media = meshNetwork.mediaRules.DEFAULTS;
+
+            @Override
+            public meshNetwork.mediaRules media() {
+                return media;
+            }
+
+            /** Reads the media rules an answer carries (HiF beta-127 on); an older HiF says nothing: kept as they are. */
+            private void heard(JsonObject read) {
+                try {
+                    if (read == null || !read.has("mediaMax")) return;
+                    media = new meshNetwork.mediaRules(read.get("mediaMax").getAsInt(),
+                            !read.has("images") || read.get("images").getAsBoolean(),
+                            !read.has("sounds") || read.get("sounds").getAsBoolean());
+                } catch (RuntimeException unreadable) {
+                    // kept as they were
+                }
+            }
+
             @Override
             public result<iceServers> ice() {
                 final serverResponse response = transport.call("mesh", Map.of("action", "ice"));
                 if (!response.successful()) return result.failure(response.reason());
                 final JsonObject read = reader.firstObject(response.data(), "Mesh");
                 if (read == null) return result.failure(serverResponse.REASON_UNREADABLE);
+                heard(read);
                 try {
                     final List<String> urls = new ArrayList<>();
                     final JsonArray array = read.getAsJsonArray("urls");
@@ -189,6 +210,7 @@ public final class mesh {
                 final serverResponse response = transport.call("mesh", Map.of("action", "keys"));
                 if (!response.successful()) return result.failure(response.reason());
                 final JsonObject read = reader.firstObject(response.data(), "Mesh");
+                heard(read);
                 try {
                     final Map<String, String> keys = new LinkedHashMap<>();
                     for (Map.Entry<String, JsonElement> entry : read.getAsJsonObject("keys").entrySet()) {

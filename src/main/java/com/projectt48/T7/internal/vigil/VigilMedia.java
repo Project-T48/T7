@@ -27,8 +27,17 @@ public final class VigilMedia {
     public static final String IMAGE = "image";
     /** A short sound, compressed by the host. */
     public static final String SOUND = "sound";
-    /** The largest media: a compressed photo or about a minute of sound. */
+    /**
+     * The largest media by default: a compressed photo or about a minute of sound. Each HiF chooses its own (owner,
+     * 2026-12-13: « permet aux instances HiF de sélectionner ce réglage », section {@code contents}), told with its keys
+     * and its relay; the author's phone follows it.
+     */
     public static final int MAX_BYTES = 512 * 1024;
+    /**
+     * The largest media a phone takes from another, whatever the instance says: a HiF that raised its size reaches the
+     * phones that did not hear it yet, and a message refused would leave a hole in its author's numbers.
+     */
+    public static final int HARD_MAX_BYTES = 4096 * 1024;
     /** The bytes of one piece on the data channel (16 KB once in base64: what every WebRTC carries in one message). */
     public static final int PIECE = 12 * 1024;
 
@@ -61,15 +70,16 @@ public final class VigilMedia {
             final JsonObject object = JsonParser.parseString(body).getAsJsonObject();
             final Media media = new Media(object.get("type").getAsString(), object.get("mime").getAsString(),
                     object.get("size").getAsInt(), object.get("sha256").getAsString());
-            return allowed(media.type(), media.mime(), media.size()) && media.sha256().length() == 43 ? media : null;
+            return allowed(media.type(), media.mime(), media.size(), HARD_MAX_BYTES) && media.sha256().length() == 43
+                    ? media : null;
         } catch (RuntimeException unreadable) {
             return null;
         }
     }
 
-    /** Is a media of this type, this format and this size one a Vigil carries? */
-    public static boolean allowed(@Nullable String type, @Nullable String mime, int size) {
-        if (size < 1 || size > MAX_BYTES || mime == null) return false;
+    /** Is a media of this type, this format and this size one a Vigil carries, {@code max} bytes at most? */
+    public static boolean allowed(@Nullable String type, @Nullable String mime, int size, int max) {
+        if (size < 1 || size > Math.min(max, HARD_MAX_BYTES) || mime == null) return false;
         if (IMAGE.equals(type)) return mime.startsWith("image/");
         if (SOUND.equals(type)) return mime.startsWith("audio/");
         return false;

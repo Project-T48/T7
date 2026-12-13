@@ -26,11 +26,16 @@ public class VigilMediaTest {
 
     @Test
     public void onlyPhotosAndSoundsOfAllowedSizesAreCarried() {
-        assertTrue(VigilMedia.allowed(VigilMedia.SOUND, "audio/mp4", 1000));
-        assertFalse(VigilMedia.allowed("video", "video/mp4", 1000));
-        assertFalse(VigilMedia.allowed(VigilMedia.IMAGE, "audio/mp4", 1000));
-        assertFalse(VigilMedia.allowed(VigilMedia.IMAGE, "image/png", 0));
-        assertFalse(VigilMedia.allowed(VigilMedia.IMAGE, "image/png", VigilMedia.MAX_BYTES + 1));
+        final int max = VigilMedia.MAX_BYTES;
+        assertTrue(VigilMedia.allowed(VigilMedia.SOUND, "audio/mp4", 1000, max));
+        assertFalse(VigilMedia.allowed("video", "video/mp4", 1000, max));
+        assertFalse(VigilMedia.allowed(VigilMedia.IMAGE, "audio/mp4", 1000, max));
+        assertFalse(VigilMedia.allowed(VigilMedia.IMAGE, "image/png", 0, max));
+        assertFalse(VigilMedia.allowed(VigilMedia.IMAGE, "image/png", max + 1, max));
+        assertFalse("never above the hard ceiling", VigilMedia.allowed(VigilMedia.IMAGE, "image/png",
+                VigilMedia.HARD_MAX_BYTES + 1, Integer.MAX_VALUE));
+        // a phone takes from another up to the hard ceiling: a HiF that raised its size reaches it before others
+        assertNotNull(VigilMedia.read(VigilMedia.body(VigilMedia.IMAGE, "image/png", new byte[max + 1])));
         assertNull(VigilMedia.read("{\"type\":\"image\",\"mime\":\"image/png\",\"size\":10,\"sha256\":\"court\"}"));
         assertNull(VigilMedia.read("pas du json"));
     }
