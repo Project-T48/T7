@@ -50,7 +50,8 @@ public record serverResponse(boolean successful, @Nullable String reason, @Nulla
     /**
      * Refusal of HiF 2.0.0-beta-115 (Aegis, HiF DEFENSE.md): too many searches or group creations in a short time from
      * this account; the host says « try again in a moment ». A request between two accounts gives instead the outcome
-     * {@code busy} with its {@code retryAt}.
+     * {@code busy} with its {@code retryAt}. Since HiF 2.0.0-beta-119 also any call over the limit of every call of an
+     * account (or of an address before a session): HTTP 429 whose body is {@code busy}.
      */
     public static final String REASON_BUSY = "busy";
 

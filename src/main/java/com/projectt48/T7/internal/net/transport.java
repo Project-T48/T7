@@ -286,6 +286,13 @@ public final class transport {
             // another server than the one meant (HiF OriginFilter): never read as this server's answer
             return incident(path, serverResponse.REASON_WRONG_SERVER, response.body());
         }
+        if (response.code() == 429 && response.body() != null
+                && serverResponse.REASON_BUSY.equals(response.body().strip())) {
+            // HiF's door counts every call of an account (Aegis, HiF DEFENSE.md §7): the host waits and calls again;
+            // another 429 (too many deletions) stays "http-429"
+            return incident(path, serverResponse.REASON_BUSY, "HTTP 429 de HiF (Aegis), Retry-After "
+                    + (response.retryAfter() == null ? "absent" : response.retryAfter() + " s"));
+        }
         if (!response.successful() || response.body() == null) {
             return incident(path, "http-" + response.code(), response.body() == null ? "réponse vide" : null);
         }

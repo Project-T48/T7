@@ -20,7 +20,7 @@ public class LimboRuleTest {
     public void aFailureThatCanPassWaits() {
         for (String reason : new String[]{null, "network", "session", "renewalRefused", "maintenance", "obsolete",
                 "connexion", "sql", "unreadable", "undecryptable", "malformed", "exception",
-                "http-500", "http-502", "http-503", "http-408", "http-429"}) {
+                "http-500", "http-502", "http-503", "http-408", "http-429", "busy"}) {
             assertEquals(String.valueOf(reason), WAIT, LimboRule.of(false, reason));
         }
     }

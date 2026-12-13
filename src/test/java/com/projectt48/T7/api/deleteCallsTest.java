@@ -149,6 +149,14 @@ public class deleteCallsTest {
     }
 
     @Test
+    public void aCallSlowedByTheDoorOfHifIsBusy() {
+        // HiF beta-119 counts every call of an account: 429 whose body is « busy » (DEFENSE.md §7)
+        final result<enumRefReturnDelete> outcome = new messages(over(new Fake(429, "busy"))).delete("g1", "m1");
+        assertFalse(outcome.successful());
+        assertEquals(serverResponse.REASON_BUSY, outcome.reason());
+    }
+
+    @Test
     public void aForbiddenCallIsAnHttpFailure() {
         final result<enumRefReturnDelete> outcome = new groups(over(new Fake(403, null))).delete("g1");
         assertEquals("http-403", outcome.reason());

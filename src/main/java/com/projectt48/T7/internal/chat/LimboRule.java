@@ -19,7 +19,9 @@ public final class LimboRule {
     /** T7 and HiF reasons of a failure that can pass (T7 {@code serverResponse}, {@code transport}, the filters). */
     private static final Set<String> PASSING = Set.of(
             "network", "session", "renewalRefused", "maintenance", "obsolete",
-            "connexion", "sql", "unreadable", "undecryptable", "malformed", "exception");
+            "connexion", "sql", "unreadable", "undecryptable", "malformed", "exception",
+            // slowed by HiF's defence (Aegis): the message waits, it was not refused
+            "busy");
 
     private LimboRule() {
     }
