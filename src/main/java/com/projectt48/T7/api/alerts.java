@@ -88,6 +88,34 @@ public final class alerts {
         return body(alert, keys, enumAlertType.conversationRequest, com.projectt48.T6.model.modelConversationRequest.class);
     }
 
+    /**
+     * The body of a verified {@code followRequest} alert (HiF SUIVIS-ESPACES.md, owner 2026-12-12): someone asks to
+     * follow this account, or invites it to follow them ({@code pending}), or a request of this account was accepted
+     * ({@code accepted}); {@code null} otherwise.
+     */
+    public static com.projectt48.T6.model.@Nullable modelFollowRequest followRequest(
+            @Nullable modelAlert alert, @Nullable modelKeyPrivateUser keys) {
+        return body(alert, keys, enumAlertType.followRequest, com.projectt48.T6.model.modelFollowRequest.class);
+    }
+
+    /**
+     * The body of a verified {@code groupInvitation} alert (HiF SUIVIS-ESPACES.md): the creator of a group invites this
+     * account ({@code pending}), or the one this account invited accepted ({@code accepted}); {@code null} otherwise.
+     */
+    public static com.projectt48.T6.model.@Nullable modelGroupInvitation groupInvitation(
+            @Nullable modelAlert alert, @Nullable modelKeyPrivateUser keys) {
+        return body(alert, keys, enumAlertType.groupInvitation, com.projectt48.T6.model.modelGroupInvitation.class);
+    }
+
+    /**
+     * The body of a verified {@code followedGroup} alert (HiF SUIVIS-ESPACES.md S4): an account this account follows
+     * created a group, private ones included; {@code null} otherwise.
+     */
+    public static com.projectt48.T6.model.@Nullable modelFollowedGroup followedGroup(
+            @Nullable modelAlert alert, @Nullable modelKeyPrivateUser keys) {
+        return body(alert, keys, enumAlertType.followedGroup, com.projectt48.T6.model.modelFollowedGroup.class);
+    }
+
     private static <T> @Nullable T body(@Nullable modelAlert alert, @Nullable modelKeyPrivateUser keys,
                                         enumAlertType type, Class<T> kind) {
         if (alert == null || alert.type() != type || !verified(alert, keys)) return null;

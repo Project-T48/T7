@@ -11,6 +11,7 @@ import com.projectt48.T6.model.modelCity;
 import com.projectt48.T6.model.modelConversationRequest;
 import com.projectt48.T6.model.modelExtraGroupUser;
 import com.projectt48.T6.model.modelGroup;
+import com.projectt48.T6.model.modelGroupInvitation;
 import com.projectt48.T6.model.modelRequestGroup;
 import com.projectt48.T7.chat.GroupExportRequest;
 import com.projectt48.T7.chat.GroupExportResult;
@@ -22,7 +23,9 @@ import com.projectt48.T7.records.serverResponse;
 import com.projectt48.T7.records.conversationOpening;
 import com.projectt48.T7.records.followedGroups;
 import com.projectt48.T7.records.groupsPage;
+import com.projectt48.T7.records.requestOutcome;
 import com.projectt48.T7.records.result;
+import com.projectt48.T7.records.spaceInfo;
 import org.jspecify.annotations.Nullable;
 
 import java.io.OutputStream;
@@ -377,6 +380,84 @@ public final class groups {
             }
         }
         return result.success(new conversationOpening(outcome, idGroup, retryAt));
+    }
+
+    // ---- invitations into groups and personal spaces (HiF SUIVIS-ESPACES.md, owner 2026-12-12)
+
+    /**
+     * The creator {@code idUser} invites {@code idTo} into {@code idGroup}; the one invited accepts or refuses. Inviting
+     * an account that asked to enter the private group accepts its request ({@code accepted}). After a refusal, the
+     * creator waits 7 days ({@code waitRetry}).
+     */
+    public result<requestOutcome> invite(String idUser, String idGroup, String idTo) {
+        return outcomeOf(transport.call("inviteToGroup", Map.of("idUser", idUser, "idGroup", idGroup, "idTo", idTo)));
+    }
+
+    /** {@code idUser} accepts the invitation into {@code idGroup}: it enters the group. */
+    public result<requestOutcome> acceptInvitation(String idUser, String idGroup) {
+        return answerInvitation(idUser, idGroup, idUser, "accept");
+    }
+
+    /** {@code idUser} refuses the invitation into {@code idGroup}; the creator is not told. */
+    public result<requestOutcome> refuseInvitation(String idUser, String idGroup) {
+        return answerInvitation(idUser, idGroup, idUser, "refuse");
+    }
+
+    /** The creator {@code idUser} withdraws the invitation it sent to {@code idTo}. */
+    public result<requestOutcome> withdrawInvitation(String idUser, String idGroup, String idTo) {
+        return answerInvitation(idUser, idGroup, idTo, "withdraw");
+    }
+
+    /**
+     * The invitations of {@code idUser}: those waiting for its answer, those it sent that wait, and its refused ones
+     * while it must still wait ({@code retryAt}). The newest first.
+     */
+    public result<List<modelGroupInvitation>> invitations(String idUser) {
+        final serverResponse response = transport.call("selectGroupInvitations", Map.of("idUser", idUser));
+        if (!response.successful()) return result.failure(response.reason());
+        final List<modelGroupInvitation> invitations = new java.util.ArrayList<>();
+        // a state this version does not know arrives as null: such an invitation is left out
+        for (modelGroupInvitation one : reader.list(response.data(), "GroupInvitation", modelGroupInvitation.class)) {
+            if (one != null && one.state() != null && one.idGroup() != null) invitations.add(one);
+        }
+        return result.success(invitations);
+    }
+
+    /**
+     * The personal space of {@code idOwner}, seen by {@code idUser}: HiF creates it at the first call (owner,
+     * 2026-12-12: every account has one). A failure {@code none} when the owner has no profile on this server.
+     */
+    public result<spaceInfo> space(String idUser, String idOwner) {
+        final serverResponse response = transport.call("selectSpace", Map.of("idUser", idUser, "idOwner", idOwner));
+        if (!response.successful()) return result.failure(response.reason());
+        final String idGroup = reader.text(response.data(), "Space", "idGroup");
+        final String owner = reader.text(response.data(), "Space", "idOwner");
+        if (idGroup == null || owner == null) return result.failure(serverResponse.REASON_UNREADABLE);
+        final String membership = reader.text(response.data(), "Space", "membership");
+        return result.success(new spaceInfo(idGroup, owner, membership == null ? "" : membership,
+                reader.bool(response.data(), "Space", "created")));
+    }
+
+    private result<requestOutcome> answerInvitation(String idUser, String idGroup, String idTo, String answer) {
+        return outcomeOf(transport.call("answerGroupInvitation", Map.of("idUser", idUser, "idGroup", idGroup,
+                "idTo", idTo, "answer", answer)));
+    }
+
+    /** The answer of a request between two accounts: its outcome and, after a refusal, when to ask again. */
+    static result<requestOutcome> outcomeOf(serverResponse response) {
+        if (!response.successful()) return result.failure(response.reason());
+        final String outcome = reader.text(response.data(), "Code_Return", "reussite");
+        if (outcome == null) return result.failure(serverResponse.REASON_UNREADABLE);
+        long retryAt = 0;
+        final String retry = reader.text(response.data(), "Code_Return", "retryAt");
+        if (retry != null) {
+            try {
+                retryAt = Long.parseLong(retry.trim());
+            } catch (NumberFormatException unreadable) {
+                retryAt = 0;
+            }
+        }
+        return result.success(new requestOutcome(outcome, retryAt));
     }
 
     /**

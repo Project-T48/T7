@@ -22,7 +22,10 @@ public interface HeraldCatalogue {
     /** The kinds shown, in the order of their pages. */
     List<enumAlertType> SHOWN = List.of(
             enumAlertType.eventRequest, enumAlertType.eventDecision, enumAlertType.eventReminder,
-            enumAlertType.maintenance, enumAlertType.groupDeleted);
+            enumAlertType.maintenance, enumAlertType.groupDeleted,
+            // the new groups of the accounts followed (HiF SUIVIS-ESPACES.md S4); the requests to follow and the
+            // invitations are shown in Groupes > Demandes, as the conversations
+            enumAlertType.followedGroup);
 
     static boolean shown(@Nullable enumAlertType type) {
         return HeraldRules.shown(type);

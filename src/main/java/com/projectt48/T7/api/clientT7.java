@@ -33,6 +33,7 @@ public final class clientT7 {
     private final accounts accounts;
     private final stream stream;
     private final groups groups;
+    private final people people;
     private final surveys surveys;
     private final events events;
     private final maps maps;
@@ -79,6 +80,7 @@ public final class clientT7 {
         this.stream.obsolete(obsolete);
         this.stream.origin(origin);
         this.groups = new groups(this.transport);
+        this.people = new people(this.transport);
         this.surveys = new surveys(this.transport);
         this.events = new events(this.transport);
         this.maps = new maps(this.transport, baseUrl);
@@ -111,6 +113,11 @@ public final class clientT7 {
      */
     public groups groups() {
         return groups;
+    }
+
+    /** The people of this HiF: find them, follow them (HiF SUIVIS-ESPACES.md). */
+    public people people() {
+        return people;
     }
 
     /** The surveys of the groups and of the administration (HiF APRES-TESTS.md §2). */

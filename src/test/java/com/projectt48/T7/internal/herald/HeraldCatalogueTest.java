@@ -23,7 +23,9 @@ public class HeraldCatalogueTest {
         for (enumAlertType type : enumAlertType.values()) {
             final boolean technical = type == enumAlertType.circleChange || type == enumAlertType.rightsChange;
             // a request to talk is shown in Groupes > Demandes, not in the inbox (HiF CONVERSATIONS.md, owner 2026-12-08)
-            final boolean elsewhere = type == enumAlertType.conversationRequest;
+            final boolean elsewhere = type == enumAlertType.conversationRequest
+                    // so are the requests to follow and the invitations into groups (HiF SUIVIS-ESPACES.md)
+                    || type == enumAlertType.followRequest || type == enumAlertType.groupInvitation;
             assertEquals(type.name(), !technical && !elsewhere, HeraldCatalogue.shown(type));
         }
         assertFalse(HeraldCatalogue.shown(null));
