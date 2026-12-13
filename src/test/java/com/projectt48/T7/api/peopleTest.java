@@ -73,6 +73,23 @@ public class peopleTest {
     }
 
     @Test
+    public void aRefusalOfAegisIsBusyWithItsRetryAt() {
+        final fakeServer server = new fakeServer()
+                .answer("follow", fakeServer.ok("\"Code_Return\":[{\"reussite\":\"busy\",\"retryAt\":1234}]"))
+                .answer("searchPeople", fakeServer.refused(com.projectt48.T7.records.serverResponse.REASON_BUSY));
+        final people people = new people(server.transport(new fakeServer.memory("t", null)));
+
+        final requestOutcome busy = people.askToFollow("ana", "bob").value();
+        assertTrue(busy.isBusy());
+        assertFalse(busy.isWaiting());
+        assertEquals(1234, busy.retryAt());
+
+        final result<List<modelPersonFound>> found = people.search("ana", "bo");
+        assertFalse(found.successful());
+        assertEquals("busy", found.reason());
+    }
+
+    @Test
     public void theFollowsAreSortedIntoFollowingAndFollowers() {
         final fakeServer server = new fakeServer().answer("selectFollows", fakeServer.ok("\"FollowRequest\":["
                 + "{\"idFollower\":\"ana\",\"idFollowed\":\"bob\",\"askedBy\":\"ana\",\"state\":\"accepted\"},"

@@ -48,6 +48,13 @@ public record serverResponse(boolean successful, @Nullable String reason, @Nulla
     public static final String REASON_CIRCLE13 = "circle13";
 
     /**
+     * Refusal of HiF 2.0.0-beta-115 (Aegis, HiF DEFENSE.md): too many searches or group creations in a short time from
+     * this account; the host says « try again in a moment ». A request between two accounts gives instead the outcome
+     * {@code busy} with its {@code retryAt}.
+     */
+    public static final String REASON_BUSY = "busy";
+
+    /**
      * Motif d'une réponse que le client n'a pas pu déchiffrer : bibliothèques de chiffrement ou de modèles
      * incompatibles entre le client et le serveur, ou réponse qui ne vient pas de HiF (page d'erreur d'un proxy).
      */

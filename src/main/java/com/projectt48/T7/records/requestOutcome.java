@@ -8,8 +8,10 @@ package com.projectt48.T7.records;
  *                {@code waitRetry}, {@code refused}, {@code withdrawn}, {@code ended}, {@code none}, {@code self},
  *                {@code circle13}. Invitation: {@code invited}, {@code alreadyInvited}, {@code accepted},
  *                {@code member}, {@code banned}, {@code waitRetry}, {@code refused}, {@code withdrawn},
- *                {@code notCreator}, {@code full}, {@code level}, {@code none}, {@code self}, {@code circle13}
- * @param retryAt after a refusal, from when the same account may ask again (milliseconds since the epoch); 0 otherwise
+ *                {@code notCreator}, {@code full}, {@code level}, {@code none}, {@code self}, {@code circle13}. Both:
+ *                {@code busy} (too many requests in a short time, HiF DEFENSE.md: wait until {@code retryAt})
+ * @param retryAt after a refusal or a {@code busy}, from when the same account may ask again (milliseconds since the
+ *                epoch); 0 otherwise
  */
 public record requestOutcome(String outcome, long retryAt) {
 
@@ -17,6 +19,11 @@ public record requestOutcome(String outcome, long retryAt) {
     public boolean isWaiting() {
         return "asked".equals(outcome) || "alreadyAsked".equals(outcome) || "invited".equals(outcome)
                 || "alreadyInvited".equals(outcome);
+    }
+
+    /** Too many requests in a short time (HiF Aegis): nothing was asked, try again from {@code retryAt}. */
+    public boolean isBusy() {
+        return "busy".equals(outcome);
     }
 
     /** The follow or the membership is in place: accepted now, or already. */
