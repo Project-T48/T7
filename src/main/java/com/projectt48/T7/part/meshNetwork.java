@@ -11,6 +11,7 @@ import com.projectt48.T6.model.mesh.modelMeshSignal;
 import com.projectt48.T7.host.Journal;
 import com.projectt48.T7.interfaces.meshListener;
 import com.projectt48.T7.internal.host.Journals;
+import com.projectt48.T7.internal.vigil.VigilEdits;
 import com.projectt48.T7.interfaces.meshStore;
 import com.projectt48.T7.interfaces.rtcEngine;
 import com.projectt48.T7.records.iceServers;
@@ -625,6 +626,36 @@ public final class meshNetwork {
         return result.success(publish(held, modelMeshMessage.TEXT, text));
     }
 
+    /**
+     * The author changes one of their texts (owner, 2026-12-13: « Modifier + historique »): a signed edit, kept and sent
+     * like a message, caught up like the others; the text as written stays kept, the sheet shows every version.
+     *
+     * @param seq the number of the text, one of this account's
+     */
+    public synchronized result<modelMeshMessage> edit(String groupId, long seq, String text) {
+        final group held = groups.get(groupId);
+        if (held == null) return result.failure("group");
+        if (text == null || text.isEmpty() || text.length() > MAX_TEXT) return result.failure("text");
+        if (!ownText(groupId, seq)) return result.failure("message");
+        final String problem = ensureCertificate();
+        if (problem != null) return result.failure(problem);
+        return result.success(publish(held, VigilEdits.KIND, VigilEdits.body(seq, text)));
+    }
+
+    /** Is the message {@code seq} of this account in this group a text this device keeps? */
+    private boolean ownText(String groupId, long seq) {
+        if (seq < 1) return false;
+        final List<String[]> kept = store.messagesAfter(groupId, me, seq - 1);
+        if (kept.isEmpty()) return false;
+        try {
+            final modelMeshMessage message = meshDocument.parse(kept.get(0)[0])
+                    .requireType(enumIdentityDocument.meshMessage).content(modelMeshMessage.class);
+            return message.seq() == seq && modelMeshMessage.TEXT.equals(message.kind());
+        } catch (meshDocument.refused | IllegalArgumentException unreadable) {
+            return false;
+        }
+    }
+
     /** The creator names the group (the name travels between members only). */
     public synchronized result<modelMeshMessage> rename(String groupId, String name) {
         final group held = groups.get(groupId);
@@ -1152,6 +1183,9 @@ public final class meshNetwork {
             if (!message.author().equals(held.charter.creator())) return;
         } else if (JOIN.equals(kind)) {
             if (!member) return;
+        } else if (VigilEdits.KIND.equals(kind)) {
+            // an edit changes a text of its own author only, written before it
+            if (!member || !VigilEdits.valid(message)) return;
         } else if (!modelMeshMessage.LEAVE.equals(kind)) {
             return;
         }

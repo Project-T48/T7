@@ -117,11 +117,12 @@ final class VigilRun implements Vigil, meshListener {
 
     @Override
     public List<modelMeshMessage> texts(String group) {
-        final List<modelMeshMessage> texts = new ArrayList<>();
-        for (modelMeshMessage message : files.timeline(group)) {
-            if (modelMeshMessage.TEXT.equals(message.kind())) texts.add(message);
-        }
-        return texts;
+        return VigilEdits.current(files.timeline(group));
+    }
+
+    @Override
+    public List<modelMeshMessage> history(String group, String author, long seq) {
+        return VigilEdits.history(files.timeline(group), author, seq);
     }
 
     @Override

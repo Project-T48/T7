@@ -28,8 +28,17 @@ public interface Vigil {
 
     @Nullable modelMeshCharter group(String id);
 
-    /** The texts of a Vigil, oldest first. */
+    /** The texts of a Vigil, oldest first, each as its author last changed it ({@link meshNetwork#edit}). */
     List<modelMeshMessage> texts(String group);
+
+    /**
+     * Every version of the text {@code seq} of {@code author}, oldest first (owner, 2026-12-13: the sheet of a message
+     * shows « Modifier + historique »): the text as written, then each change with its own date. One version: never
+     * changed; empty: the text is not kept.
+     */
+    default List<modelMeshMessage> history(String group, String author, long seq) {
+        return new java.util.ArrayList<>();
+    }
 
     /** The name the creator gave, or {@code null}. */
     @Nullable String name(String group);

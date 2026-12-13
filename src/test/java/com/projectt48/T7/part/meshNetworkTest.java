@@ -547,6 +547,33 @@ public class meshNetworkTest {
     }
 
     @Test
+    public void theAuthorChangesTheirTextWithASignedEditAndNobodyElseCan() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        final String group = groupOf(bob, ana);
+        final long seq = bob.network.send(group, "bonjour").value().seq();
+        pump();
+        ana.texts.clear();
+
+        assertTrue(bob.network.edit(group, seq, "bonsoir").successful());
+        assertFalse("ana cannot change bob's text", ana.network.edit(group, seq, "pirate").successful());
+        assertFalse("too long", bob.network.edit(group, seq, "x".repeat(meshNetwork.MAX_TEXT + 1)).successful());
+        assertFalse("no such text", bob.network.edit(group, seq + 40, "rien").successful());
+        pump();
+        assertEquals(List.of("bob:" + com.projectt48.T7.internal.vigil.VigilEdits.body(seq, "bonsoir")), ana.texts);
+
+        // an edit that names a later number than its own is no edit: dropped
+        final meshDocument.key bobKey = meshDocument.key.of(bob.store.seed);
+        final String odd = meshDocument.sign(enumIdentityDocument.meshMessage, bobKey,
+                new modelMeshMessage(group, "bob", 50, "edit",
+                        com.projectt48.T7.internal.vigil.VigilEdits.body(51, "plus tard"), now[0])).compact();
+        ana.texts.clear();
+        wire.inject("ana", "{\"t\":\"msg\",\"doc\":\"" + odd + "\",\"device\":\"" + bob.store.certificate + "\"}");
+        pump();
+        assertEquals(List.of(), ana.texts);
+    }
+
+    @Test
     public void onlyTheCreatorNamesTheGroup() {
         final phone bob = phone("bob");
         final phone ana = phone("ana");
