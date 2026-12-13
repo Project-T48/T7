@@ -28,7 +28,11 @@ public interface Vigil {
 
     @Nullable modelMeshCharter group(String id);
 
-    /** The texts of a Vigil, oldest first, each as its author last changed it ({@link meshNetwork#edit}). */
+    /**
+     * The texts and the media of a Vigil, oldest first, each text as its author last changed it
+     * ({@link meshNetwork#edit}); a media message ({@code kind} {@code "media"}) carries in its body its type, its size
+     * and its digest, its bytes come apart ({@link #media}).
+     */
     List<modelMeshMessage> texts(String group);
 
     /**
@@ -38,6 +42,14 @@ public interface Vigil {
      */
     default List<modelMeshMessage> history(String group, String author, long seq) {
         return new java.util.ArrayList<>();
+    }
+
+    /**
+     * The bytes of a media message, checked against its signed digest (owner, 2026-12-13: phone to phone); {@code null}
+     * while they did not come.
+     */
+    default byte @Nullable [] media(String group, String author, long seq) {
+        return null;
     }
 
     /** The name the creator gave, or {@code null}. */

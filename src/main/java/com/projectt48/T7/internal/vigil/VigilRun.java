@@ -121,6 +121,11 @@ final class VigilRun implements Vigil, meshListener {
     }
 
     @Override
+    public byte @Nullable [] media(String group, String author, long seq) {
+        return files.media(group, author, seq);
+    }
+
+    @Override
     public List<modelMeshMessage> history(String group, String author, long seq) {
         return VigilEdits.history(files.timeline(group), author, seq);
     }
@@ -196,6 +201,11 @@ final class VigilRun implements Vigil, meshListener {
     @Override
     public void onMessage(modelMeshMessage message) {
         if (modelMeshMessage.TEXT.equals(message.kind()) && !me.equals(message.author())) events.heard(this, message);
+        events.shown();
+    }
+
+    @Override
+    public void onMedia(String group, String author, long seq) {
         events.shown();
     }
 

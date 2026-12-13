@@ -60,6 +60,14 @@ public interface rtcEngine {
         default @Nullable String route() {
             return null;
         }
+
+        /**
+         * The bytes sent and not gone yet on the data channel (2026-12-13: media pieces are sent at the pace of the
+         * link, never all at once); 0 when the engine cannot tell.
+         */
+        default long buffered() {
+            return 0;
+        }
     }
 
     /** {@link peer#route()}: from device to device, nothing through HiF. */
@@ -78,5 +86,9 @@ public interface rtcEngine {
 
         /** The link is gone (closed, failed, or the other side left). */
         void onClosed();
+
+        /** What was waiting on the data channel went out: more can be sent. */
+        default void onDrained() {
+        }
     }
 }

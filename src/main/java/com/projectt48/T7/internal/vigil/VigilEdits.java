@@ -58,7 +58,8 @@ public final class VigilEdits {
     }
 
     /**
-     * The texts of a timeline as they read now, oldest first: each text with its last edit, at its own place and date.
+     * The texts and the media of a timeline as they read now, oldest first: each text with its last edit, at its own
+     * place and date.
      */
     public static List<modelMeshMessage> current(List<modelMeshMessage> timeline) {
         // the last edit is the one of the highest number at its author, whatever the dates of the phones say
@@ -75,6 +76,11 @@ public final class VigilEdits {
         }
         final List<modelMeshMessage> texts = new ArrayList<>();
         for (modelMeshMessage message : timeline) {
+            // the media are in the list as they came: an edit changes texts only
+            if (VigilMedia.valid(message)) {
+                texts.add(message);
+                continue;
+            }
             if (!modelMeshMessage.TEXT.equals(message.kind())) continue;
             final @Nullable String edited = last.get(key(message.author(), message.seq()));
             texts.add(edited == null ? message : new modelMeshMessage(message.group(), message.author(),

@@ -12,6 +12,7 @@ import com.projectt48.T7.host.Journal;
 import com.projectt48.T7.interfaces.meshListener;
 import com.projectt48.T7.internal.host.Journals;
 import com.projectt48.T7.internal.vigil.VigilEdits;
+import com.projectt48.T7.internal.vigil.VigilMedia;
 import com.projectt48.T7.interfaces.meshStore;
 import com.projectt48.T7.interfaces.rtcEngine;
 import com.projectt48.T7.records.iceServers;
@@ -158,6 +159,38 @@ public final class meshNetwork {
     /** The members known to have accepted, by group (a join, a text, a link opened, the creator's ACCEPT). */
     private final Map<String, java.util.Set<String>> joined = new HashMap<>();
 
+    /** The bytes waiting on a data channel above which no more media piece is sent until it drains. */
+    static final long BUFFERED_MAX = 256 * 1024;
+    /** The media pieces one link may have waiting: about 7 MB, a newcomer's catching up of photos. */
+    static final int OUTGOING_MAX = 600;
+    /** The media this device asks for at most when a link opens: the latest ones. */
+    static final int WANTS_AT_OPEN = 20;
+    /** A media asked is not asked again from the same link before this. */
+    static final long WANT_AGAIN_MS = 60_000;
+    /** Media being put together at once; a piece of another one waits for its next asking. */
+    static final int ASSEMBLIES_MAX = 8;
+    /** A media whose pieces stopped coming is dropped after this. */
+    static final long ASSEMBLY_MS = 120_000;
+
+    /** A media whose pieces are coming: the signed size and digest, the pieces got. */
+    private static final class assembly {
+        final VigilMedia.Media media;
+        final byte[][] pieces;
+        int got;
+        long last;
+
+        assembly(VigilMedia.Media media, long now) {
+            this.media = media;
+            this.pieces = new byte[media.pieces()][];
+            this.last = now;
+        }
+    }
+
+    /** The media being put together, by group, author and number. */
+    private final Map<String, assembly> assemblies = new HashMap<>();
+    /** When a media was last asked, by group, author, number and link. */
+    private final Map<String, Long> wantedAt = new HashMap<>();
+
     /** A group held on this device. */
     private static final class group {
         String compact;
@@ -182,6 +215,8 @@ public final class meshNetwork {
         boolean answered;
         /** The certificate the member presented in its hello, once checked. */
         @Nullable String peerCertificate;
+        /** The pieces of media asked by the member, sent at the pace of the link ({@link #drain}). */
+        final java.util.ArrayDeque<String> outgoing = new java.util.ArrayDeque<>();
 
         link(String peer, String id, boolean offerer) {
             this.peer = peer;
@@ -642,6 +677,26 @@ public final class meshNetwork {
         return result.success(publish(held, VigilEdits.KIND, VigilEdits.body(seq, text)));
     }
 
+    /**
+     * Sends a photo or a short sound to the group (owner, 2026-12-13: « Téléphone à téléphone »): a signed message
+     * names its type, size and digest; the bytes stay on this device and go to each member who asks for them, in
+     * pieces, at the pace of the link. The host compresses them before and checks the circle allows them.
+     *
+     * @param type {@code "image"} or {@code "sound"}
+     * @param mime the format of the bytes ({@code image/…} or {@code audio/…})
+     */
+    public synchronized result<modelMeshMessage> sendMedia(String groupId, String type, String mime, byte[] bytes) {
+        final group held = groups.get(groupId);
+        if (held == null) return result.failure("group");
+        if (bytes == null || !VigilMedia.allowed(type, mime, bytes.length)) return result.failure("media");
+        final String problem = ensureCertificate();
+        if (problem != null) return result.failure(problem);
+        final long seq = store.held(held.charter.group()).getOrDefault(me, 0L) + 1;
+        // kept before the message goes: a member who asks at once finds them
+        store.media(held.charter.group(), me, seq, bytes);
+        return result.success(publish(held, VigilMedia.KIND, VigilMedia.body(type, mime, bytes)));
+    }
+
     /** Is the message {@code seq} of this account in this group a text this device keeps? */
     private boolean ownText(String groupId, long seq) {
         if (seq < 1) return false;
@@ -682,6 +737,9 @@ public final class meshNetwork {
         events.execute(() -> {
             synchronized (meshNetwork.this) {
                 expireInvitations();
+                for (group held : groups.values()) {
+                    for (link current : held.links.values()) drain(current);
+                }
                 for (group held : new ArrayList<>(groups.values())) {
                     String member = null;
                     for (String candidate : held.charter.members()) {
@@ -1052,6 +1110,16 @@ public final class meshNetwork {
             }
 
             @Override
+            public void onDrained() {
+                events.execute(() -> {
+                    synchronized (meshNetwork.this) {
+                        final group now = groups.get(groupId);
+                        if (now != null && now.links.get(owner.peer) == owner) drain(owner);
+                    }
+                });
+            }
+
+            @Override
             public void onClosed() {
                 events.execute(() -> {
                     synchronized (meshNetwork.this) {
@@ -1124,12 +1192,15 @@ public final class meshNetwork {
                 if (read != null) adopt(held, charter, read);
                 if (groups.get(held.charter.group()) != held || held.links.get(owner.peer) != owner) return;
                 if (modelMeshCharter.CATCH_UP.equals(held.charter.history())) catchUp(held, owner, data);
+                wantMissing(held, owner);
             }
+            case "want" -> giveMedia(held, owner, data);
+            case "piece" -> takePiece(held, data);
             case "msg" -> {
                 final String message = text(data, "doc");
                 log("message reçu de " + shortId(owner.peer) + " par le lien");
                 final String device = text(data, "device");
-                if (message != null && device != null) take(held, message, device);
+                if (message != null && device != null) take(held, owner, message, device);
             }
             case "charter" -> {
                 final String charter = text(data, "charter");
@@ -1163,7 +1234,7 @@ public final class meshNetwork {
     }
 
     /** A message from a link: kept and shown when it is new and its signature holds. */
-    private void take(group held, String compact, String device) {
+    private void take(group held, @Nullable link from, String compact, String device) {
         final modelMeshMessage message;
         try {
             final meshDocument document = meshDocument.parse(compact).requireType(enumIdentityDocument.meshMessage);
@@ -1186,6 +1257,8 @@ public final class meshNetwork {
         } else if (VigilEdits.KIND.equals(kind)) {
             // an edit changes a text of its own author only, written before it
             if (!member || !VigilEdits.valid(message)) return;
+        } else if (VigilMedia.KIND.equals(kind)) {
+            if (!member || !VigilMedia.valid(message)) return;
         } else if (!modelMeshMessage.LEAVE.equals(kind)) {
             return;
         }
@@ -1200,6 +1273,148 @@ public final class meshNetwork {
             return;
         }
         listener.onMessage(message);
+        // the bytes of a media are asked from the member who passed the message on
+        if (VigilMedia.KIND.equals(kind) && from != null) want(held, from, message.author(), message.seq());
+    }
+
+    // ================================================================== media
+
+    private static String mediaKey(String group, String author, long seq) {
+        return group + "\n" + author + "\n" + seq;
+    }
+
+    /** Asks a member for the bytes of a media this device lacks, unless asked of it a moment ago. */
+    private void want(group held, link owner, String author, long seq) {
+        if (owner.rtc == null || !owner.open) return;
+        if (store.media(held.charter.group(), author, seq) != null) return;
+        final long now = clock.getAsLong();
+        final String key = mediaKey(held.charter.group(), author, seq) + "\n" + owner.peer;
+        final Long asked = wantedAt.get(key);
+        if (asked != null && now - asked < WANT_AGAIN_MS) return;
+        if (wantedAt.size() > 1000) wantedAt.clear();
+        wantedAt.put(key, now);
+        final JsonObject want = new JsonObject();
+        want.addProperty("t", "want");
+        want.addProperty("a", author);
+        want.addProperty("s", seq);
+        owner.rtc.send(want.toString());
+    }
+
+    /** Asks a member who just linked for the latest media this device keeps the message of but not the bytes. */
+    private void wantMissing(group held, link owner) {
+        final List<modelMeshMessage> lacking = new ArrayList<>();
+        for (String author : store.held(held.charter.group()).keySet()) {
+            for (String[] kept : store.messagesAfter(held.charter.group(), author, 0)) {
+                final modelMeshMessage message = readMessage(kept[0]);
+                if (message == null || !VigilMedia.valid(message)) continue;
+                if (store.media(held.charter.group(), author, message.seq()) == null) lacking.add(message);
+            }
+        }
+        lacking.sort((a, b) -> Long.compare(b.iat(), a.iat()));
+        for (int i = 0; i < Math.min(WANTS_AT_OPEN, lacking.size()); i++) {
+            want(held, owner, lacking.get(i).author(), lacking.get(i).seq());
+        }
+    }
+
+    /** A member asks for the bytes of a media: its pieces join the link's queue, sent as the link drains. */
+    private void giveMedia(group held, link owner, JsonObject asked) {
+        final String author = text(asked, "a");
+        final long seq;
+        try {
+            seq = asked.get("s").getAsLong();
+        } catch (RuntimeException unreadable) {
+            return;
+        }
+        if (author == null) return;
+        final byte[] bytes = store.media(held.charter.group(), author, seq);
+        if (bytes == null) return;
+        final int count = Math.max(1, (bytes.length + VigilMedia.PIECE - 1) / VigilMedia.PIECE);
+        if (owner.outgoing.size() + count > OUTGOING_MAX) {
+            warn("média n°" + seq + " de " + shortId(author) + " non envoyé à " + shortId(owner.peer)
+                    + " : file pleine, il le redemandera");
+            return;
+        }
+        for (int i = 0; i < count; i++) {
+            final int from = i * VigilMedia.PIECE;
+            final int to = Math.min(bytes.length, from + VigilMedia.PIECE);
+            final JsonObject piece = new JsonObject();
+            piece.addProperty("t", "piece");
+            piece.addProperty("a", author);
+            piece.addProperty("s", seq);
+            piece.addProperty("i", i);
+            piece.addProperty("n", count);
+            piece.addProperty("d", java.util.Base64.getEncoder().encodeToString(java.util.Arrays.copyOfRange(bytes, from, to)));
+            owner.outgoing.add(piece.toString());
+        }
+        drain(owner);
+    }
+
+    /** Sends the waiting pieces while the data channel is not full. */
+    private void drain(link owner) {
+        while (!owner.outgoing.isEmpty() && owner.open && owner.rtc != null
+                && owner.rtc.buffered() < BUFFERED_MAX) {
+            if (!owner.rtc.send(owner.outgoing.peek())) return;
+            owner.outgoing.poll();
+        }
+    }
+
+    /** A piece of a media: put together, checked against the signed digest once whole, then kept and shown. */
+    private void takePiece(group held, JsonObject piece) {
+        final String author = text(piece, "a");
+        final long seq;
+        final int index;
+        final int count;
+        final byte[] bytes;
+        try {
+            seq = piece.get("s").getAsLong();
+            index = piece.get("i").getAsInt();
+            count = piece.get("n").getAsInt();
+            bytes = java.util.Base64.getDecoder().decode(text(piece, "d"));
+        } catch (RuntimeException unreadable) {
+            return;
+        }
+        if (author == null || seq < 1) return;
+        final String groupId = held.charter.group();
+        if (store.media(groupId, author, seq) != null) return;
+        final long now = clock.getAsLong();
+        assemblies.values().removeIf(stale -> now - stale.last > ASSEMBLY_MS);
+        final String key = mediaKey(groupId, author, seq);
+        assembly building = assemblies.get(key);
+        if (building == null) {
+            // only a media whose signed message this device keeps
+            final List<String[]> kept = store.messagesAfter(groupId, author, seq - 1);
+            final modelMeshMessage message = kept.isEmpty() ? null : readMessage(kept.get(0)[0]);
+            if (message == null || message.seq() != seq || !VigilMedia.valid(message)) return;
+            if (assemblies.size() >= ASSEMBLIES_MAX) return;
+            building = new assembly(VigilMedia.read(message.body()), now);
+            assemblies.put(key, building);
+        }
+        if (count != building.pieces.length || index < 0 || index >= count || bytes.length > VigilMedia.PIECE) return;
+        building.last = now;
+        if (building.pieces[index] == null) {
+            building.pieces[index] = bytes;
+            building.got++;
+        }
+        if (building.got < count) return;
+        assemblies.remove(key);
+        final java.io.ByteArrayOutputStream whole = new java.io.ByteArrayOutputStream(building.media.size());
+        for (byte[] part : building.pieces) whole.write(part, 0, part.length);
+        final byte[] media = whole.toByteArray();
+        if (!VigilMedia.matches(building.media, media)) {
+            warn("média n°" + seq + " de " + shortId(author) + " refusé : empreinte différente de celle signée");
+            return;
+        }
+        store.media(groupId, author, seq, media);
+        log("média n°" + seq + " de " + shortId(author) + " reçu (" + media.length + " octets)");
+        listener.onMedia(groupId, author, seq);
+    }
+
+    private static @Nullable modelMeshMessage readMessage(String compact) {
+        try {
+            return meshDocument.parse(compact).requireType(enumIdentityDocument.meshMessage).content(modelMeshMessage.class);
+        } catch (meshDocument.refused | IllegalArgumentException unreadable) {
+            return null;
+        }
     }
 
     private modelMeshMessage publish(group held, String kind, String body) {

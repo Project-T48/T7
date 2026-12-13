@@ -574,6 +574,40 @@ public class meshNetworkTest {
     }
 
     @Test
+    public void aPhotoGoesFromPhoneToPhoneInPiecesCheckedAgainstItsSignedDigest() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        final String group = groupOf(bob, ana);
+        final byte[] photo = new byte[com.projectt48.T7.internal.vigil.VigilMedia.PIECE * 3 + 77];
+        new java.util.Random(7).nextBytes(photo);
+
+        final modelMeshMessage sent = bob.network.sendMedia(group, "image", "image/jpeg", photo).value();
+        pump();
+        assertEquals(List.of("bob:" + sent.seq()), ana.mediaCame);
+        assertTrue(java.util.Arrays.equals(photo, ana.store.media(group, "bob", sent.seq())));
+
+        assertFalse("too big", bob.network.sendMedia(group, "image", "image/jpeg",
+                new byte[com.projectt48.T7.internal.vigil.VigilMedia.MAX_BYTES + 1]).successful());
+        assertFalse("a video is not carried", bob.network.sendMedia(group, "video", "video/mp4", photo).successful());
+        assertFalse("a sound must say it is one", bob.network.sendMedia(group, "sound", "image/png", photo).successful());
+    }
+
+    @Test
+    public void piecesThatDoNotMatchTheSignedDigestAreNotKept() {
+        final phone bob = phone("bob");
+        final phone ana = phone("ana");
+        final String group = groupOf(bob, ana);
+        final byte[] photo = new byte[1000];
+        final modelMeshMessage sent = bob.network.sendMedia(group, "image", "image/png", photo).value();
+        // bob's device now holds other bytes than the ones signed: ana asks, checks and refuses them
+        bob.store.media(group, "bob", sent.seq(), new byte[1000 - 1]);
+        bob.store.media.put(group + "/bob/" + sent.seq(), "x".repeat(1000).getBytes());
+        pump();
+        assertEquals(List.of(), ana.mediaCame);
+        assertNull(ana.store.media(group, "bob", sent.seq()));
+    }
+
+    @Test
     public void onlyTheCreatorNamesTheGroup() {
         final phone bob = phone("bob");
         final phone ana = phone("ana");
@@ -884,6 +918,7 @@ public class meshNetworkTest {
         final List<String> gone = new ArrayList<>();
         final List<String> left = new ArrayList<>();
         final List<String> problems = new ArrayList<>();
+        final List<String> mediaCame = new ArrayList<>();
 
         phone(String account) {
             this.account = account;
@@ -908,6 +943,11 @@ public class meshNetworkTest {
         @Override
         public void onAnswer(String group, String member, boolean accepted) {
             answers.add(member + ":" + accepted);
+        }
+
+        @Override
+        public void onMedia(String group, String author, long seq) {
+            mediaCame.add(author + ":" + seq);
         }
 
         @Override
@@ -1212,6 +1252,17 @@ public class meshNetworkTest {
         Map<String, String> keys = new HashMap<>();
         final Map<String, String> charters = new HashMap<>();
         final Map<String, Map<String, TreeMap<Long, String[]>>> messages = new HashMap<>();
+        final Map<String, byte[]> media = new HashMap<>();
+
+        @Override
+        public void media(String group, String author, long seq, byte[] bytes) {
+            media.put(group + "/" + author + "/" + seq, bytes);
+        }
+
+        @Override
+        public byte[] media(String group, String author, long seq) {
+            return media.get(group + "/" + author + "/" + seq);
+        }
 
         /** What a phone keeps across a restart: the same files. */
         void copyFrom(memoryStore other) {

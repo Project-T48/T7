@@ -41,7 +41,8 @@ import java.util.TreeMap;
  *   <li>{@code mesh-<hash>-<account>/state.json}: {@code seed} (sealed by the host), {@code certificate},
  *       {@code keys} (HiF's public keys by kid), {@code charters} (by group);</li>
  *   <li>{@code msg-<group>.json}: {@code floors} (by author) and {@code authors} (by author, by number:
- *       [message, certificate, iat]).</li>
+ *       [message, certificate, iat]);</li>
+ *   <li>{@code med-<group>.<author>.<number>.bin}: the bytes of a media message (2026-12-13), dropped with it.</li>
  * </ul>
  */
 public final class VigilArchive implements VigilFiles {
@@ -163,6 +164,49 @@ public final class VigilArchive implements VigilFiles {
         groups.remove(group);
         final File messages = messagesFile(group);
         if (messages.exists() && !messages.delete()) Journals.warn(journal, TAG, "cannot delete " + messages, null);
+        final String prefix = "med-" + safe(group) + ".";
+        final File[] media = dir.listFiles((folder, name) -> name.startsWith(prefix));
+        if (media != null) {
+            for (File file : media) {
+                if (!file.delete()) Journals.warn(journal, TAG, "cannot delete " + file.getName(), null);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ media
+
+    @Override
+    public synchronized void media(String group, String author, long seq, byte[] bytes) {
+        final File file = mediaFile(group, author, seq);
+        final File next = new File(file.getPath() + ".new");
+        try (FileOutputStream out = new FileOutputStream(next)) {
+            out.write(bytes);
+            out.getFD().sync();
+        } catch (IOException failed) {
+            Journals.warn(journal, TAG, "cannot write " + file.getName() + " : " + failed, null);
+            return;
+        }
+        try {
+            Files.move(next.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException failed) {
+            Journals.warn(journal, TAG, "cannot replace " + file.getName() + " : " + failed, null);
+        }
+    }
+
+    @Override
+    public synchronized byte @Nullable [] media(String group, String author, long seq) {
+        final File file = mediaFile(group, author, seq);
+        if (!file.isFile()) return null;
+        try {
+            return Files.readAllBytes(file.toPath());
+        } catch (IOException unreadable) {
+            Journals.warn(journal, TAG, "unreadable " + file.getName() + " : " + unreadable, null);
+            return null;
+        }
+    }
+
+    private File mediaFile(String group, String author, long seq) {
+        return new File(dir, "med-" + safe(group) + "." + safe(author) + "." + seq + ".bin");
     }
 
     // ------------------------------------------------------------------ messages
@@ -247,6 +291,11 @@ public final class VigilArchive implements VigilFiles {
                 // too old: dropped from the oldest, the floor rises
                 while (!kept.isEmpty() && parse(kept.firstEntry().getValue()[2]) < oldest) {
                     held.floors.merge(author.getKey(), kept.firstKey(), Math::max);
+                    // the bytes of a media go with their message
+                    final File media = mediaFile(groupId, author.getKey(), kept.firstKey());
+                    if (media.exists() && !media.delete()) {
+                        Journals.warn(journal, TAG, "cannot delete " + media.getName(), null);
+                    }
                     kept.pollFirstEntry();
                 }
                 if (!kept.isEmpty()) held.messages.put(author.getKey(), kept);

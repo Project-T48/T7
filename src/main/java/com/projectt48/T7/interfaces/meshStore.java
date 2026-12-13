@@ -53,4 +53,16 @@ public interface meshStore {
      * this device asks for when it catches up.
      */
     Map<String, Long> held(String group);
+
+    /**
+     * Keeps the bytes of a media message (owner, 2026-12-13: phone to phone), checked against its signed digest; they
+     * go with the message (30 days, {@link #forget}). Nothing by default: a host that keeps no media shows none.
+     */
+    default void media(String group, String author, long seq, byte[] bytes) {
+    }
+
+    /** The bytes of a media message, or {@code null} when this device does not hold them. */
+    default byte @Nullable [] media(String group, String author, long seq) {
+        return null;
+    }
 }

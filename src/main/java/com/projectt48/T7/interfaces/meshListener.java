@@ -25,6 +25,10 @@ public interface meshListener {
     default void onMessage(modelMeshMessage message) {
     }
 
+    /** The bytes of a media message came, checked against its signed digest: the host can show it. */
+    default void onMedia(String group, String author, long seq) {
+    }
+
     /** The link with a member opened or closed. */
     default void onLink(String group, String member, boolean open) {
     }

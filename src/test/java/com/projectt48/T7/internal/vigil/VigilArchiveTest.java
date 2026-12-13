@@ -186,4 +186,26 @@ public class VigilArchiveTest {
         VigilFiles.eraseAll(root, Journal.SILENT);
         assertEquals(0, root.listFiles().length);
     }
+
+    @Test
+    public void theBytesOfAMediaGoWithTheirMessage() {
+        final VigilFiles files = files("ada");
+        final String media = VigilMedia.body(VigilMedia.IMAGE, "image/jpeg", new byte[]{9, 8, 7});
+        files.message("g1", "ada", 1, message("g1", 1, VigilMedia.KIND, media, clock.now()), "c");
+        files.media("g1", "ada", 1, new byte[]{9, 8, 7});
+        files.message("g2", "ada", 1, message("g2", 1, VigilMedia.KIND, media, clock.now()), "c");
+        files.media("g2", "ada", 1, new byte[]{1});
+        assertArrayEquals(new byte[]{9, 8, 7}, files("ada").media("g1", "ada", 1));
+        assertEquals("a media is in the timeline", VigilMedia.KIND, files.timeline("g1").get(0).kind());
+
+        files.forget("g1");
+        assertNull(files.media("g1", "ada", 1));
+        assertArrayEquals("another group keeps its own", new byte[]{1}, files.media("g2", "ada", 1));
+
+        // 31 days later the message is dropped, its bytes with it
+        clock.advance(31 * DAY);
+        final VigilFiles later = files("ada");
+        assertTrue(later.timeline("g2").isEmpty());
+        assertNull(later.media("g2", "ada", 1));
+    }
 }
