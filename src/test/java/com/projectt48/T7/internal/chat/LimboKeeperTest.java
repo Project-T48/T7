@@ -95,6 +95,27 @@ public class LimboKeeperTest {
     }
 
     @Test
+    public void aTextCardWaitsWithItsFormAndAnOldQueueReadsAsClassic() {
+        final List<com.projectt48.T6.model.format.modelMessageFormat> sentForms = new ArrayList<>();
+        final Limbo cards = Limbo.create(store, Journal.SILENT, text -> {
+            sentForms.add(text.format());
+            return sentForms.size() == 1 ? new Limbo.Answer(false, "network") : new Limbo.Answer(true, null);
+        }, text -> true, () -> user, Runnable::run, Runnable::run);
+        final com.projectt48.T6.model.format.modelMessageFormat card = new com.projectt48.T6.model.format.modelMessageFormat(
+                com.projectt48.T6.model.format.enumMessageFormat.textCard,
+                new com.projectt48.T6.model.format.modelTextCard("Salut", "plain", "center"), null, null, false, 1);
+        cards.send(new LimboText("g1", "alice", "m1", "Salut", 1000L, true, card));
+        assertEquals("Salut", file().get(0).format.card().text());
+        cards.flushAll();
+        assertEquals(2, sentForms.size());
+        assertEquals(card, sentForms.get(1));
+
+        store.write(Limbo.STORE_KEY, "[{\"idGroup\":\"g1\",\"idUser\":\"alice\",\"idMessage\":\"m2\","
+                + "\"text\":\"vieux\",\"date\":5,\"relayed\":true}]");
+        assertNull(file().get(0).text().format());
+    }
+
+    @Test
     public void aTextRecordedAtOnceLeavesNothingBehind() {
         outbox.send(text("g1", "m1", true));
         assertEquals(Arrays.asList("m1"), recorded);

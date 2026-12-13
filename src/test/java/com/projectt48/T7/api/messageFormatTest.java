@@ -103,4 +103,15 @@ public class messageFormatTest {
         assertEquals("Salut", page.messages().get(0).getFormat().card().text());
         assertNull(page.messages().get(1).getFormat());
     }
+
+    @Test
+    public void aSingleViewIsSpentForAReaderOnceHiFGivesItWithoutMedia() {
+        final com.projectt48.T6.model.modelMessageGroup message = new com.projectt48.T6.model.modelMessageGroup();
+        message.setIdUser("ana");
+        message.setFormat(new modelMessageFormat(enumMessageFormat.classic, null, null, null, true, 1));
+        assertTrue(MessageFormats.spent(message, "ben"));
+        assertFalse("its author keeps it", MessageFormats.spent(message, "ana"));
+        message.getMediaSends().add(new com.projectt48.T6.model.modelMediaSend());
+        assertFalse(MessageFormats.spent(message, "ben"));
+    }
 }

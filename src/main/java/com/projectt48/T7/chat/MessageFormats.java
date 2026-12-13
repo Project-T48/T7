@@ -35,4 +35,9 @@ public interface MessageFormats {
     static enumMessageFormat shown(@Nullable modelMessageFormat format) {
         return FormatRules.shown(format);
     }
+
+    /** Was this message, sent in single view, already opened by this reader (HiF gives it without its media)? */
+    static boolean spent(com.projectt48.T6.model.modelMessageGroup message, @Nullable String reader) {
+        return FormatRules.spent(message, reader);
+    }
 }

@@ -86,4 +86,15 @@ public final class FormatRules {
         }
         return format.format();
     }
+
+    /**
+     * Was this message, sent in single view, already opened by this reader? HiF then gives it without its media
+     * (HiF {@code ViewOnceStore}); its author always keeps them.
+     */
+    public static boolean spent(com.projectt48.T6.model.modelMessageGroup message, @Nullable String reader) {
+        final modelMessageFormat format = message.getFormat();
+        if (format == null || !format.viewOnce()) return false;
+        if (reader != null && reader.equals(message.getIdUser())) return false;
+        return message.getMediaSends() == null || message.getMediaSends().isEmpty();
+    }
 }

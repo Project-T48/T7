@@ -15,6 +15,8 @@ public final class LimboFile {
     @Nullable String text;
     long date;
     boolean relayed;
+    /** Its form (HiF FORMATS.md); absent from a queue written before T7 1.44.0: a classic text. */
+    com.projectt48.T6.model.format.@Nullable modelMessageFormat format;
 
     /** For Gson. */
     @SuppressWarnings("unused")
@@ -29,12 +31,13 @@ public final class LimboFile {
         file.text = text.text();
         file.date = text.date();
         file.relayed = text.relayed();
+        file.format = text.format();
         return file;
     }
 
     /** The text, or {@code null} when a field is missing (written by another version): it cannot be sent. */
     @Nullable LimboText text() {
         if (idGroup == null || idUser == null || idMessage == null || text == null) return null;
-        return new LimboText(idGroup, idUser, idMessage, text, date, relayed);
+        return new LimboText(idGroup, idUser, idMessage, text, date, relayed, format);
     }
 }
