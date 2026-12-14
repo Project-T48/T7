@@ -164,6 +164,9 @@ public final class StartupRun implements Startup {
             // the longest voice note, set by the master HiF (FORMATS.md step 3)
             host.voiceNoteSeconds(offered.value().voiceNoteSeconds());
             Journals.info(journal, TAG, "note vocale la plus longue : " + offered.value().voiceNoteSeconds() + " s");
+            host.mediaFormatSeconds(offered.value().shortLoopSeconds(), offered.value().slideSeconds());
+            Journals.info(journal, TAG, "boucle courte la plus longue : " + offered.value().shortLoopSeconds()
+                    + " s, photo de diaporama : " + offered.value().slideSeconds() + " s");
         }
 
         host.progress(StartupProgress.CIRCLES);

@@ -15,11 +15,15 @@ import java.util.Set;
  *                  says nothing: {@link #MESH_ON}, HiF refuses anyway
  */
 public record instanceContents(Set<enumGroupContent> disabled, String meshState, String conversationState,
-                               int voiceNoteSeconds) {
+                               int voiceNoteSeconds, int shortLoopSeconds, int slideSeconds) {
 
     public static final String MESH_ON = "on";
     /** The longest voice note when the card does not say it (a HiF older than beta-131): five minutes. */
     public static final int VOICE_NOTE_SECONDS = 300;
+    /** The longest short loop when the card does not say it (a HiF older than beta-133): six seconds. */
+    public static final int SHORT_LOOP_SECONDS = 6;
+    /** The longest a slideshow photo stays when the card does not say it (a HiF older than beta-133): eight seconds. */
+    public static final int SLIDE_SECONDS = 8;
 
     /**
      * @param conversationState {@code on}, or {@code disabled} when the administration switched the conversations
@@ -27,22 +31,33 @@ public record instanceContents(Set<enumGroupContent> disabled, String meshState,
      *                          says nothing: {@code disabled}, it does not know them
      * @param voiceNoteSeconds  the longest voice note this HiF sets for its accounts (HiF FORMATS.md step 3, owner
      *                          2026-12-14: « fixée par le HiF master »); 0 or less (not said): {@link #VOICE_NOTE_SECONDS}
+     * @param shortLoopSeconds  the longest short loop this HiF sets (HiF beta-133, 3 to 6 s); 0 or less:
+     *                          {@link #SHORT_LOOP_SECONDS}
+     * @param slideSeconds      the longest a slideshow photo stays (HiF beta-133, 4 to 8 s); 0 or less: {@link #SLIDE_SECONDS}
      */
     public instanceContents {
         disabled = disabled == null ? Set.of() : Set.copyOf(disabled);
         if (meshState == null || meshState.isBlank()) meshState = MESH_ON;
         if (conversationState == null || conversationState.isBlank()) conversationState = "disabled";
         if (voiceNoteSeconds <= 0) voiceNoteSeconds = VOICE_NOTE_SECONDS;
+        if (shortLoopSeconds <= 0) shortLoopSeconds = SHORT_LOOP_SECONDS;
+        if (slideSeconds <= 0) slideSeconds = SLIDE_SECONDS;
+    }
+
+    /** The card as it was before the loop and slide durations (HiF before beta-133). */
+    public instanceContents(Set<enumGroupContent> disabled, String meshState, String conversationState,
+                            int voiceNoteSeconds) {
+        this(disabled, meshState, conversationState, voiceNoteSeconds, 0, 0);
     }
 
     /** The card as it was before the voice notes (HiF before beta-131). */
     public instanceContents(Set<enumGroupContent> disabled, String meshState, String conversationState) {
-        this(disabled, meshState, conversationState, 0);
+        this(disabled, meshState, conversationState, 0, 0, 0);
     }
 
     /** The card as it was before the conversations (HiF before beta-110). */
     public instanceContents(Set<enumGroupContent> disabled, String meshState) {
-        this(disabled, meshState, null, 0);
+        this(disabled, meshState, null, 0, 0, 0);
     }
 
     /** Does the HiF offer the conversations between two accounts (HiF CONVERSATIONS.md)? */

@@ -75,6 +75,13 @@ public interface Startup {
         default void voiceNoteSeconds(int seconds) {
         }
 
+        /**
+         * The longest short loop and the longest a slideshow photo stays, in seconds, as the Temple sets them (HiF
+         * beta-133); a HiF that does not say them gives 6 and 8.
+         */
+        default void mediaFormatSeconds(int shortLoopSeconds, int slideSeconds) {
+        }
+
         /** Keeps the version of the circles just kept in the {@link AccountState} (phase 8). */
         void circlesVersion(int version);
 

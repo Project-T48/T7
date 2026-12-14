@@ -129,7 +129,9 @@ public final class server {
                 disabledOf(reader.text(response.data(), "Code_Return", "disabledContent")),
                 reader.text(response.data(), "Code_Return", "meshState"),
                 reader.text(response.data(), "Code_Return", "conversationState"),
-                seconds(reader.text(response.data(), "Code_Return", "voiceNoteSeconds"))));
+                seconds(reader.text(response.data(), "Code_Return", "voiceNoteSeconds")),
+                seconds(reader.text(response.data(), "Code_Return", "shortLoopSeconds")),
+                seconds(reader.text(response.data(), "Code_Return", "slideSeconds"))));
     }
 
     /** A number of seconds of the card; 0 when absent or unreadable (the record's default then applies). */

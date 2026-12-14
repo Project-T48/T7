@@ -14,5 +14,8 @@ public class instanceContentsVoiceTest {
         assertEquals(instanceContents.VOICE_NOTE_SECONDS, new instanceContents(Set.of(), "on", "on").voiceNoteSeconds());
         assertEquals(instanceContents.VOICE_NOTE_SECONDS, new instanceContents(Set.of(), "on", "on", 0).voiceNoteSeconds());
         assertEquals(90, new instanceContents(Set.of(), "on", "on", 90).voiceNoteSeconds());
+        assertEquals(instanceContents.SHORT_LOOP_SECONDS, new instanceContents(Set.of(), "on", "on", 90).shortLoopSeconds());
+        assertEquals(instanceContents.SLIDE_SECONDS, new instanceContents(Set.of(), "on", "on", 90, 0, -1).slideSeconds());
+        assertEquals(4, new instanceContents(Set.of(), "on", "on", 90, 4, 5).shortLoopSeconds());
     }
 }
