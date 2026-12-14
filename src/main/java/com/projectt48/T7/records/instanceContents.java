@@ -14,24 +14,35 @@ import java.util.Set;
  *                  or not available), {@code relay} (the phones cannot reach the relay). A HiF older than beta-106
  *                  says nothing: {@link #MESH_ON}, HiF refuses anyway
  */
-public record instanceContents(Set<enumGroupContent> disabled, String meshState, String conversationState) {
+public record instanceContents(Set<enumGroupContent> disabled, String meshState, String conversationState,
+                               int voiceNoteSeconds) {
 
     public static final String MESH_ON = "on";
+    /** The longest voice note when the card does not say it (a HiF older than beta-131): five minutes. */
+    public static final int VOICE_NOTE_SECONDS = 300;
 
     /**
      * @param conversationState {@code on}, or {@code disabled} when the administration switched the conversations
      *                          between two accounts off (HiF beta-110, CONVERSATIONS.md); a HiF older than beta-110
      *                          says nothing: {@code disabled}, it does not know them
+     * @param voiceNoteSeconds  the longest voice note this HiF sets for its accounts (HiF FORMATS.md step 3, owner
+     *                          2026-12-14: « fixée par le HiF master »); 0 or less (not said): {@link #VOICE_NOTE_SECONDS}
      */
     public instanceContents {
         disabled = disabled == null ? Set.of() : Set.copyOf(disabled);
         if (meshState == null || meshState.isBlank()) meshState = MESH_ON;
         if (conversationState == null || conversationState.isBlank()) conversationState = "disabled";
+        if (voiceNoteSeconds <= 0) voiceNoteSeconds = VOICE_NOTE_SECONDS;
+    }
+
+    /** The card as it was before the voice notes (HiF before beta-131). */
+    public instanceContents(Set<enumGroupContent> disabled, String meshState, String conversationState) {
+        this(disabled, meshState, conversationState, 0);
     }
 
     /** The card as it was before the conversations (HiF before beta-110). */
     public instanceContents(Set<enumGroupContent> disabled, String meshState) {
-        this(disabled, meshState, null);
+        this(disabled, meshState, null, 0);
     }
 
     /** Does the HiF offer the conversations between two accounts (HiF CONVERSATIONS.md)? */

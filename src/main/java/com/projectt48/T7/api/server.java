@@ -128,7 +128,18 @@ public final class server {
         return result.success(new com.projectt48.T7.records.instanceContents(
                 disabledOf(reader.text(response.data(), "Code_Return", "disabledContent")),
                 reader.text(response.data(), "Code_Return", "meshState"),
-                reader.text(response.data(), "Code_Return", "conversationState")));
+                reader.text(response.data(), "Code_Return", "conversationState"),
+                seconds(reader.text(response.data(), "Code_Return", "voiceNoteSeconds"))));
+    }
+
+    /** A number of seconds of the card; 0 when absent or unreadable (the record's default then applies). */
+    static int seconds(String value) {
+        if (value == null) return 0;
+        try {
+            return Integer.parseInt(value.strip());
+        } catch (NumberFormatException unreadable) {
+            return 0;
+        }
     }
 
     /** The kinds of a comma-separated list; a name this version does not know is skipped. */

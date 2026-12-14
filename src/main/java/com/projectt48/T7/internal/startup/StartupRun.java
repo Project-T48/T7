@@ -161,6 +161,9 @@ public final class StartupRun implements Startup {
             // the conversations between two accounts (HiF beta-110, CONVERSATIONS.md)
             host.conversationState(offered.value().conversationState());
             Journals.info(journal, TAG, "conversations à deux du serveur : " + offered.value().conversationState());
+            // the longest voice note, set by the master HiF (FORMATS.md step 3)
+            host.voiceNoteSeconds(offered.value().voiceNoteSeconds());
+            Journals.info(journal, TAG, "note vocale la plus longue : " + offered.value().voiceNoteSeconds() + " s");
         }
 
         host.progress(StartupProgress.CIRCLES);

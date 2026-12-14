@@ -68,6 +68,13 @@ public interface Startup {
         default void conversationState(String state) {
         }
 
+        /**
+         * The longest voice note the Temple (the master HiF) sets for its accounts, in seconds (HiF beta-131, FORMATS.md
+         * step 3); a HiF that does not say it gives {@link com.projectt48.T7.records.instanceContents#VOICE_NOTE_SECONDS}.
+         */
+        default void voiceNoteSeconds(int seconds) {
+        }
+
         /** Keeps the version of the circles just kept in the {@link AccountState} (phase 8). */
         void circlesVersion(int version);
 
