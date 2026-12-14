@@ -131,7 +131,19 @@ public final class server {
                 reader.text(response.data(), "Code_Return", "conversationState"),
                 seconds(reader.text(response.data(), "Code_Return", "voiceNoteSeconds")),
                 seconds(reader.text(response.data(), "Code_Return", "shortLoopSeconds")),
-                seconds(reader.text(response.data(), "Code_Return", "slideSeconds"))));
+                seconds(reader.text(response.data(), "Code_Return", "slideSeconds")),
+                limits(response)));
+    }
+
+    /** The limits of the events and surveys on the card (HiF beta-136); each absent one keeps its former value. */
+    private com.projectt48.T7.records.contentLimits limits(serverResponse response) {
+        final java.util.function.ToIntFunction<String> read =
+                key -> seconds(reader.text(response.data(), "Code_Return", key));
+        return new com.projectt48.T7.records.contentLimits(read.applyAsInt("eventTitle"),
+                read.applyAsInt("eventDescription"), read.applyAsInt("eventPrivateText"), read.applyAsInt("eventUrl"),
+                read.applyAsInt("eventAheadDays"), read.applyAsInt("surveyTitle"), read.applyAsInt("surveyQuestions"),
+                read.applyAsInt("surveyLabel"), read.applyAsInt("surveyOptions"), read.applyAsInt("surveyOption"),
+                read.applyAsInt("surveyScale"), read.applyAsInt("surveyTextAnswer"), read.applyAsInt("surveyPlaces"));
     }
 
     /** A number of seconds of the card; 0 when absent or unreadable (the record's default then applies). */

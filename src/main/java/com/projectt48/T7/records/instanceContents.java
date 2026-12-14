@@ -15,7 +15,7 @@ import java.util.Set;
  *                  says nothing: {@link #MESH_ON}, HiF refuses anyway
  */
 public record instanceContents(Set<enumGroupContent> disabled, String meshState, String conversationState,
-                               int voiceNoteSeconds, int shortLoopSeconds, int slideSeconds) {
+                               int voiceNoteSeconds, int shortLoopSeconds, int slideSeconds, contentLimits limits) {
 
     public static final String MESH_ON = "on";
     /** The longest voice note when the card does not say it (a HiF older than beta-131): five minutes. */
@@ -34,6 +34,7 @@ public record instanceContents(Set<enumGroupContent> disabled, String meshState,
      * @param shortLoopSeconds  the longest short loop this HiF sets (HiF beta-133, 3 to 6 s); 0 or less:
      *                          {@link #SHORT_LOOP_SECONDS}
      * @param slideSeconds      the longest a slideshow photo stays (HiF beta-133, 4 to 8 s); 0 or less: {@link #SLIDE_SECONDS}
+     * @param limits            the limits of the events and surveys (HiF beta-136); {@code null}: those before
      */
     public instanceContents {
         disabled = disabled == null ? Set.of() : Set.copyOf(disabled);
@@ -42,6 +43,13 @@ public record instanceContents(Set<enumGroupContent> disabled, String meshState,
         if (voiceNoteSeconds <= 0) voiceNoteSeconds = VOICE_NOTE_SECONDS;
         if (shortLoopSeconds <= 0) shortLoopSeconds = SHORT_LOOP_SECONDS;
         if (slideSeconds <= 0) slideSeconds = SLIDE_SECONDS;
+        if (limits == null) limits = contentLimits.defaults();
+    }
+
+    /** The card as it was before the limits of the events and surveys (HiF before beta-136). */
+    public instanceContents(Set<enumGroupContent> disabled, String meshState, String conversationState,
+                            int voiceNoteSeconds, int shortLoopSeconds, int slideSeconds) {
+        this(disabled, meshState, conversationState, voiceNoteSeconds, shortLoopSeconds, slideSeconds, null);
     }
 
     /** The card as it was before the loop and slide durations (HiF before beta-133). */

@@ -82,6 +82,10 @@ public interface Startup {
         default void mediaFormatSeconds(int shortLoopSeconds, int slideSeconds) {
         }
 
+        /** The limits of the events and surveys the Temple applies (HiF beta-136), for the host to check before sending. */
+        default void contentLimits(com.projectt48.T7.records.contentLimits limits) {
+        }
+
         /** Keeps the version of the circles just kept in the {@link AccountState} (phase 8). */
         void circlesVersion(int version);
 

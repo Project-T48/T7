@@ -165,6 +165,8 @@ public final class StartupRun implements Startup {
             host.voiceNoteSeconds(offered.value().voiceNoteSeconds());
             Journals.info(journal, TAG, "note vocale la plus longue : " + offered.value().voiceNoteSeconds() + " s");
             host.mediaFormatSeconds(offered.value().shortLoopSeconds(), offered.value().slideSeconds());
+            host.contentLimits(offered.value().limits());
+            Journals.info(journal, TAG, "limites des événements et des enquêtes : " + offered.value().limits());
             Journals.info(journal, TAG, "boucle courte la plus longue : " + offered.value().shortLoopSeconds()
                     + " s, photo de diaporama : " + offered.value().slideSeconds() + " s");
         }
