@@ -18,19 +18,19 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Créer un compte, ouvrir une session, la fermer.
+ * Create an account, open a session, close it.
  *
- * <h2>Ce qui a changé avec T10 côté serveur</h2>
+ * <h2>What changed with T10 on the server side</h2>
  * <ul>
- *   <li>l'{@code idUser} n'est plus fabriqué par le client : le serveur le rend à l'inscription ;</li>
- *   <li>le mot de passe part <strong>en clair dans le canal chiffré</strong>, plus en empreinte
- *       SHA-512 : c'est le serveur qui hache, avec sel et coût. Une empreinte pré-calculée
- *       traverserait la politique de mot de passe sans la respecter ;</li>
- *   <li>l'identifiant de connexion est l'email, dont le serveur impose l'unicité.</li>
+ *   <li>the {@code idUser} is no longer made up by the client: the server returns it at registration;</li>
+ *   <li>the password goes <strong>in clear in the encrypted channel</strong>, no longer as a SHA-512
+ *       digest: the server is what hashes, with salt and cost. A precomputed digest would go through
+ *       the password policy without respecting it;</li>
+ *   <li>the login identifier is the email, whose uniqueness the server enforces.</li>
  * </ul>
  *
- * <p>La connexion range elle-même le jeton de session dans le {@link sessionStorage} : tous les
- * appels suivants le présentent sans que l'appelant s'en occupe.
+ * <p>The login stores the session token itself in the {@link sessionStorage}: all the following calls present it
+ * without the caller having to deal with it.
  */
 public final class accounts {
 
@@ -43,12 +43,11 @@ public final class accounts {
     }
 
     /**
-     * Crée un compte et rend l'identifiant attribué par le serveur.
+     * Creates an account and returns the identifier assigned by the server.
      *
-     * @return l'{@code idUser} en cas de succès, sinon l'échec et son motif — {@code refused} si
-     *         l'email est déjà pris ou le mot de passe hors politique, {@code registrationClosed}
-     *         si l'inscription est fermée, {@link capacity#FULL} if this HiF takes no more accounts (the host
-     *         proposes another HiF)
+     * @return the {@code idUser} on success, otherwise the failure and its reason — {@code refused} if the email is
+     *         already taken or the password outside the policy, {@code registrationClosed} if registration is closed,
+     *         {@link capacity#FULL} if this HiF takes no more accounts (the host proposes another HiF)
      */
     public result<String> create(String email, String password, String confirmation,
                                   String name, @Nullable String signature, @Nullable String urlPhoto,
@@ -71,13 +70,12 @@ public final class accounts {
     }
 
     /**
-     * Ouvre une session.
+     * Opens a session.
      *
-     * <p>Le serveur répond une décision, pas un simple oui/non : {@code otp} demande un second
-     * facteur, {@code locked} et {@code blocked} disent d'attendre, {@code invalid} refuse,
-     * {@code arrivalRequired} dit qu'une étape due au compte (mot de passe à remplacer, clés de secours...)
-     * se fait d'abord dans un navigateur. Le jeton de session n'est rangé que sur {@code ok} ; le jeton
-     * d'appareil, lui, l'est dès que le serveur en rend un.
+     * <p>The server answers a decision, not a mere yes/no: {@code otp} asks for a second factor, {@code locked} and
+     * {@code blocked} say to wait, {@code invalid} refuses, {@code arrivalRequired} says that a step due by the
+     * account (password to replace, rescue keys...) must first be done in a browser. The session token is only stored
+     * on {@code ok}; the device token is stored as soon as the server returns one.
      */
     public result<modelUserExtra> login(String email, String password) {
         final Map<String, String> parameters = new LinkedHashMap<>();
@@ -91,22 +89,23 @@ public final class accounts {
         final JsonObject user = firstObject(response.data(), "User");
         if (user == null) return result.failure(serverResponse.REASON_UNREADABLE);
 
-        // Le jeton d'appareil est gardé même quand la connexion est refusée pour une étape due
-        // (arrivalRequired) : T10 reconnaîtra l'appareil au retour, et ne redemandera pas le second facteur.
+        // The device token is kept even when the login is refused because of a step that is due (arrivalRequired):
+        // T10 will recognise the device on return, and will not ask for the second factor again.
         final String deviceToken = text(user, "deviceToken");
         if (deviceToken != null) session.deviceToken(deviceToken);
 
         final String decision = text(user, "auth");
         if (!"ok".equals(decision)) {
-            // otp, locked, blocked, invalid, loginDisabled, systemDisabled, arrivalRequired : la décision est le motif
+            // otp, locked, blocked, invalid, loginDisabled, systemDisabled, arrivalRequired: the decision is the
+            // reason
             return result.failure(decision != null ? decision : serverResponse.REASON_UNREADABLE);
         }
 
         final String token = text(user, "token");
-        // une connexion acceptée sans jeton ne donnerait aucune session : mieux vaut le dire
+        // a login accepted without a token would give no session: better to say so
         if (token == null || token.isBlank()) return result.failure(serverResponse.REASON_UNREADABLE);
         session.sessionToken(token);
-        // absent d'un serveur qui n'en émet pas : l'ancien jeton, d'un autre compte peut-être, ne doit pas rester
+        // missing from a server that issues none: the old token, perhaps another account's, must not stay
         session.renewalToken(text(user, "renewalToken"));
 
         final String profile = text(user, "model");
@@ -115,13 +114,13 @@ public final class accounts {
     }
 
     /**
-     * Ferme la session localement : jeton de session et jeton de renouvellement sont effacés. Rien ne part sur le
-     * réseau — l'appel est permis depuis le fil d'affichage. Pour que le serveur oublie aussi le jeton de
-     * renouvellement (sinon une copie volée resterait valable jusqu'à son échéance), l'hôte lit les deux jetons
-     * <em>avant</em> cet appel et les passe ensuite à {@link #revoke}, hors du fil d'affichage.
+     * Closes the session locally: the session token and the renewal token are erased. Nothing goes out on the network
+     * — the call is allowed from the display thread. For the server to forget the renewal token too (otherwise a
+     * stolen copy would stay valid until its expiry), the host reads both tokens <em>before</em> this call and then
+     * passes them to {@link #revoke}, off the display thread.
      *
-     * <p>Le jeton d'appareil est conservé : il ne prouve pas une session, il désigne un appareil
-     * déjà vu — le supprimer imposerait une vérification supplémentaire au prochain retour.
+     * <p>The device token is kept: it does not prove a session, it designates a device already seen — deleting it
+     * would impose an extra check at the next return.
      */
     public void logout() {
         session.sessionToken(null);
@@ -129,11 +128,11 @@ public final class accounts {
     }
 
     /**
-     * Demande au serveur d'oublier une session et son jeton de renouvellement (toute sa famille). Les jetons sont
-     * donnés et non lus dans le stockage : la déconnexion locale l'a souvent déjà vidé. Appel réseau, à faire hors
-     * du fil d'affichage, et sur le client du serveur qui a émis ces jetons — jamais sur celui d'un autre.
+     * Asks the server to forget a session and its renewal token (its whole family). The tokens are given and not read
+     * from the storage: the local sign-out has often already emptied it. Network call, to be made off the display
+     * thread, and on the client of the server that issued these tokens — never on another's.
      *
-     * @return succès si le serveur a répondu ; un échec n'empêche pas la déconnexion locale déjà faite
+     * @return success if the server answered; a failure does not prevent the local sign-out already done
      */
     public result<Boolean> revoke(@Nullable String sessionToken, @Nullable String renewalToken) {
         if ((sessionToken == null || sessionToken.isBlank()) && (renewalToken == null || renewalToken.isBlank())) {
@@ -146,24 +145,24 @@ public final class accounts {
     }
 
     /**
-     * Rouvre la session que le serveur vient de refuser à un appel fait hors de T7 (un envoi de fichier, une image
-     * chargée par l'hôte avec le jeton de session). Les appels de T7 le font d'eux-mêmes.
+     * Reopens the session that the server has just refused to a call made outside T7 (a file upload, an image loaded
+     * by the host with the session token). T7's own calls do it by themselves.
      *
-     * @param rejectedToken le jeton que le serveur a refusé
+     * @param rejectedToken the token the server refused
      */
     public renewalOutcome renew(@Nullable String rejectedToken) {
         return transport.renew(rejectedToken);
     }
 
-    /** Le point d'entrée qui révoque une session et la famille de son jeton de renouvellement. */
+    /** The entry point that revokes a session and the family of its renewal token. */
     public static final String ROUTE_REVOKE = "revokeSession";
 
     /**
-     * Le profil T8 du compte de la session ouverte, lu avec son jeton : ce que {@link #login} rend avec la connexion
-     * par mot de passe, pour une session ouverte autrement ({@code restAccounts}, jeton {@code t10s_}). Aucun
-     * paramètre : le serveur lit le compte dans le jeton.
+     * The T8 profile of the open session's account, read with its token: what {@link #login} returns with the
+     * password login, for a session opened otherwise ({@code restAccounts}, {@code t10s_} token). No parameter: the
+     * server reads the account from the token.
      *
-     * @return le profil, ou le motif ({@code session}, {@code profileMissing}, {@code network}...)
+     * @return the profile, or the reason ({@code session}, {@code profileMissing}, {@code network}...)
      */
     public result<modelUserExtra> profile() {
         final serverResponse response = transport.call(ROUTE_PROFILE, Map.of());
@@ -173,11 +172,11 @@ public final class accounts {
         return result.success(new Gson().fromJson(profile, modelUserExtra.class));
     }
 
-    /** Le point d'entrée du profil de l'appelant. */
+    /** The entry point of the caller's profile. */
     public static final String ROUTE_PROFILE = "selectUserProfile";
 
     /**
-     * @return vrai si une adresse est déjà inscrite sur ce serveur
+     * @return true if an address is already registered on this server
      */
     public result<Boolean> emailTaken(String email) {
         final serverResponse response = transport.call("selectCompteExist", Map.of("email", email));

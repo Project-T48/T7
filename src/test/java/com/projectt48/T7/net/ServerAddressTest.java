@@ -8,8 +8,8 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * L'adresse du serveur qu'un utilisateur saisit pour héberger lui-même HiF : ce qui est accepté est ramené à la
- * forme que T7 attend, tout le reste est refusé avec sa raison.
+ * The server's address that a user enters to host HiF themselves: what is accepted is brought down to the form T7
+ * expects, all the rest is refused with its reason.
  */
 public class ServerAddressTest {
 
@@ -103,7 +103,7 @@ public class ServerAddressTest {
 
     @Test
     public void unIdentifiantDevantLHoteEstRefuse() {
-        // https://hif.exemple.org@pirate.net est joint à pirate.net, pas à hif.exemple.org
+        // https://hif.exemple.org@pirate.net is reached at pirate.net, not at hif.exemple.org
         assertEquals(ServerAddress.Problem.USER_INFO, problem("https://hif.exemple.org@pirate.net"));
         assertEquals(ServerAddress.Problem.USER_INFO, problem("nom:mdp@hif.exemple.org"));
     }

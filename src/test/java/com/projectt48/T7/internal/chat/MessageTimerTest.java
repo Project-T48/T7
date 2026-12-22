@@ -14,8 +14,8 @@ import java.util.Map;
 import com.projectt48.T7.chat.MessageExpiry;
 
 /**
- * La durée d'affichage d'un message : sa comparaison à l'âge, la mémoire des durées établies et ce qui
- * ne doit jamais y entrer. L'horloge et les règles sont celles du test.
+ * The display time of a message: its comparison with the age, the memory of the established times and what must never
+ * enter it. The clock and the rules are the test's.
  *
  * <p>T8 {@code MessageExpiryTest} before phase 2 of HiF T8-VERS-T7.md.
  */
@@ -24,7 +24,7 @@ public class MessageTimerTest {
     private static final long HOUR = 3_600_000L;
 
     /**
-     * Des règles dont on compte les demandes.
+     * Rules whose requests are counted.
      */
     private static final class FakeRules implements MessageExpiry.Rules {
         final Map<String, MessageExpiry.Limit> limits = new HashMap<>();
@@ -74,7 +74,7 @@ public class MessageTimerTest {
 
     @Test
     public void laDureeParDefautNe_estPasRetenue() {
-        // le profil n'est pas encore arrivé : la durée par défaut sert, mais elle est redemandée passé quelques secondes
+        // the profile has not arrived yet: the default time serves, but it is requested again after a few seconds
         assertFalse(expiry.isObsolete(now - HOUR, "bob"));
         rules.limits.put("bob", new MessageExpiry.Limit(HOUR / 2, true));
         now += MessageTimer.UNRESOLVED_TTL_MS;
@@ -84,7 +84,7 @@ public class MessageTimerTest {
 
     @Test
     public void uneDureeNonEtablieN_estPasRedemandeeAChaqueSeconde() {
-        // chaque ligne affichée vérifie son message : la règle d'un auteur inconnu n'est relue qu'une fois par délai
+        // each displayed row checks its message: an unknown author's rule is only read again once per delay
         for (int i = 0; i < 4; i++) {
             expiry.isObsolete(now - HOUR, "bob");
             now += 1_000L;
@@ -111,7 +111,7 @@ public class MessageTimerTest {
         assertEquals(HOUR / 4, expiry.remainingMs(now - 3 * HOUR / 4, "alice"));
         assertTrue(expiry.remainingMs(now - 2 * HOUR, "alice") < 0);
         assertEquals(Long.MAX_VALUE, expiry.remainingMs(now - 1000 * HOUR, "carol"));
-        // un message daté dans le futur (horloges décalées) ne déborde pas
+        // a message dated in the future (clocks out of step) does not overflow
         assertEquals(Long.MAX_VALUE, expiry.remainingMs(Long.MAX_VALUE / 2, "carol"));
     }
 
@@ -137,7 +137,7 @@ public class MessageTimerTest {
         expiry.isObsolete(now, "alice");
         expiry.isObsolete(now, "bob");
 
-        // alice achète un cercle : sa durée change, celle de bob reste retenue
+        // alice buys a circle: her time changes, bob's stays remembered
         rules.limits.put("alice", new MessageExpiry.Limit(5 * HOUR, true));
         expiry.invalidate("alice");
 
@@ -161,13 +161,13 @@ public class MessageTimerTest {
         rules.limits.put("alice", new MessageExpiry.Limit(HOUR, true));
         final modelMessageGroup old = message("alice", now - 2 * HOUR);
         final modelMessageGroup recent = message("alice", now - HOUR / 2);
-        // un message qui était obsolète et ne l'est plus (durée allongée) se rétablit
+        // a message that was obsolete and no longer is (time lengthened) recovers
         final modelMessageGroup revived = message("alice", now - HOUR / 2);
         revived.setObsolete(true);
 
         final ArrayList<modelMessageGroup> list = new ArrayList<>();
         list.add(old);
-        list.add(null); // la ligne d'attente d'un rechargement
+        list.add(null); // the waiting row of a reload
         list.add(recent);
         list.add(revived);
         expiry.refresh(list);

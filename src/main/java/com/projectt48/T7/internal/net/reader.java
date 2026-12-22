@@ -16,12 +16,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * La lecture des réponses du serveur.
+ * Reading the server's answers.
  *
- * <p>HiF répond toujours la même forme : un objet dont chaque clé porte un tableau —
- * {@code MessageGroup}, {@code User}, {@code Cercle}, {@code Code_Return}. Les éléments y sont
- * parfois des objets, parfois des chaînes contenant elles-mêmes du JSON, selon la servlet. Cette
- * classe absorbe cette irrégularité pour que les appels métier n'aient pas à la connaître.
+ * <p>HiF always answers in the same form: an object of which each key carries an array — {@code MessageGroup}, {@code
+ * User}, {@code Cercle}, {@code Code_Return}. The elements there are sometimes objects, sometimes strings themselves
+ * containing JSON, depending on the servlet. This class absorbs that irregularity so that the business calls do not
+ * have to know it.
  */
 public final class reader {
 
@@ -31,10 +31,10 @@ public final class reader {
     }
 
     /**
-     * Lit un tableau de la réponse et le convertit en liste de modèles.
+     * Reads an array of the answer and converts it into a list of models.
      *
-     * @return la liste, vide si la clé est absente — un tableau vide et une clé manquante disent la
-     *         même chose du point de vue de l'appelant
+     * @return the list, empty if the key is missing — an empty array and a missing key say the same thing from the
+     *         caller's point of view
      */
     public static <T> List<T> list(@Nullable String data, String key, Class<T> type) {
         final JsonArray array = array(data, key);
@@ -49,7 +49,7 @@ public final class reader {
     }
 
     /**
-     * Le premier élément d'un tableau, converti — pour les réponses qui n'en portent qu'un.
+     * The first element of an array, converted — for answers that only carry one.
      */
     public static <T> @Nullable T first(@Nullable String data, String key, Class<T> type) {
         final JsonArray array = array(data, key);
@@ -58,7 +58,7 @@ public final class reader {
     }
 
     /**
-     * Un champ texte du premier élément d'un tableau.
+     * A text field of the first element of an array.
      */
     public static @Nullable String text(@Nullable String data, String key, String field) {
         final JsonObject object = firstObject(data, key);
@@ -66,13 +66,13 @@ public final class reader {
         try {
             return object.get(field).getAsString();
         } catch (RuntimeException e) {
-            // un tableau ou un objet là où l'on attend un texte : illisible, donc absent
+            // an array or an object where a text is expected: unreadable, hence missing
             return null;
         }
     }
 
     /**
-     * Un champ booléen du premier élément, {@code false} par défaut.
+     * A boolean field of the first element, {@code false} by default.
      */
     public static boolean bool(@Nullable String data, String key, String field) {
         final JsonObject object = firstObject(data, key);
@@ -112,7 +112,7 @@ public final class reader {
     }
 
     /**
-     * Un champ entier du premier élément, {@code defaut} si absent.
+     * An integer field of the first element, {@code defaut} if missing.
      */
     public static int integer(@Nullable String data, String key, String field, int fallback) {
         final JsonObject object = firstObject(data, key);
@@ -125,7 +125,7 @@ public final class reader {
     }
 
     /**
-     * Un champ décimal du premier élément, {@code fallback} si absent ou illisible.
+     * A decimal field of the first element, {@code fallback} if missing or unreadable.
      */
     public static double decimal(@Nullable String data, String key, String field, double fallback) {
         final JsonObject object = firstObject(data, key);
@@ -138,19 +138,19 @@ public final class reader {
     }
 
     /**
-     * Les tableaux portés par un objet intermédiaire, dont chaque clé est un identifiant préfixé —
-     * la forme que prend { selectMessageMultipleGroup}, qui range les messages par groupe.
+     * The arrays carried by an intermediate object, of which each key is a prefixed identifier — the form taken by {
+     * selectMessageMultipleGroup}, which files the messages by group.
      *
-     * @param prefix le préfixe à retirer des clés pour retrouver l'identifiant
-     * @return une entrée par clé, dans l'ordre de la réponse
+     * @param prefix the prefix to remove from the keys to find the identifier
+     * @return one entry per key, in the answer's order
      */
     public static <T> Map<String, List<T>> grouped(@Nullable String data, String key, String prefix,
                                                    Class<T> type) {
         final Map<String, List<T>> result = new LinkedHashMap<>();
         if (data == null || data.isBlank()) return result;
 
-        // deux formes cohabitent : l'objet directement sous la clé, ou enveloppé dans un tableau
-        // d'un seul élément — selon la servlet qui répond
+        // two forms coexist: the object directly under the key, or wrapped in an array of a single element —
+        // depending on the servlet that answers
         JsonObject container = null;
         try {
             final JsonElement held = JsonParser.parseString(data).getAsJsonObject().get(key);
@@ -197,8 +197,8 @@ public final class reader {
     }
 
     /**
-     * Convertit un élément, qu'il soit un objet ou une chaîne contenant du JSON — les deux formes
-     * cohabitent selon la servlet qui répond.
+     * Converts an element, whether it is an object or a string containing JSON — both forms coexist depending on the
+     * servlet that answers.
      */
     private static <T> @Nullable T convert(JsonElement element, Class<T> type) {
         try {

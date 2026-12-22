@@ -18,8 +18,8 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
- * {@code identity} : les routes appelées, leurs paramètres, et la lecture des réponses. Le réseau est un faux et le
- * chiffrement de la charge est neutralisé ({@link fakeServer#transport}).
+ * {@code identity}: the routes called, their parameters, and the reading of the answers. The network is a fake and
+ * the payload's encryption is neutralised ({@link fakeServer#transport}).
  */
 public class identityTest {
 

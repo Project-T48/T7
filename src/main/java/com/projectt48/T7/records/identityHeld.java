@@ -6,15 +6,16 @@ package com.projectt48.T7.records;
 import java.util.List;
 
 /**
- * Ce que le maître remet de l'identité du compte connecté (route {@code identityDocuments}, IDENTITY.md §5.1, §5.3) :
- * des documents signés, que l'hôte garde tels quels. La copie se range chiffrée (Keystore), exclue des sauvegardes.
+ * What the master hands over of the signed-in account's identity (route {@code identityDocuments}, IDENTITY.md §5.1,
+ * §5.3): signed documents, which the host keeps as they are. The copy is stored encrypted (Keystore), excluded from
+ * backups.
  *
- * @param id      l'identifiant global
- * @param version la version du compte
- * @param card    la fiche publique ({@code hif.card}, JWS compact)
- * @param copy    la copie complète du compte ({@code hif.copy}, JWS compact)
- * @param chain   la chaîne des maîtres, de la naissance au dernier maillon
- * @param keys    les rotations et révocations de la clé du maître
+ * @param id      the global identifier
+ * @param version the account's version
+ * @param card    the public card ({@code hif.card}, compact JWS)
+ * @param copy    the complete copy of the account ({@code hif.copy}, compact JWS)
+ * @param chain   the chain of masters, from birth to the last link
+ * @param keys    the rotations and revocations of the master's key
  */
 public record identityHeld(String id, long version, String card, String copy, List<String> chain, List<String> keys) {
 }

@@ -5,7 +5,7 @@
 
     <groupId>com.projectt48</groupId>
     <artifactId>T7</artifactId>
-    <version>1.47.0</version>
+    <version>1.47.1</version>
     <packaging>jar</packaging>
     <name>T7</name>
     <description>API cliente de HiF : ce qu'une application appelle, sans rien savoir de son hôte.</description>
@@ -13,7 +13,7 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-        <!-- Java 21 comme le core : c'est le plancher des bibliothèques maison. -->
+        <!-- Java 21 like core: it is the floor of the in-house libraries. -->
         <java.version>21</java.version>
         <maven.compiler.release>${java.version}</maven.compiler.release>
         <maven.compiler.source>${java.version}</maven.compiler.source>
@@ -25,8 +25,8 @@
         <projectt48.globalEncryptVector.version>1.10.1</projectt48.globalEncryptVector.version>
         <projectt48.globalEncryptCore.version>2.3.1</projectt48.globalEncryptCore.version>
         <projectt48.modelUnify.version>3.2.1</projectt48.modelUnify.version>
-        <!-- Les versions de ces bibliothèques suivent celles de vector 1.9.0 : il les déclare en
-             `provided`, c'est à l'hôte — donc à T7 — de les fournir. -->
+        <!-- The versions of these libraries follow those of vector 1.9.0: it declares them as `provided`, so it is up
+             to the host — hence T7 — to supply them. -->
         <snakeyaml.version>2.6</snakeyaml.version>
         <spring-security.version>6.5.1</spring-security.version>
         <bouncycastle.version>1.84</bouncycastle.version>
@@ -34,8 +34,8 @@
         <jakarta.annotation.version>3.0.0</jakarta.annotation.version>
         <gson.version>2.14.0</gson.version>
         <jspecify.version>1.0.0</jspecify.version>
-        <!-- modelUnify journalise par slf4j et le déclare en `provided` : sans cette API sur le classpath,
-             tout chiffrement échoue en NoClassDefFoundError (l'application Android n'envoie plus rien). -->
+        <!-- modelUnify logs through slf4j and declares it as `provided`: without this API on the classpath, all
+             encryption fails with NoClassDefFoundError (the Android application no longer sends anything). -->
         <slf4j.version>2.0.16</slf4j.version>
     </properties>
 
@@ -97,14 +97,14 @@
     </build>
 
     <dependencies>
-        <!-- Le contrat d'échange. T7 ne redéfinit aucun modèle : il les transporte. -->
+        <!-- The exchange contract. T7 redefines no model: it carries them. -->
         <dependency>
             <groupId>com.projectt48</groupId>
             <artifactId>T6</artifactId>
             <version>${projectt48.t6.version}</version>
         </dependency>
 
-        <!-- Le chiffrement des charges, identique des deux côtés du fil. -->
+        <!-- The encryption of the payloads, identical on both ends of the wire. -->
         <dependency>
             <groupId>com.projectt48</groupId>
             <artifactId>globalEncrypt-vector</artifactId>
@@ -117,10 +117,10 @@
             <version>${projectt48.globalEncryptCore.version}</version>
         </dependency>
 
-        <!-- Ce que core 2.2.0 et vector 1.9.0 exigent de leur hôte (scope `provided` chez eux, donc
-             non transitif). Sans ces lignes, le module-path de T7 ne se résout pas, et une
-             application cliente perd ces classes à l'exécution. L'application Android écarte
-             Spring Security, que seul le hachage de vector utilise et que T7 n'appelle pas. -->
+        <!-- What core 2.2.0 and vector 1.9.0 require of their host (`provided` scope on their side, hence not
+             transitive). Without these lines, T7's module path does not resolve, and a client application loses these
+             classes at run time. The Android application excludes Spring Security, which only vector's hashing uses
+             and which T7 does not call. -->
         <dependency>
             <groupId>com.projectt48</groupId>
             <artifactId>modelUnify</artifactId>

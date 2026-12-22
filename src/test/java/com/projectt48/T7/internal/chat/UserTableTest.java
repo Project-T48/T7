@@ -21,15 +21,15 @@ import java.util.concurrent.atomic.AtomicReference;
 import com.projectt48.T7.chat.UserDirectory;
 
 /**
- * L'annuaire des profils : la lecture qui ne demande rien, la demande qui ne se répète pas, l'attente
- * qui n'a lieu que sur un fil qui le peut. Le réseau, le fil d'affichage et l'horloge sont ceux du test.
+ * The directory of profiles: the read that requests nothing, the request that is not repeated, the wait that only
+ * takes place on a thread that can wait. The network, the display thread and the clock are the test's.
  *
  * <p>T8 {@code session.StreamUserDirectoryTest} before phase 2 of HiF T8-VERS-T7.md.
  */
 public class UserTableTest {
 
     /**
-     * Un demandeur qui garde ce qu'on lui envoie.
+     * A requester that keeps what it is sent.
      */
     private static final class FakeRequester implements UserDirectory.Requester {
         volatile boolean ready = true;
@@ -122,7 +122,7 @@ public class UserTableTest {
         assertNull(directory.await("alice"));
         assertTrue(requester.sent.isEmpty());
 
-        // le flux s'ouvre : la demande n'avait pas été notée, elle part aussitôt
+        // the stream opens: the request had not been noted, it leaves at once
         requester.ready = true;
         directory.await("alice");
         assertEquals(1, requester.sent.size());
@@ -197,7 +197,7 @@ public class UserTableTest {
         });
         worker.start();
         assertTrue(asked.await(2, TimeUnit.SECONDS));
-        // laisse l'appelant s'endormir avant de livrer le profil
+        // lets the caller fall asleep before delivering the profile
         Thread.sleep(50);
         directory.put("alice", user("alice"));
         worker.join(2000);
@@ -235,7 +235,7 @@ public class UserTableTest {
         directory.clear();
         assertNull(directory.peek("alice"));
 
-        // la demande de bob n'est plus notée : elle repart sans attendre le délai
+        // bob's request is no longer noted: it leaves again without waiting for the delay
         directory.await("bob");
         assertEquals(2, requester.sent.size());
     }

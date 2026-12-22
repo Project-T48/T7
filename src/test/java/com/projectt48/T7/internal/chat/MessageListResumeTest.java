@@ -26,8 +26,8 @@ import com.projectt48.T7.chat.MessageChange;
 import com.projectt48.T7.chat.MessageList;
 
 /**
- * La reprise du flux : le groupe affiché est relu en entier et fusionné dans la liste. Pendant la
- * coupure le client n'a reçu ni message, ni vote, ni modification, et le serveur ne rejoue rien.
+ * The resume of the stream: the displayed group is read again in full and merged into the list. During the outage the
+ * client received neither message, nor vote, nor edit, and the server replays nothing.
  *
  * <p>T8 {@code MessageListModelResumeTest} before phase 2 of HiF T8-VERS-T7.md.
  */
@@ -52,7 +52,7 @@ public class MessageListResumeTest {
         return update;
     }
 
-    // ---- ce qui est arrivé pendant la coupure ----
+    // ---- what arrived during the outage ----
 
     @Test
     public void lesMessagesArrivesPendantLaCoupureSAjoutentALaSuite() {
@@ -114,7 +114,7 @@ public class MessageListResumeTest {
         assertEquals(changes(inserted(0, 2)), result);
     }
 
-    // ---- ce que le serveur sait de plus récent sur les messages affichés ----
+    // ---- what the server knows that is more recent about the displayed messages ----
 
     @Test
     public void lesPointsMontentEtNeBaissentJamais() {
@@ -183,7 +183,7 @@ public class MessageListResumeTest {
         assertTrue(MessageList.resume(list, list(withPoints("m1", 3))).isEmpty());
     }
 
-    // ---- lignes d'attente et de présence ----
+    // ---- waiting and presence rows ----
 
     @Test
     public void laLigneDAttenteDUnRechargementDisparait() {
@@ -201,7 +201,7 @@ public class MessageListResumeTest {
 
         final List<MessageChange> result = MessageList.resume(list, list(withPoints("m1", 4), dated("m5", 50)));
 
-        // l'attente part (0), m1 est alors à la position 0
+        // the waiting row leaves (0), m1 is then at position 0
         assertEquals(changes(waitRowRemoved(0), refreshed(0), inserted(1)), result);
         assertEquals(Arrays.asList("m1", "m5"), ids(list));
         assertEquals(4, list.get(0).getPoints(), 0);

@@ -6,17 +6,16 @@ package com.projectt48.T7.records;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Ce que rend un appel au serveur, une fois l'enveloppe ouverte.
+ * What a call to the server returns, once the envelope is opened.
  *
- * <p>HiF répond toujours la même forme : un état, et éventuellement des données. L'état vaut 1
- * quand la requête a abouti, 0 sinon, avec un motif — {@code var} pour un paramètre manquant,
- * {@code connexion} pour une base injoignable, {@code deprecated} pour un point d'entrée retiré.
- * T7 rend cette forme telle quelle plutôt que de la traduire en exceptions : un échec métier n'est
- * pas un incident, et l'appelant doit pouvoir distinguer les deux.
+ * <p>HiF always answers in the same form: a state, and possibly data. The state is 1 when the request succeeded, 0
+ * otherwise, with a reason — {@code var} for a missing parameter, {@code connexion} for an unreachable database,
+ * {@code deprecated} for a withdrawn entry point. T7 returns this form as is rather than translating it into
+ * exceptions: a business failure is not an incident, and the caller must be able to tell the two apart.
  *
- * @param aboutie  vraie si le serveur a traité la requête
- * @param motif    le motif d'échec, {@code null} en cas de succès
- * @param donnees  la charge utile déchiffrée, telle que renvoyée par le serveur
+ * @param aboutie  true if the server handled the request
+ * @param motif    the failure reason, {@code null} on success
+ * @param donnees  the decrypted payload, as returned by the server
  */
 public record serverResponse(boolean successful, @Nullable String reason, @Nullable String data) {
 
@@ -28,15 +27,15 @@ public record serverResponse(boolean successful, @Nullable String reason, @Nulla
         return new serverResponse(false, reason, null);
     }
 
-    /** Motif d'un appel qui n'a pas atteint le serveur — réseau coupé, hôte injoignable. */
+    /** Reason of a call that did not reach the server — network down, host unreachable. */
     public static final String REASON_NETWORK = "network";
 
-    /** Motif d'une session absente ou expirée : le serveur a répondu 401. */
+    /** Reason of a missing or expired session: the server answered 401. */
     public static final String REASON_SESSION = "session";
 
     /**
-     * Motif d'une réponse lue, mais sans les données attendues : le modèle demandé n'a pas pu en être tiré (champ
-     * absent, forme d'une autre version du serveur).
+     * Reason of an answer that was read, but without the expected data: the requested model could not be taken from
+     * it (missing field, form of another server version).
      */
     public static final String REASON_UNREADABLE = "unreadable";
 
@@ -56,8 +55,8 @@ public record serverResponse(boolean successful, @Nullable String reason, @Nulla
     public static final String REASON_BUSY = "busy";
 
     /**
-     * Motif d'une réponse que le client n'a pas pu déchiffrer : bibliothèques de chiffrement ou de modèles
-     * incompatibles entre le client et le serveur, ou réponse qui ne vient pas de HiF (page d'erreur d'un proxy).
+     * Reason of an answer the client could not decrypt: encryption or model libraries incompatible between the client
+     * and the server, or an answer that does not come from HiF (a proxy's error page).
      */
     public static final String REASON_UNDECRYPTABLE = "undecryptable";
 
@@ -67,6 +66,6 @@ public record serverResponse(boolean successful, @Nullable String reason, @Nulla
      */
     public static final String REASON_WRONG_SERVER = "wrongServer";
 
-    /** Motif d'une réponse déchiffrée qui n'a pas la forme de HiF ({@code T8_value} et son {@code StateRequest}). */
+    /** Reason of a decrypted answer that does not have HiF's form ({@code T8_value} and its {@code StateRequest}). */
     public static final String REASON_MALFORMED = "malformed";
 }

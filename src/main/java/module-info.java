@@ -46,7 +46,7 @@ module com.projectt48.T7 {
     // T7 looks like an API (owner, 2026-11-26): the exported packages show interfaces, records and aliases only; the
     // implementations live in com.projectt48.T7.internal…, never exported (ApiSurfaceTest)
 
-    // Gson lit les modèles par réflexion : le paquet doit lui être ouvert
+    // Gson reads the models by reflection: the package must be open to it
     opens com.projectt48.T7.records to com.google.gson;
     // the stored forms of the client state (phase 2), read and written by Gson
     opens com.projectt48.T7.internal.chat to com.google.gson;

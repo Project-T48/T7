@@ -6,13 +6,11 @@ package com.projectt48.T7.records;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Ce que rend un appel de T7 : une valeur, ou un motif d'échec. Jamais les deux, jamais ni l'un ni
- * l'autre.
+ * What a T7 call returns: a value, or a failure reason. Never both, never neither.
  *
- * <p>Les échecs métier ne passent pas par des exceptions : un email déjà pris, un groupe inexistant
- * ou une session expirée sont des réponses ordinaires du serveur, pas des incidents. L'appelant
- * teste {@link #successful()} et lit le motif — {@code refused}, {@code var}, {@code session},
- * {@code reseau}, selon le cas.
+ * <p>Business failures do not go through exceptions: an email already taken, a group that does not exist or an
+ * expired session are ordinary answers of the server, not incidents. The caller tests {@link #successful()} and reads
+ * the reason — {@code refused}, {@code var}, {@code session}, {@code reseau}, depending on the case.
  */
 public record result<T>(@Nullable T value, @Nullable String reason) {
 

@@ -19,29 +19,28 @@ import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
 /**
- * Le seul endroit de T7 qui parle au serveur.
+ * The only place in T7 that talks to the server.
  *
- * <h2>Ce qu'un appel traverse</h2>
- * Chaque paramètre est chiffré séparément, la requête porte le jeton de session, la réponse est
- * déchiffrée puis dépouillée de son enveloppe. Une application ne voit rien de tout cela : elle
- * appelle une méthode et reçoit un {@link serverResponse}.
+ * <h2>What a call goes through</h2>
+ * Each parameter is encrypted separately, the request carries the session token, the answer is decrypted then
+ * stripped of its envelope. An application sees none of this: it calls a method and receives a {@link
+ * serverResponse}.
  *
- * <h2>Ce que le transport ne protège pas</h2>
- * Le chiffrement de vector est ici <strong>symétrique seul</strong> : la clé voyage dans la charge.
- * La confidentialité sur le fil vient donc de TLS, et de lui seul — une adresse en {@code http://}
- * annule la protection. C'est {@link #verifierAdresse} qui le rappelle, en refusant de construire
- * un transport sur une adresse en clair.
+ * <h2>What the transport does not protect</h2>
+ * Vector's encryption is here <strong>symmetric only</strong>: the key travels in the payload. Confidentiality on the
+ * wire therefore comes from TLS, and from it alone — an {@code http://} address cancels the protection. {@link
+ * #verifierAdresse} is what recalls this, by refusing to build a transport on an address in clear.
  */
 public final class transport {
 
-    /** L'en-tête qui porte le jeton de session, tel que l'attend le filtre du serveur. */
+    /** The header that carries the session token, as the server's filter expects it. */
     public static final String HEADER_TOKEN = "token";
 
     private final String baseUrl;
     private final sessionStorage session;
     private final httpCall network;
 
-    /** Le chiffrement de la charge : celui de vector en production ; l'identité dans un essai, où vector ne rend rien. */
+    /** The payload's encryption: vector's in production; the identity in a test, where vector returns nothing. */
     private final UnaryOperator<String> encrypt;
     private final UnaryOperator<String> decrypt;
 
@@ -49,20 +48,20 @@ public final class transport {
         this(baseUrl, session, network, encryption::encrypt, encryption::decryptOrThrow);
     }
 
-    /** Qui reçoit les incidents techniques ; personne par défaut. */
-    /** Qui rouvre une session de T10 (jeton {@code t10r_}) ; {@code null} tant que l'hôte n'en a pas branché. */
+    /** Who receives the technical incidents; no one by default. */
+    /** What reopens a T10 session ({@code t10r_} token); {@code null} as long as the host has plugged none in. */
     private volatile @Nullable Supplier<renewalOutcome> restRenewal;
 
     private volatile incidentListener incidents = (path, reason, detail) -> {
     };
 
-    /** Branche l'écouteur des incidents techniques ({@code null} : plus personne). */
+    /** Plugs in the listener of technical incidents ({@code null}: no one any more). */
     public void incidents(@Nullable incidentListener listener) {
         incidents = listener != null ? listener : (path, reason, detail) -> {
         };
     }
 
-    /** Pour les essais seulement : la charge passe en clair, ce qui laisse lire les réponses écrites d'avance. */
+    /** For tests only: the payload goes in clear, which lets answers written in advance be read. */
     transport(String baseUrl, sessionStorage session, httpCall network,
               UnaryOperator<String> encrypt, UnaryOperator<String> decrypt) {
         this.baseUrl = checkAddress(baseUrl);
@@ -73,21 +72,21 @@ public final class transport {
     }
 
     /**
-     * Appelle un point d'entrée du serveur.
+     * Calls an entry point of the server.
      *
-     * @param chemin     le chemin, sans barre oblique initiale — {@code selectUser}, {@code insertCompte}
-     * @param parametres les paramètres en clair ; chacun est chiffré avant l'envoi
+     * @param chemin     the path, without a leading slash — {@code selectUser}, {@code insertCompte}
+     * @param parametres the parameters in clear; each is encrypted before the sending
      */
     public serverResponse call(String chemin, Map<String, String> parameters) {
         final String token = session.sessionToken();
         final httpCall.httpResponse response = exchange(chemin, parameters, token);
         if (response.code() != 401) return read(chemin, response);
 
-        // Le serveur ne reconnaît plus la session (redémarrage, expiration) : on la rouvre avec le jeton de
-        // renouvellement, puis on rejoue l'appel une fois. Le rejouer est sans risque : un 401 vient du filtre
-        // du serveur, avant que la requête ne soit exécutée.
-        // Each way out is told with HiF's reason and how the renewal went (HiF JOURNAL-CONNEXION.md, D): the same word
-        // « session » came from six places, with no line to say which.
+        // The server no longer recognises the session (restart, expiry): it is reopened with the renewal token, then
+        // the call is replayed once. Replaying it is without risk: a 401 comes from the server's filter, before the
+        // request is executed.
+        // Each way out is told with HiF's reason and how the renewal went (HiF JOURNAL-CONNEXION.md, D): the same
+        // word « session » came from six places, with no line to say which.
         final String refused = "HTTP 401 de HiF (" + refusalOf(response) + ")";
         return switch (renew(token)) {
             case RENEWED -> {
@@ -97,8 +96,8 @@ public final class transport {
                 yield incident(chemin, serverResponse.REASON_SESSION,
                         "HTTP 401 encore après le renouvellement (" + refusalOf(again) + ")");
             }
-            // la session est perdue, mais le serveur n'a pas pu dire si elle se rouvre : ce n'est pas encore
-            // une déconnexion, le prochain appel réessaiera
+            // the session is lost, but the server could not say whether it can be reopened: this is not a sign-out
+            // yet, the next call will try again
             case UNAVAILABLE -> incident(chemin, serverResponse.REASON_NETWORK, refused + ", renouvellement injoignable");
             case REFUSED -> incident(chemin, serverResponse.REASON_SESSION, refused + ", renouvellement refusé");
             case NONE -> incident(chemin, serverResponse.REASON_SESSION,
@@ -107,27 +106,26 @@ public final class transport {
     }
 
     /**
-     * Appelle un point d'entrée avec un jeton donné, sans renouvellement : une seule requête, telle quelle.
-     * Sert à révoquer une session dont le stockage a déjà été vidé ({@code accounts.revoke}).
+     * Calls an entry point with a given token, without renewal: a single request, as is. Serves to revoke a session
+     * whose storage has already been emptied ({@code accounts.revoke}).
      */
     public serverResponse callWithToken(String chemin, Map<String, String> parameters, @Nullable String token) {
         return read(chemin, exchange(chemin, parameters, token));
     }
 
     /**
-     * Rouvre la session que le serveur vient de refuser, avec le jeton de renouvellement.
+     * Reopens the session the server has just refused, with the renewal token.
      *
-     * <p><strong>Une seule rouverture à la fois</strong> : quand la session tombe, tous les appels en vol
-     * reçoivent leur 401 ensemble. Le premier renouvelle ; les suivants, en attente sur ce verrou, trouvent un
-     * jeton de session différent de celui qui leur a été refusé et repartent avec. Sans cela, le second
-     * présenterait un jeton de renouvellement déjà employé, que le serveur prend pour un vol : il révoque
-     * alors la famille entière, et l'utilisateur est déconnecté de cet appareil.
+     * <p><strong>One reopening at a time</strong>: when the session drops, all the calls in flight receive their 401
+     * together. The first renews; the following ones, waiting on this lock, find a session token different from the
+     * one that was refused to them and go on with it. Without this, the second would present a renewal token already
+     * used, which the server takes for a theft: it then revokes the whole family, and the user is signed out of this
+     * device.
      *
-     * <p>Le jeton de session refusé est effacé dans tous les cas ; le jeton de renouvellement ne l'est que sur
-     * un refus explicite du serveur ({@value #REASON_RENEWAL_REFUSED}) — une panne ou un réseau coupé le garde
-     * pour la prochaine fois.
+     * <p>The refused session token is erased in every case; the renewal token only is on an explicit refusal by the
+     * server ({@value #REASON_RENEWAL_REFUSED}) — a failure or a network that is down keeps it for next time.
      *
-     * @param rejectedToken le jeton de session que le serveur a refusé ({@code null} si l'appel n'en portait pas)
+     * @param rejectedToken the session token the server refused ({@code null} if the call carried none)
      */
     public synchronized renewalOutcome renew(@Nullable String rejectedToken) {
         final String current = session.sessionToken();
@@ -138,7 +136,7 @@ public final class transport {
 
         final String renewalToken = session.renewalToken();
         if (renewalToken == null || renewalToken.isBlank()) return renewalOutcome.NONE;
-        // un jeton de T10 ne se présente qu'à T10-rest : HiF le prendrait pour inconnu et l'effacerait
+        // a T10 token is only presented to T10-rest: HiF would take it for unknown and it would be erased
         if (renewalToken.startsWith(REST_RENEWAL_PREFIX)) {
             final Supplier<renewalOutcome> rest = restRenewal;
             return rest != null ? rest.get() : renewalOutcome.NONE;
@@ -158,29 +156,29 @@ public final class transport {
 
         final renewedSession renewed = renewedSession.read(response.data());
         if (renewed == null) return renewalOutcome.UNAVAILABLE;
-        // le nouveau jeton de renouvellement d'abord : l'ancien est déjà consommé côté serveur
+        // the new renewal token first: the old one is already consumed on the server side
         session.renewalToken(renewed.renewalToken());
         session.sessionToken(renewed.token());
         return renewalOutcome.RENEWED;
     }
 
-    /** Le préfixe des jetons de renouvellement de T10-rest. */
+    /** The prefix of T10-rest's renewal tokens. */
     public static final String REST_RENEWAL_PREFIX = "t10r_";
 
     /**
-     * Branche la rouverture des sessions de T10 ({@code restAccounts::reopen}) : appelée sous le même verrou que
-     * celle de HiF, elle garde la règle d'un seul renouvellement à la fois.
+     * Plugs in the reopening of T10's sessions ({@code restAccounts::reopen}): called under the same lock as HiF's,
+     * it keeps the rule of a single renewal at a time.
      */
     public void restRenewal(@Nullable Supplier<renewalOutcome> renewal) {
         this.restRenewal = renewal;
     }
 
-    /** Le point d'entrée qui rouvre une session. */
+    /** The entry point that reopens a session. */
     public static final String ROUTE_RENEW = "renewSession";
-    /** Le motif du serveur quand il refuse un jeton de renouvellement (inconnu, périmé, déjà employé, révoqué). */
+    /** The server's reason when it refuses a renewal token (unknown, expired, already used, revoked). */
     public static final String REASON_RENEWAL_REFUSED = "renewalRefused";
 
-    /** Ce que rend {@code renewSession} : la nouvelle session et le jeton qui la rouvrira la prochaine fois. */
+    /** What {@code renewSession} returns: the new session and the token that will reopen it next time. */
     private record renewedSession(String token, String renewalToken) {
         static @Nullable renewedSession read(@Nullable String data) {
             if (data == null) return null;
@@ -200,7 +198,7 @@ public final class transport {
         }
     }
 
-    /** Une requête : paramètres chiffrés un à un, jeton de session en en-tête s'il y en a un. */
+    /** A request: parameters encrypted one by one, session token as a header if there is one. */
     private httpCall.httpResponse exchange(String chemin, Map<String, String> parameters, @Nullable String token) {
         return network.post(baseUrl + chemin, headers(token), form(parameters));
     }
@@ -274,7 +272,7 @@ public final class transport {
         return response;
     }
 
-    /** Lit une réponse : réseau, session, code HTTP, puis enveloppe déchiffrée. */
+    /** Reads an answer: network, session, HTTP code, then decrypted envelope. */
     private serverResponse read(String path, httpCall.httpResponse response) {
         if (response.networkDown()) {
             return incident(path, serverResponse.REASON_NETWORK, "serveur injoignable");
@@ -309,12 +307,12 @@ public final class transport {
         return unwrap(path, plain);
     }
 
-    /** Un incident : l'écouteur reçoit le détail, l'appelant le motif. */
+    /** An incident: the listener receives the detail, the caller the reason. */
     private serverResponse incident(String path, String reason, @Nullable String detail) {
         try {
             incidents.incident(path, reason, detail);
         } catch (RuntimeException ignored) {
-            // un écouteur qui tombe ne change pas la réponse
+            // a listener that fails does not change the answer
         }
         return serverResponse.failure(reason);
     }
@@ -330,7 +328,7 @@ public final class transport {
 
     private static final java.util.regex.Pattern REFUSAL = java.util.regex.Pattern.compile("[A-Za-z0-9_]{1,40}");
 
-    /** L'exception et ses causes, en une ligne : « fileFormatException: Paramètres de chiffrement absents. ». */
+    /** The exception and its causes, on one line: « fileFormatException: Paramètres de chiffrement absents. ». */
     static String describe(Throwable error) {
         final StringBuilder text = new StringBuilder();
         Throwable current = error;
@@ -344,11 +342,11 @@ public final class transport {
     }
 
     /**
-     * Ouvre l'enveloppe {@code T8_value} et lit l'état de la requête.
+     * Opens the {@code T8_value} envelope and reads the request's state.
      *
-     * <p>La forme vient du serveur et n'est pas discutée ici : {@code StateRequest} porte l'état,
-     * le reste de l'objet porte les données. T7 rend l'objet entier, à charge de l'appelant d'y
-     * lire le tableau qui l'intéresse.
+     * <p>The form comes from the server and is not discussed here: {@code StateRequest} carries the state, the rest
+     * of the object carries the data. T7 returns the whole object, leaving it to the caller to read the array that
+     * interests it.
      */
     private serverResponse unwrap(String path, String plain) {
         try {
@@ -380,8 +378,8 @@ public final class transport {
     }
 
     /**
-     * Refuse une adresse en clair. Le chiffrement de la charge ne remplace pas TLS ici : la clé
-     * symétrique voyage avec elle, donc une adresse non chiffrée expose tout.
+     * Refuses an address in clear. The payload's encryption does not replace TLS here: the symmetric key travels with
+     * it, so an unencrypted address exposes everything.
      */
     public static String checkAddress(@Nullable String url) {
         if (url == null || url.isBlank()) {

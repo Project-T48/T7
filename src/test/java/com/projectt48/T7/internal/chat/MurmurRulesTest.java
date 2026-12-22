@@ -19,9 +19,9 @@ import org.junit.Test;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Le brouillon par groupe et l'annonce de saisie : les deux règles de la zone de saisie qui se jugent
- * sans écran. Le brouillon répété à chaque frappe (FS-01) et l'indicateur retiré trop tôt (FS-02) y
- * sont fixés (T8 {@code ComposerRulesTest} before phase 2 of HiF T8-VERS-T7.md).
+ * The draft per group and the typing announcement: the two rules of the input area that are judged without a screen.
+ * The draft repeated at each keystroke (FS-01) and the indicator withdrawn too early (FS-02) are pinned there (T8
+ * {@code ComposerRulesTest} before phase 2 of HiF T8-VERS-T7.md).
  */
 public class MurmurRulesTest {
 
@@ -37,7 +37,7 @@ public class MurmurRulesTest {
 
     @Test
     public void leBrouillonEstLeTexteEntierDeLaSaisie() {
-        // en tapant « abc », la saisie passe par « a », « ab » puis « abc » : le brouillon est le dernier
+        // while typing « abc », the input goes through « a », « ab » then « abc »: the draft is the last one
         drafts.keep("g1", "a", 1);
         drafts.keep("g1", "ab", 2);
         drafts.keep("g1", "abc", 3);
@@ -130,7 +130,7 @@ public class MurmurRulesTest {
         assertEquals(TYPING, presence.next(1, 1_002));
     }
 
-    // ------------------------------------------------------------------ identifiant du message à venir
+    // ------------------------------------------------------------------ identifier of the message to come
 
     @Test
     public void l_identifiantDuMessageEstCreeUneFoisPuisGarde() {

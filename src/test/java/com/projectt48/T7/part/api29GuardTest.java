@@ -20,32 +20,31 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /**
- * Garde-fou permanent : le bytecode de la bibliothèque ne doit référencer aucune méthode ni classe
- * du JDK qu'Android n'a pas à l'API 29.
+ * Permanent safeguard: the library's bytecode must reference no JDK method or class that Android does not have at API
+ * 29.
  *
- * <h2>Pourquoi un test</h2>
- * Sur un appareil plus ancien, un appel à une méthode absente lève un {@code NoSuchMethodError}
- * — une {@code Error}, que les {@code catch (Exception)} n'attrapent pas — et une classe absente un
- * {@code NoClassDefFoundError}. Compilée avec {@code --release 21}, la bibliothèque ne voit
- * aucune de ces absences : le compilateur ne connaît que le JDK 21. Une suite verte sur une JVM
- * ne prouve donc rien sur ce point (voir la campagne de portabilité Android).
+ * <h2>Why a test</h2>
+ * On an older device, a call to a missing method throws a {@code NoSuchMethodError} — an {@code Error}, which {@code
+ * catch (Exception)} blocks do not catch — and a missing class a {@code NoClassDefFoundError}. Compiled with {@code
+ * --release 21}, the library sees none of these absences: the compiler only knows JDK 21. A green suite on a JVM
+ * therefore proves nothing on this point (see the Android portability campaign).
  *
- * <h2>Ce que ce test voit, et ne voit pas</h2>
- * Il lit le pool de constantes des {@code .class} compilés — sans bibliothèque d'analyse, sans
- * {@code android.jar} — et compare chaque référence à une <b>liste noire</b> de ce qui a déjà
- * posé problème. Il garantit donc que ces défauts-là ne reviennent pas ; il ne découvre pas un
- * nouvel appel hors API 29 qui ne figurerait pas dans la liste. Pour cela, compiler le module et
- * le passer à D8 avec {@code android.jar} de l'API 29 reste la mesure complète.
+ * <h2>What this test sees, and does not see</h2>
+ * It reads the constant pool of the compiled {@code .class} files — without an analysis library, without {@code
+ * android.jar} — and compares each reference with a <b>blacklist</b> of what has already caused trouble. It therefore
+ * guarantees that those defects do not come back; it does not discover a new call outside API 29 that would not be in
+ * the list. For that, compiling the module and passing it through D8 with API 29's {@code android.jar} remains the
+ * complete measure.
  *
- * <p>Les appels que D8 réécrit seul ({@code List.of}, {@code String.isBlank}, les records…) n'y
- * figurent volontairement pas.
+ * <p>The calls D8 rewrites by itself ({@code List.of}, {@code String.isBlank}, records…) are deliberately not listed
+ * there.
  */
 public class api29GuardTest {
 
-    /** Classe de référence : on en déduit où se trouvent les classes compilées de la bibliothèque. */
+    /** Reference class: it tells where the library's compiled classes are. */
     private static final Class<?> ANCHOR = com.projectt48.T7.api.stream.class;
 
-    /** Une méthode interdite. {@code null} pour owner ou name : n'importe lequel. */
+    /** A forbidden method. {@code null} for owner or name: any. */
     private record Rule(String owner, String name, String descriptorPart, String why) {
     }
 
@@ -81,11 +80,11 @@ public class api29GuardTest {
             new Rule("java/util/concurrent/Executors", "newVirtualThreadPerTaskExecutor", "",
                     "fils virtuels : absents d'Android"));
 
-    /** Noms de méthodes dont le type de retour est devenu covariant dans les tampons NIO (Java 9). */
+    /** Names of methods whose return type became covariant in the NIO buffers (Java 9). */
     private static final Set<String> COVARIANT_BUFFER_METHODS =
             Set.of("flip", "clear", "rewind", "mark", "reset", "limit", "position");
 
-    /** Classes (ou paquetages, avec une barre finale) à ne référencer nulle part. */
+    /** Classes (or packages, with a trailing slash) not to be referenced anywhere. */
     private static final List<String> FORBIDDEN_CLASSES = List.of(
             "java/util/HexFormat",
             "java/lang/StackWalker",
@@ -96,7 +95,7 @@ public class api29GuardTest {
             "java/lang/Thread$Builder",
             "java/net/http/");
 
-    /** Cette classe a-t-elle le droit de référencer {@code java.net.http} ? */
+    /** Is this class allowed to reference {@code java.net.http}? */
     private static boolean httpAllowed(String className) {
         return className.contains("Jdk");
     }
@@ -119,9 +118,8 @@ public class api29GuardTest {
     }
 
     /**
-     * La liste noire sait voir : une classe qui commet chacun des défauts doit être dénoncée. Sans
-     * cela, un lecteur de pool de constantes cassé rendrait le test précédent vert pour de mauvaises
-     * raisons.
+     * The blacklist can see: a class that commits each of the defects must be denounced. Without this, a broken
+     * constant pool reader would make the previous test green for the wrong reasons.
      */
     @Test
     public void laListeNoireDenonceUnVraiDefaut() throws Exception {
@@ -140,7 +138,7 @@ public class api29GuardTest {
         }
     }
 
-    /** Une classe fautive, uniquement là pour être lue par {@link #laListeNoireDenonceUnVraiDefaut}. */
+    /** A faulty class, only there to be read by {@link #laListeNoireDenonceUnVraiDefaut}. */
     static final class Defect {
         static Object appels(ByteBuffer buffer, InputStream in, java.io.OutputStream out, List<String> list,
                              java.time.Duration duration) throws IOException {
@@ -155,7 +153,7 @@ public class api29GuardTest {
         }
     }
 
-    // ---- lecture du pool de constantes -----------------------------------------------------
+    // ---- reading the constant pool -----------------------------------------------------
 
     private record Entry(String name, byte[] bytes) {
     }

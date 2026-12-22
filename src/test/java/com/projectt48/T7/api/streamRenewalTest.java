@@ -18,12 +18,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Le flux face à une session que le serveur a perdue : il la rouvre avant de s'ouvrir, ou après un handshake refusé,
- * et ne dit « session perdue » que lorsqu'elle ne se rouvre pas.
+ * The stream faced with a session the server has lost: it reopens it before opening itself, or after a refused
+ * handshake, and only says « session lost » when it cannot be reopened.
  */
 public class streamRenewalTest {
 
-    /** Un WebSocket qui garde le handshake et laisse le test jouer les réponses du transport. */
+    /** A WebSocket that keeps the handshake and lets the test play the transport's answers. */
     private static final class Network implements wsConnection {
         final List<Map<String, String>> handshakes = new ArrayList<>();
         listener last;
@@ -121,7 +121,7 @@ public class streamRenewalTest {
         assertTrue(server.requests.isEmpty());
     }
 
-    /** Les fermetures de HiF : 1000 « openFail » après un redémarrage, 1008 « openFail » à l'expiration. */
+    /** HiF's closings: 1000 « openFail » after a restart, 1008 « openFail » on expiry. */
     @Test
     public void uneFermeturePourSessionRouverteSeRendEnReessayerPlusTard() {
         for (int code : new int[]{1000, 1008}) {
@@ -170,7 +170,7 @@ public class streamRenewalTest {
             }
         });
 
-        // déconnexion depuis un autre appareil, console d'administration
+        // sign-out from another device, administration console
         network.last.onClose(1000, "logout");
         network.last.onClose(1000, "console");
 

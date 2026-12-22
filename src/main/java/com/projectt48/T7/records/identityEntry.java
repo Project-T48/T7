@@ -4,18 +4,18 @@
 package com.projectt48.T7.records;
 
 /**
- * Une entrée acceptée sur un secondaire (route {@code identityEnter}, IDENTITY.md §5.2). Le jeton de session est
- * rangé dans le stockage du client de ce secondaire ; il n'y a pas de jeton de renouvellement : l'hôte revient avec
- * un nouveau ticket de son maître.
+ * An entry accepted on a secondary (route {@code identityEnter}, IDENTITY.md §5.2). The session token is stored in
+ * the storage of that secondary's client; there is no renewal token: the host comes back with a new ticket from its
+ * master.
  *
- * @param idUser     l'identifiant global
- * @param version    la version du compte retenue par le secondaire
- * @param circle     le cercle de la fiche publique, auquel le secondaire applique ses règles
- * @param master     l'adresse du maître actuel
- * @param online     l'utilisateur était connecté au maître quand la fiche a été signée
- * @param unverified migration d'urgence qu'aucun serveur de confiance du secondaire n'a contresignée
- * @param photoWanted the photo the card announces is missing on that secondary: the host gives it
- *                    ({@code identity.givePhoto}, HiF owner 2026-12-08); {@code false} from a HiF that does not say it
+ * @param idUser     the global identifier
+ * @param version    the account version retained by the secondary
+ * @param circle     the public card's circle, to which the secondary applies its rules
+ * @param master     the address of the current master
+ * @param online     the user was connected to the master when the card was signed
+ * @param unverified emergency migration that no server trusted by the secondary has countersigned
+ * @param photoWanted the photo the card announces is missing on that secondary: the host gives it ({@code
+ *         identity.givePhoto}, HiF owner 2026-12-08); {@code false} from a HiF that does not say it
  */
 public record identityEntry(String idUser, long version, String circle, String master, boolean online, boolean unverified,
                             boolean photoWanted) {

@@ -18,8 +18,8 @@ import java.util.Map;
 import com.projectt48.T7.chat.GroupRegistry;
 
 /**
- * Les groupes connectés : leur ordre d'arrivée, le remplacement du contenu sans changer de table, et
- * les messages que chaque groupe porte.
+ * The connected groups: their order of arrival, the replacement of the content without changing table, and the
+ * messages each group carries.
  *
  * <p>T8 {@code session.GroupRegistryTest} before phase 2 of HiF T8-VERS-T7.md.
  */

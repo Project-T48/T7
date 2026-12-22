@@ -50,7 +50,7 @@ public final class ServerAddresses {
             final int colon = text.lastIndexOf(':');
             host = colon < 0 ? text : text.substring(0, colon);
             port = colon < 0 ? null : text.substring(colon + 1);
-            // une adresse IPv6 sans crochets : le dernier groupe passerait pour un port
+            // an IPv6 address without brackets: the last group would pass for a port
             if (host.indexOf(':') >= 0) return refused(Problem.HOST);
             if (!isIpv4(host) && !isHostname(host)) return refused(Problem.HOST);
         }
@@ -90,8 +90,8 @@ public final class ServerAddresses {
     }
 
     /**
-     * Un nom : des étiquettes de lettres, chiffres et traits d'union, séparées par des points. Une suite de
-     * chiffres et de points qui n'est pas une IPv4 ({@code 1.2.3}, {@code 999.1.1.1}) n'en est pas un.
+     * A name: labels of letters, digits and hyphens, separated by dots. A sequence of digits and dots that is not an
+     * IPv4 ({@code 1.2.3}, {@code 999.1.1.1}) is not one.
      */
     private static boolean isHostname(String host) {
         if (host.isEmpty() || host.length() > MAX_HOST) return false;
@@ -108,7 +108,7 @@ public final class ServerAddresses {
         return true;
     }
 
-    /** Une IPv6 en groupes hexadécimaux, avec au plus un {@code ::}. Les formes mêlées à de l'IPv4 sont refusées. */
+    /** An IPv6 in hexadecimal groups, with at most one {@code ::}. Forms mixed with IPv4 are refused. */
     private static boolean isIpv6(String host) {
         if (host.isEmpty() || host.indexOf(':') < 0) return false;
         final int gap = host.indexOf("::");
@@ -124,11 +124,11 @@ public final class ServerAddresses {
         final int head = before.isEmpty() ? 0 : countGroups(before);
         final int tail = after.isEmpty() ? 0 : countGroups(after);
         if (head < 0 || tail < 0) return false;
-        // « :: » remplace au moins un groupe
+        // « :: » replaces at least one group
         return head + tail <= 7;
     }
 
-    /** Le nombre de groupes d'une suite {@code a:b:c}, ou -1 si l'un n'est pas de 1 à 4 chiffres hexadécimaux. */
+    /** The number of groups of a sequence {@code a:b:c}, or -1 if one is not 1 to 4 hexadecimal digits. */
     private static int countGroups(String run) {
         final String[] groups = run.split(":", -1);
         for (String group : groups) {

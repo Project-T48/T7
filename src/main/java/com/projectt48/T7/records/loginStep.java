@@ -8,34 +8,36 @@ import org.jspecify.annotations.Nullable;
 import java.util.List;
 
 /**
- * Où en est une connexion par T10-rest : T10 ne répond pas par oui ou non, mais par un <em>état</em> que le
- * client doit lire pour savoir quoi faire ensuite.
+ * Where a login through T10-rest stands: T10 does not answer yes or no, but with a <em>state</em> the client must
+ * read to know what to do next.
  *
  * <ul>
- *   <li>{@link Kind#OPEN} : la session est ouverte, son jeton est déjà rangé dans le
- *       {@code sessionStorage} ; rien d'autre à faire ;</li>
- *   <li>{@link Kind#OTP_REQUIRED} : demander le code du second facteur, puis
- *       {@code restAccounts.verifyOtp(pendingId, code)} ;</li>
- *   <li>{@link Kind#BROWSER} : une étape que seul un navigateur sait faire (clés de secours d'une première
- *       connexion, captcha, mot de passe échu, passkey). Montrer à la personne {@code code} et
- *       {@code verificationUri} (ou {@code verificationUriComplete}, qui porte déjà le code), puis interroger
- *       {@code restAccounts.poll(pollId)} toutes les {@code intervalSeconds} secondes ;</li>
- *   <li>{@link Kind#CONTINUE} : l'étape est faite dans le navigateur ; rappeler
- *       {@code restAccounts.login(email, password, pendingId)} pour finir ;</li>
- *   <li>{@link Kind#PENDING} et {@link Kind#SLOW_DOWN} : (réponse de {@code poll}) l'étape n'est pas encore faite,
- *       réinterroger après {@code intervalSeconds} ; {@code SLOW_DOWN} demande un délai plus long ;</li>
- *   <li>{@link Kind#EXPIRED} : le code est périmé (10 minutes) ; recommencer la connexion ;</li>
- *   <li>{@link Kind#ORDERS} : (T10-rest 0.0.171) des ordres attendent le compte avant que la session s'ouvre. Si
- *       {@code keys} : {@code restAccounts.backupKeys(pendingId)}, les montrer, puis
- *       {@code restAccounts.keysNoted(pendingId)} ; pour chaque ordre de {@code offered} ({@code exportData},
- *       un effacement) : {@code export}, {@code erase} ou {@code withdraw} ; enfin {@code restAccounts.ordersDone(pendingId)},
- *       qui rend l'état suivant. {@code code} et {@code verificationUri}, s'ils sont là, permettent de tout faire
- *       dans un navigateur à la place ({@code poll(pollId)}) ;</li>
- *   <li>{@link Kind#ERASED} : le compte vient d'être effacé par un ordre confirmé ({@code order}) ; la connexion
- *       s'arrête là ;</li>
- *   <li>{@link Kind#FAILED} : refus ou panne, {@code failure} en donne le motif, dans les mots de
- *       {@code accounts.login} : {@code invalid}, {@code locked}, {@code blocked}, {@code loginDisabled},
- *       {@code awaitingValidation}, {@code linkRequired}, {@code network}, {@code session}, {@code unreadable}...</li>
+ *   <li>{@link Kind#OPEN}: the session is open, its token is already stored in the
+ *       {@code sessionStorage}; nothing else to do;</li>
+ *   <li>{@link Kind#OTP_REQUIRED}: ask for the second factor code, then
+ *       {@code restAccounts.verifyOtp(pendingId, code)};</li>
+ *   <li>{@link Kind#BROWSER}: a step only a browser can do (rescue keys of a first login, captcha,
+ *       expired password, passkey). Show the person {@code code} and {@code verificationUri} (or
+ *       {@code verificationUriComplete}, which already carries the code), then query
+ *       {@code restAccounts.poll(pollId)} every {@code intervalSeconds} seconds;</li>
+ *   <li>{@link Kind#CONTINUE}: the step is done in the browser; call
+ *       {@code restAccounts.login(email, password, pendingId)} again to finish;</li>
+ *   <li>{@link Kind#PENDING} and {@link Kind#SLOW_DOWN}: (answer of {@code poll}) the step is not done yet,
+ *       query again after {@code intervalSeconds}; {@code SLOW_DOWN} asks for a longer delay;</li>
+ *   <li>{@link Kind#EXPIRED}: the code has expired (10 minutes); start the login again;</li>
+ *   <li>{@link Kind#ORDERS}: (T10-rest 0.0.171) orders are waiting for the account before the session opens. If
+ *       {@code keys}: {@code restAccounts.backupKeys(pendingId)}, show them, then
+ *       {@code restAccounts.keysNoted(pendingId)}; for each order of {@code offered} ({@code exportData},
+ *       an erasure): {@code export}, {@code erase} or {@code withdraw}; finally
+ *       {@code restAccounts.ordersDone(pendingId)}, which returns the next state. {@code code} and
+ *       {@code verificationUri}, if they are there, let everything be done in a browser instead
+ *       ({@code poll(pollId)});</li>
+ *   <li>{@link Kind#ERASED}: the account has just been erased by a confirmed order ({@code order}); the login
+ *       stops there;</li>
+ *   <li>{@link Kind#FAILED}: refusal or failure, {@code failure} gives the reason, in the words of
+ *       {@code accounts.login}: {@code invalid}, {@code locked}, {@code blocked}, {@code loginDisabled},
+ *       {@code awaitingValidation}, {@code linkRequired}, {@code network}, {@code session}, {@code
+ *       unreadable}...</li>
  * </ul>
  */
 public record loginStep(Kind kind,
@@ -54,7 +56,7 @@ public record loginStep(Kind kind,
         offered = offered == null ? List.of() : List.copyOf(offered);
     }
 
-    /** Un état sans ordre en attente. */
+    /** A state without a pending order. */
     public loginStep(Kind kind, @Nullable String pendingId, @Nullable String pollId, @Nullable String code,
                      @Nullable String verificationUri, @Nullable String verificationUriComplete, int intervalSeconds,
                      @Nullable String failure) {
@@ -62,12 +64,12 @@ public record loginStep(Kind kind,
                 false, List.of(), null);
     }
 
-    /** L'état d'une connexion, dans les mots de T10-rest. */
+    /** The state of a login, in T10-rest's words. */
     public enum Kind {
         OPEN, OTP_REQUIRED, BROWSER, CONTINUE, ORDERS, ERASED, PENDING, SLOW_DOWN, EXPIRED, FAILED
     }
 
-    /** L'intervalle de relève quand le serveur n'en donne pas. */
+    /** The polling interval when the server gives none. */
     public static final int DEFAULT_INTERVAL_SECONDS = 5;
 
     public static loginStep of(Kind kind) {

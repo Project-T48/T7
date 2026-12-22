@@ -23,7 +23,7 @@ import com.projectt48.T7.chat.MessageChange;
 import com.projectt48.T7.chat.MessageList;
 
 /**
- * Ce qui entre dans la liste d'un message arrivé du flux. « Il écrit » n'y entre plus (defect D15 of the tests of
+ * What enters the list from a message that arrived by the stream. « Il écrit » no longer enters it (defect D15 of the tests of
  * 2026-11-25): its frames go to {@link MurmurBoard}, and the message that follows a typing is a row like any other.
  *
  * <p>T8 {@code MessageListModelPresenceTest} before phase 2 of HiF T8-VERS-T7.md.
@@ -47,7 +47,7 @@ public class MessageListPresenceTest {
         final List<MessageChange> result = MessageList.insert(list, text("m0", "bob"), true);
 
         assertEquals(Arrays.asList("m0", "m1", "m2"), ids(list));
-        // c'est la ligne voisine qui dépend du nouveau message, pas la ligne qui vient d'arriver (AD-63)
+        // it is the neighbouring row that depends on the new message, not the row that has just arrived (AD-63)
         assertEquals(changes(inserted(0), changed(1)), result);
     }
 
@@ -101,7 +101,7 @@ public class MessageListPresenceTest {
 
     @Test
     public void unMessageDejaAfficheNeRevientPas() {
-        // l'écho du serveur, ou la réémission du flux après une reconnexion
+        // the server's echo, or the stream sending again after a reconnection
         final List<modelMessageGroup> list = list(text("m1", "ana"));
 
         final List<MessageChange> result = MessageList.insert(list, text("m1", "ana"), false);

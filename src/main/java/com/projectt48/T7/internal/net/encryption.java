@@ -10,20 +10,19 @@ import com.projectt48.globalEncryptVector.api.globalEncrypt;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Le seul endroit de T7 qui appelle {@code globalEncrypt-vector}.
+ * The only place in T7 that calls {@code globalEncrypt-vector}.
  *
- * <p>Même rôle que {@code fonctionGlobalEncrypt} côté serveur, et pour la même raison : le jour où
- * les paramètres de chiffrement changent — passage par {@code globalEncryptPrism}, autre
- * algorithme, autre coût —, un seul fichier bouge de chaque côté du fil.
+ * <p>Same role as {@code fonctionGlobalEncrypt} on the server side, and for the same reason: the day the encryption
+ * parameters change — move to {@code globalEncryptPrism}, another algorithm, another cost —, a single file moves on
+ * each end of the wire.
  *
- * <p><strong>Les réglages doivent rester identiques à ceux du serveur.</strong> Ils le sont
- * aujourd'hui : symétrique seul, AES, niveau normal. En mode symétrique la clé voyage dans la
- * charge : la confidentialité vient de TLS, ce que les deux transports vérifient en refusant les
- * adresses en clair.
+ * <p><strong>The settings must stay identical to the server's.</strong> They are today: symmetric only, AES, normal
+ * level. In symmetric mode the key travels in the payload: confidentiality comes from TLS, which both transports
+ * check by refusing addresses in clear.
  */
 public final class encryption {
 
-    /** Tant que {@code globalEncryptPrism} n'est pas déployé, l'enveloppe asymétrique n'existe pas. */
+    /** As long as {@code globalEncryptPrism} is not deployed, the asymmetric envelope does not exist. */
     private static final boolean SYMMETRIC_ONLY = true;
 
     private static final enumLevel LEVEL = enumLevel.normal;
@@ -33,7 +32,7 @@ public final class encryption {
     }
 
     /**
-     * Chiffre une valeur à destination du serveur.
+     * Encrypts a value for the server.
      */
     public static String encrypt(@Nullable String plain) {
         if (plain == null || plain.isEmpty()) return "";
@@ -48,10 +47,10 @@ public final class encryption {
     }
 
     /**
-     * Déchiffre une charge reçue du serveur.
+     * Decrypts a payload received from the server.
      *
-     * @return le texte en clair, ou {@code null} si la charge est absente ou illisible — vector
-     *         rend une chaîne vide dans ce cas, la frontière est ramenée ici
+     * @return the clear text, or {@code null} if the payload is missing or unreadable — vector returns an empty
+     *         string in that case, the boundary is brought back here
      */
     public static @Nullable String decrypt(@Nullable String payload) {
         try {
@@ -62,15 +61,15 @@ public final class encryption {
     }
 
     /**
-     * Déchiffre une charge reçue du serveur, en disant pourquoi elle ne se déchiffre pas.
+     * Decrypts a payload received from the server, saying why it cannot be decrypted.
      *
-     * @return le texte en clair, ou {@code null} si la charge est absente ou vide une fois déchiffrée
-     * @throws RuntimeException l'erreur de vector, telle quelle : son message dit ce qui manque
+     * @return the clear text, or {@code null} if the payload is missing or empty once decrypted
+     * @throws RuntimeException vector's error, as is: its message says what is missing
      */
     public static @Nullable String decryptOrThrow(@Nullable String payload) {
         if (payload == null || payload.isEmpty()) return null;
-        // une charge altérée ou d'un autre format : vector peut lever au lieu de rendre une chaîne vide ; l'erreur
-        // remonte telle quelle, decrypt la ramène à null
+        // an altered payload or one of another format: vector may throw instead of returning an empty string; the
+        // error is passed on as is, decrypt brings it back to null
         final String plain = globalEncrypt.decryptData(payload);
         return plain == null || plain.isEmpty() ? null : plain;
     }

@@ -12,7 +12,7 @@ import java.util.Map;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-/** Les incidents techniques : un motif précis pour l'appelant, le détail pour l'écouteur. */
+/** The technical incidents: a precise reason for the caller, the detail for the listener. */
 public class incidentsTest {
 
     private static final class Session implements sessionStorage {

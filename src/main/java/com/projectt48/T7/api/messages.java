@@ -18,13 +18,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Les messages : les envoyer, les modifier, les relire, les noter.
+ * The messages: send them, edit them, read them back, rate them.
  *
- * <h2>Écrire n'est pas diffuser</h2>
- * Ces appels <strong>enregistrent</strong> un message ; ils ne le diffusent pas. La diffusion aux
- * autres membres passe par le flux temps réel — {@code stream().send(...)} avec la clé
- * fonctionnelle correspondante. Un message enregistré sans être annoncé n'apparaîtra chez les
- * autres qu'à leur prochaine relecture du groupe.
+ * <h2>Writing is not broadcasting</h2>
+ * These calls <strong>record</strong> a message; they do not broadcast it. Broadcasting to the other members goes
+ * through the real-time stream — {@code stream().send(...)} with the matching functional key. A message recorded
+ * without being announced will only appear to the others the next time they read the group again.
  */
 public final class messages {
 
@@ -53,11 +52,10 @@ public final class messages {
     public static final int MAX_PAGE = 500;
 
     /**
-     * Enregistre un message dans un groupe.
+     * Records a message in a group.
      *
-     * @param idMessage    identifiant choisi par le client
-     * @param mediaContent vrai si le message porte des médias, enregistrés séparément par
-     *                     {@link #attachMedia}
+     * @param idMessage    identifier chosen by the client
+     * @param mediaContent true if the message carries media, recorded separately by {@link #attachMedia}
      */
     public result<String> send(String idGroup, String idUser, String idMessage,
                                     String message, boolean mediaContent, long date) {
@@ -66,7 +64,7 @@ public final class messages {
         parameters.put("idUser", idUser);
         parameters.put("idMessage", idMessage);
         parameters.put("message", message);
-        // le serveur lit un entier, pas un booléen : "true" y lèverait une NumberFormatException
+        // the server reads an integer, not a boolean: "true" would throw a NumberFormatException there
         parameters.put("mediaContent", mediaContent ? "1" : "0");
         parameters.put("date", String.valueOf(date));
 
@@ -106,8 +104,7 @@ public final class messages {
     private static final com.google.gson.Gson FORMAT_JSON = new com.google.gson.Gson();
 
     /**
-     * Modifie un message déjà envoyé. Le serveur conserve l'historique : une modification s'ajoute,
-     * elle ne remplace pas.
+     * Edits a message already sent. The server keeps the history: an edit is added, it does not replace.
      */
     public result<String> update(String idGroup, String idMessage, String newMessage, long date) {
         final Map<String, String> parameters = new LinkedHashMap<>();
@@ -146,12 +143,12 @@ public final class messages {
     }
 
     /**
-     * Vote pour un message. Un vote est définitif et ne compte qu'une fois : le serveur répond
-     * {@code ok} s'il l'enregistre, {@code exist} si ce compte avait déjà voté, {@code author} pour
-     * son propre message. Seul {@code ok} s'annonce aux autres membres. A vote costs the voter 1 point divided by the
-     * weight of their circle (HiF 2.0.0-beta-19): without enough spendable points it is a failure {@code points}.
+     * Votes for a message. A vote is final and only counts once: the server answers {@code ok} if it records it,
+     * {@code exist} if this account had already voted, {@code author} for its own message. Only {@code ok} is
+     * announced to the other members. A vote costs the voter 1 point divided by the weight of their circle (HiF
+     * 2.0.0-beta-19): without enough spendable points it is a failure {@code points}.
      *
-     * @param idUserRequest l'auteur du point, distinct de l'auteur du message
+     * @param idUserRequest the author of the point, distinct from the message's author
      */
     public result<String> togglePoint(String idGroup, String idMessage, String idUserAuthor, String idUserRequest) {
         final Map<String, String> parameters = new LinkedHashMap<>();
@@ -164,8 +161,8 @@ public final class messages {
     }
 
     /**
-     * Rattache un média à un message. Le média lui-même est déposé ailleurs : cet appel n'enregistre
-     * que sa description et son adresse.
+     * Attaches a media to a message. The media itself is uploaded elsewhere: this call only records its description
+     * and its address.
      */
     public result<String> attachMedia(String idMessage, String idMedia, String idUser, String name,
                                          String description, String extension, String url, long size, long date) {
@@ -184,14 +181,14 @@ public final class messages {
     }
 
     /**
-     * Les messages d'un groupe.
+     * A group's messages.
      */
     public result<List<modelMessageGroup>> ofGroup(String idGroup) {
         final serverResponse response = transport.call("selectMessageOneGroup", Map.of("idGroup", idGroup));
         if (!response.successful()) return result.failure(response.reason());
 
-        // la réponse ne répète pas l'identifiant du groupe dans chaque message : il est connu de
-        // l'appel, on le repose ici pour que le modèle soit complet
+        // the answer does not repeat the group's identifier in each message: it is known from the call, it is put
+        // back here so that the model is complete
         final List<modelMessageGroup> messages = reader.list(response.data(), "MessageGroup", modelMessageGroup.class);
         for (modelMessageGroup message : messages) message.setIdGroup(idGroup);
         return result.success(messages);
@@ -269,13 +266,13 @@ public final class messages {
     }
 
     /**
-     * Les messages de plusieurs groupes en un appel — ce qu'utilise l'ouverture d'une session, pour
-     * ne pas enchaîner un appel par groupe suivi.
+     * The messages of several groups in one call — what the opening of a session uses, so as not to chain one call
+     * per followed group.
      *
-     * <p>Le serveur range les messages par groupe, sous des clés {@code GroupId<identifiant>} ;
-     * l'identifiant est reposé dans chaque message pour que la liste rendue soit exploitable à plat.
+     * <p>The server files the messages by group, under keys {@code GroupId<identifier>}; the identifier is put back
+     * in each message so that the returned list can be used flat.
      *
-     * @param idGroups les identifiants des groupes voulus
+     * @param idGroups the identifiers of the wanted groups
      */
     public result<List<modelMessageGroup>> ofGroups(List<String> idGroups) {
         final serverResponse response = transport.call("selectMessageMultipleGroup",
@@ -310,8 +307,8 @@ public final class messages {
     }
 
     /**
-     * Les servlets d'écriture de messages ne rendent pas de code : leur verdict tient dans l'état
-     * de la réponse, que {@code transport} a déjà lu. {@code ok} vaut donc pour succès.
+     * The message-writing servlets return no code: their verdict lies in the answer's status, which {@code transport}
+     * has already read. {@code ok} therefore stands for success.
      */
     private result<String> returnCode(serverResponse response) {
         if (!response.successful()) return result.failure(response.reason());

@@ -14,12 +14,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Pour les essais : un serveur écrit d'avance (une file de réponses par point d'entrée), un stockage de session
- * en mémoire, et un transport dont la charge passe en clair — vector ne rend rien sous le lanceur d'essais.
+ * For the tests: a server written in advance (a queue of answers per entry point), an in-memory session storage, and
+ * a transport whose payload goes in clear — vector returns nothing under the test launcher.
  */
 public final class fakeServer implements httpCall {
 
-    /** Une requête reçue : le point d'entrée, ses en-têtes, son formulaire (en clair). */
+    /** A request received: the entry point, its headers, its form (in clear). */
     public record request(String route, Map<String, String> headers, Map<String, String> form) {
         public String token() {
             return headers.get(transport.HEADER_TOKEN);
@@ -29,7 +29,7 @@ public final class fakeServer implements httpCall {
     public final List<request> requests = new ArrayList<>();
     private final Map<String, Deque<httpResponse>> answers = new HashMap<>();
 
-    /** Ajoute une réponse à la file du point d'entrée. */
+    /** Adds an answer to the entry point's queue. */
     public fakeServer answer(String route, httpResponse response) {
         answers.computeIfAbsent(route, key -> new ArrayDeque<>()).add(response);
         return this;
@@ -105,17 +105,17 @@ public final class fakeServer implements httpCall {
         return requests.stream().filter(request -> request.route().equals(route)).count();
     }
 
-    /** Une réponse réussie : l'enveloppe de HiF, avec les données données (sans accolades). */
+    /** A successful answer: HiF's envelope, with the given data (without braces). */
     public static httpResponse ok(String data) {
         return new httpResponse(200, "{\"T8_value\":{\"StateRequest\":[{\"state\":1}]" + (data.isEmpty() ? "" : "," + data) + "}}");
     }
 
-    /** Un refus de HiF : état 0 et le motif. */
+    /** A HiF refusal: state 0 and the reason. */
     public static httpResponse refused(String reason) {
         return new httpResponse(200, "{\"T8_value\":{\"StateRequest\":[{\"state\":0,\"error\":\"" + reason + "\"}]}}");
     }
 
-    /** La réponse de {@code renewSession}. */
+    /** The answer of {@code renewSession}. */
     public static httpResponse renewed(String token, String renewalToken) {
         return ok("\"Session\":[{\"token\":\"" + token + "\",\"renewalToken\":\"" + renewalToken + "\",\"idUser\":\"u1\"}]");
     }
@@ -124,12 +124,12 @@ public final class fakeServer implements httpCall {
         return new httpResponse(code, null);
     }
 
-    /** Le transport de ce serveur, charge en clair. */
+    /** This server's transport, payload in clear. */
     public transport transport(sessionStorage session) {
         return new transport("https://hif.example.com/", session, this, value -> value, value -> value);
     }
 
-    /** Un stockage en mémoire, qui range aussi le jeton de renouvellement. */
+    /** An in-memory storage, which also stores the renewal token. */
     public static final class memory implements sessionStorage {
         public volatile String token;
         public volatile String device;

@@ -95,21 +95,21 @@ public final class clientT7 {
     }
 
     /**
-     * Créer un compte, ouvrir et fermer une session.
+     * Create an account, open and close a session.
      */
     public accounts accounts() {
         return accounts;
     }
 
     /**
-     * Le flux temps réel. Il exige une session déjà ouverte : le jeton voyage dans le handshake.
+     * The real-time stream. It requires a session already open: the token travels in the handshake.
      */
     public stream stream() {
         return stream;
     }
 
     /**
-     * Créer des groupes, s'y inscrire, en sortir.
+     * Create groups, join them, leave them.
      */
     public groups groups() {
         return groups;
@@ -136,28 +136,28 @@ public final class clientT7 {
     }
 
     /**
-     * Envoyer, modifier et relire des messages.
+     * Send, edit and read back messages.
      */
     public messages messages() {
         return messages;
     }
 
     /**
-     * Les profils publics — à ne pas confondre avec {@link #accounts()}, qui traite l'identité.
+     * The public profiles — not to be confused with {@link #accounts()}, which deals with identity.
      */
     public users users() {
         return users;
     }
 
     /**
-     * Signaler, et consulter l'état des signalements.
+     * Report, and consult the state of the reports.
      */
     public reports reports() {
         return reports;
     }
 
     /**
-     * Versions, nouveautés, cercles — ce qui ne dépend pas d'une session.
+     * Versions, news, circles — what does not depend on a session.
      */
     public server server() {
         return server;
@@ -188,8 +188,9 @@ public final class clientT7 {
     }
 
     /**
-     * Branche l'écouteur des incidents techniques (réseau, code HTTP, réponse indéchiffrable ou d'une forme
-     * inattendue) : il reçoit le point d'entrée, le motif et le détail, que {@code result.reason()} ne porte pas.
+     * Plugs in the listener of technical incidents (network, HTTP code, answer that cannot be decrypted or of an
+     * unexpected form): it receives the entry point, the reason and the detail, which {@code result.reason()} does
+     * not carry.
      */
     public void incidents(@org.jspecify.annotations.Nullable incidentListener listener) {
         transport.incidents(listener);
@@ -207,9 +208,9 @@ public final class clientT7 {
     }
 
     /**
-     * Fait rouvrir par T10-rest les sessions ouvertes par {@code rest} : quand un appel de HiF reçoit un 401 et que
-     * le jeton de renouvellement rangé est un {@code t10r_}, c'est {@link restAccounts#reopen()} qui est appelé,
-     * sous le verrou du transport. {@code null} débranche.
+     * Has T10-rest reopen the sessions opened through {@code rest}: when a HiF call receives a 401 and the stored
+     * renewal token is a {@code t10r_}, {@link restAccounts#reopen()} is what gets called, under the transport's
+     * lock. {@code null} unplugs it.
      */
     public void restRenewal(@org.jspecify.annotations.Nullable restAccounts rest) {
         transport.restRenewal(rest == null ? null : rest::reopen);
@@ -230,7 +231,7 @@ public final class clientT7 {
         return mesh;
     }
 
-    /** L'identité par serveur maître : documents gardés, ticket d'entrée, entrée sur un secondaire. */
+    /** Identity by master server: kept documents, entry ticket, entry on a secondary. */
     public identity identity() {
         return identity;
     }
@@ -241,8 +242,8 @@ public final class clientT7 {
     }
 
     /**
-     * Déduit l'adresse du flux de celle du serveur : même hôte, même chemin, protocole chiffré.
-     * Une application n'a donc qu'une adresse à configurer, et ne peut pas en oublier une seconde.
+     * Derives the stream's address from the server's: same host, same path, encrypted protocol. An application thus
+     * has only one address to configure, and cannot forget a second one.
      */
     private static String wsAddress(String baseUrl) {
         if (baseUrl == null || !baseUrl.startsWith("https://")) {

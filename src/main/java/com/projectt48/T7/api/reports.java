@@ -15,12 +15,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Les signalements.
+ * The reports.
  *
- * <p>Le serveur en tire des conséquences automatiques : un signalement vaut vingt-quatre heures
- * d'exclusion, deux en valent soixante-douze, trois une semaine, quatre une exclusion définitive.
- * L'application n'a pas à recopier ce barème — elle signale, le serveur décide, et le flux temps
- * réel notifie l'utilisateur concerné.
+ * <p>The server draws automatic consequences from them: one report is worth twenty-four hours of exclusion, two are
+ * worth seventy-two, three a week, four a permanent exclusion. The application does not have to copy this scale — it
+ * reports, the server decides, and the real-time stream notifies the user concerned.
  */
 public final class reports {
 
@@ -31,12 +30,12 @@ public final class reports {
     }
 
     /**
-     * Signale un utilisateur, un groupe ou un message.
+     * Reports a user, a group or a message.
      *
-     * @param idReport      identifiant de l'élément visé — utilisateur, groupe ou message selon le motif
-     * @param idUserVise    l'utilisateur mis en cause
-     * @param idUserAuteur  l'auteur du signalement
-     * @param motif         ce qui est reproché
+     * @param idReport      identifier of the element targeted — user, group or message depending on the reason
+     * @param idUserVise    the user called into question
+     * @param idUserAuteur  the author of the report
+     * @param motif         what is complained of
      */
     public result<String> report(String idReport, String idUserTarget, String idUserAuthor,
                                      enumRefReport reason, long date) {
@@ -57,7 +56,7 @@ public final class reports {
     }
 
     /**
-     * L'état des signalements visant un utilisateur — combien, et jusqu'à quand il est exclu.
+     * The state of the reports against a user — how many, and until when they are excluded.
      */
     public result<modelReportedUser> status(String idUser) {
         final serverResponse response = transport.call("selectSingleReportedWs", Map.of("idUser", idUser));
@@ -69,7 +68,7 @@ public final class reports {
     }
 
     /**
-     * Tous les utilisateurs signalés — ce qu'une modération consulte, pas un écran ordinaire.
+     * All the reported users — what moderation consults, not an ordinary screen.
      */
     public result<List<modelReportedUser>> all() {
         final serverResponse response = transport.call("selectAllReportedWs", Map.of());

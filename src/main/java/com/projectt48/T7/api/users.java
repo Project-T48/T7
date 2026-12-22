@@ -16,12 +16,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Les profils publics : les lire, et modifier le sien.
+ * The public profiles: read them, and modify one's own.
  *
- * <p>À ne pas confondre avec {@link accounts}, qui traite l'identité — email, mot de passe, session.
- * Ici il n'est question que de ce que les autres voient : nom affiché, signature, photo, points.
- * La séparation suit celle du serveur depuis la reprise des comptes par T10 : l'identité lui
- * appartient, le profil reste à l'application.
+ * <p>Not to be confused with {@link accounts}, which deals with identity — email, password, session. Here it is only
+ * about what the others see: displayed name, signature, photo, points. The separation follows the server's since T10
+ * took over the accounts: identity belongs to T10, the profile stays with the application.
  */
 public final class users {
 
@@ -32,10 +31,10 @@ public final class users {
     }
 
     /**
-     * Le profil public d'un utilisateur.
+     * A user's public profile.
      *
-     * @param complet vrai pour charger aussi ce qui coûte au serveur — compteurs de messages,
-     *                cercles achetés. Faux suffit à afficher un nom et une photo.
+     * @param complet true to load also what is costly for the server — message counters, circles bought. False is
+     *         enough to display a name and a photo.
      */
     public result<modelUserWs> profile(String idUser, boolean complete) {
         final Map<String, String> parameters = new LinkedHashMap<>();
@@ -48,23 +47,23 @@ public final class users {
         final modelUserWs profile = reader.first(response.data(), "User", modelUserWs.class);
         if (profile == null) return result.failure(serverResponse.REASON_UNREADABLE);
 
-        // le profil ne répète pas l'identifiant demandé : on le repose
+        // the profile does not repeat the requested identifier: it is put back
         profile.setIdUser(idUser);
         return result.success(profile);
     }
 
     /**
-     * Plusieurs profils en un appel.
+     * Several profiles in one call.
      *
-     * @param idUsers les identifiants, séparés par des virgules côté serveur
+     * @param idUsers the identifiers, separated by commas on the server side
      */
     public result<List<modelUserWs>> profiles(List<String> idUsers) {
         final serverResponse response = transport.call("selectArrayUserMessageAndGroup",
                 Map.of("idUser", String.join(",", idUsers)));
         if (!response.successful()) return result.failure(response.reason());
 
-        // le serveur range chaque profil sous une clé {@code User<identifiant>} ; on remet cet
-        // identifiant dans le modèle, que la réponse ne porte pas autrement
+        // the server files each profile under a {@code User<identifier>} key; that identifier is put back in the
+        // model, which the answer does not carry otherwise
         final List<modelUserWs> profiles = new ArrayList<>();
         for (Map.Entry<String, List<modelUserWs>> entry
                 : reader.grouped(response.data(), "User", "User", modelUserWs.class).entrySet()) {
@@ -77,7 +76,7 @@ public final class users {
     }
 
     /**
-     * L'adresse de la photo de profil, seule — pour les affichages qui n'ont pas besoin du reste.
+     * The address of the profile photo, alone — for displays that do not need the rest.
      */
     public result<String> photo(String idUser) {
         final serverResponse response = transport.call("selectPhotoByIdUser", Map.of("idUser", idUser));
@@ -88,7 +87,7 @@ public final class users {
     }
 
     /**
-     * @return vrai si le compte existe encore côté serveur
+     * @return true if the account still exists on the server side
      */
     public result<Boolean> exists(String idUser) {
         final serverResponse response = transport.call("selectUserByIdExist", Map.of("idUser", idUser));
@@ -97,7 +96,7 @@ public final class users {
     }
 
     /**
-     * Les points d'un utilisateur, à deux décimales ; ils peuvent être négatifs (POINTS-V2.md §2).
+     * A user's points, with two decimals; they may be negative (POINTS-V2.md §2).
      */
     public result<Double> points(String idUser) {
         final serverResponse response = transport.call("selectUserPoints", Map.of("idUser", idUser));

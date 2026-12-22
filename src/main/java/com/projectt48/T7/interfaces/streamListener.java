@@ -21,20 +21,20 @@ import org.jspecify.annotations.Nullable;
 import java.util.List;
 
 /**
- * Ce que l'application veut savoir du flux temps réel.
+ * What the application wants to know of the real-time stream.
  *
- * <p>Toutes les méthodes ont un corps vide : une application n'implémente que les événements qui la
- * concernent. Un écran de conversation n'écoute que les messages ; un service de notification
- * n'écoute que ce qui arrive quand l'application est en arrière-plan.
+ * <p>All the methods have an empty body: an application only implements the events that concern it. A conversation
+ * screen only listens to messages; a notification service only listens to what arrives when the application is in the
+ * background.
  *
- * <p><strong>Ces méthodes sont appelées depuis le thread du transport</strong>, jamais depuis celui
- * de l'interface. C'est délibéré : T7 ne connaît pas la notion de « thread d'affichage », qui
- * n'existe ni de la même façon ni sous le même nom selon l'hôte. À l'application de rebasculer où
- * il faut — {@code runOnUiThread} sur Android, {@code UI.access} sous Vaadin.
+ * <p><strong>These methods are called from the transport's thread</strong>, never from the interface's. This is
+ * deliberate: T7 does not know the notion of a « display thread », which exists neither in the same way nor under the
+ * same name from one host to another. It is up to the application to switch where needed — {@code runOnUiThread} on
+ * Android, {@code UI.access} under Vaadin.
  */
 public interface streamListener {
 
-    /** La connexion est établie et le serveur a répondu. */
+    /** The connection is established and the server has answered. */
     default void onOpen() {
     }
 
@@ -51,56 +51,55 @@ public interface streamListener {
     }
 
     /**
-     * La clé privée de session, premier message envoyé par le serveur après l'ouverture. Elle
-     * porte les clés fonctionnelles qui autorisent les envois suivants.
+     * The session's private key, the first message sent by the server after the opening. It carries the functional
+     * keys that authorise the following sendings.
      */
     default void onPrivateKey(modelKeyPrivateUser key) {
     }
 
     /**
-     * Un message est arrivé dans un groupe.
+     * A message has arrived in a group.
      *
-     * <p>Six drapeaux aboutissent ici — un message ordinaire, sa modification, un point ajouté ou
-     * retiré, un appel en cours ou terminé. Le drapeau est donné parce qu'il change ce que
-     * l'application en fait, et parce qu'il n'est retrouvable nulle part dans la charge.
+     * <p>Six flags end up here — an ordinary message, its edit, a point added or removed, a call in progress or
+     * ended. The flag is given because it changes what the application does with it, and because it cannot be found
+     * anywhere in the payload.
      */
     default void onMessage(enumWs flag, modelMessageWs message) {
     }
 
-    /** Un groupe a été créé. */
+    /** A group has been created. */
     default void onNewGroup(modelGroup groupe) {
     }
 
-    /** Les groupes et leurs clés, après une demande d'inscription. */
+    /** The groups and their keys, after a registration request. */
     default void onRegisteredGroups(modelRegisteredGroupsWs groups) {
     }
 
     /**
-     * Un utilisateur s'est retiré de groupes, ou en a été retiré — déconnexion ordinaire, chute de
-     * connexion, ou retrait explicite. Les trois arrivent ici.
+     * A user has withdrawn from groups, or been removed from them — ordinary disconnection, dropped connection, or
+     * explicit withdrawal. All three arrive here.
      */
     default void onUserRemoved(modelRemovedUserForGroupWs retrait) {
     }
 
     /**
-     * Des profils publics viennent d'être transmis, en réponse à une demande d'inscription.
+     * Public profiles have just been transmitted, in answer to a registration request.
      *
-     * <p>Ce message est le seul dont la charge voyage dans l'entête plutôt qu'à côté : le serveur
-     * la range dans {@code usersWs}. T7 la sort de là pour que l'application n'ait pas à connaître
-     * cette exception.
+     * <p>This message is the only one whose payload travels in the header rather than beside it: the server puts it
+     * in {@code usersWs}. T7 takes it out of there so that the application does not have to know this exception.
      */
     default void onRegisteredUsers(List<modelUserWs> users) {
     }
 
-    /** Un signalement concerne l'utilisateur connecté. */
+    /** A report concerns the signed-in user. */
     default void onReport(modelReportedWsResponse signalement) {
     }
 
-    /** Un profil a changé. */
+    /** A profile has changed. */
     default void onUserUpdate(modelUserUpdate miseAJour) {
     }
 
-    /** Une demande d'action sur un groupe privé — invitation, bannissement. */
+    /** A request for an action on a private group — invitation, ban. */
     default void onPrivateGroupAction(modelRequestGroupUserWs demande) {
     }
 
@@ -127,37 +126,36 @@ public interface streamListener {
     }
 
     /**
-     * Un événement dont T7 n'a pas de forme typée, ou qu'il n'a pas su lire.
+     * An event of which T7 has no typed form, or that it could not read.
      *
-     * <p>Rien n'est perdu en silence : l'entête et la charge brute sont remontées telles quelles,
-     * pour que l'application puisse tracer ce qu'elle a reçu plutôt que de découvrir un trou.
+     * <p>Nothing is lost silently: the header and the raw payload are passed on as they are, so that the application
+     * can trace what it received rather than discover a gap.
      *
-     * <p>{@code flag} est {@code null} quand le serveur a envoyé un drapeau que cette version ne
-     * connaît pas (un événement plus récent que T6) : ce n'est pas une erreur, le flux continue.
+     * <p>{@code flag} is {@code null} when the server sent a flag this version does not know (an event more recent
+     * than T6): this is not an error, the stream goes on.
      */
     default void onUnknownEvent(enumWs flag, modelInfoWs header, @Nullable String payload) {
     }
 
     /**
-     * Une alerte du canal des alertes, telle qu'elle est arrivée : sa signature n'est pas encore vérifiée. L'application
-     * la vérifie avec la clé de son type ({@code alerts.verified}) avant d'agir.
+     * An alert of the alerts channel, as it arrived: its signature is not verified yet. The application verifies it
+     * with the key of its type ({@code alerts.verified}) before acting.
      */
     default void onAlert(modelAlert alert) {
     }
 
-    /** La connexion s'est fermée. */
+    /** The connection has closed. */
     default void onClose(int code, String reason) {
     }
 
-    /** Une erreur de transport, ou une charge illisible. */
+    /** A transport error, or an unreadable payload. */
     default void onError(Throwable cause) {
     }
 
     /**
-     * Le flux ne peut pas s'ouvrir parce que la session est perdue pour de bon : le serveur l'a refusée et le
-     * jeton de renouvellement manquait ou a été refusé. Il n'y a rien à retenter — l'utilisateur doit se
-     * reconnecter. (Une session refusée que T7 a pu rouvrir arrive, elle, par {@link #onError} : la tentative
-     * suivante passera avec la nouvelle session.)
+     * The stream cannot open because the session is lost for good: the server refused it and the renewal token was
+     * missing or was refused. There is nothing to retry — the user must sign in again. (A refused session that T7 was
+     * able to reopen arrives through {@link #onError}: the next attempt will go through with the new session.)
      */
     default void onSessionLost() {
     }

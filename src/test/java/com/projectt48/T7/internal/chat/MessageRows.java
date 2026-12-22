@@ -10,7 +10,7 @@ import com.projectt48.T7.chat.MessageChange;
 import com.projectt48.T7.chat.MessageList;
 
 /**
- * Les lignes et les listes que fabriquent les tests de {@link MessageList}.
+ * The rows and lists that the tests of {@link MessageList} make.
  *
  * <p>T8 {@code MessageRows} before phase 2 of HiF T8-VERS-T7.md.
  */
@@ -28,7 +28,7 @@ final class MessageRows {
     }
 
     /**
-     * Un vrai message.
+     * A real message.
      */
     static modelMessageGroup text(String idMessage, String idUser) {
         return message(idMessage, idUser, enumWs.notificationMessageWs);
@@ -42,7 +42,7 @@ final class MessageRows {
     }
 
     /**
-     * La fin de saisie.
+     * The end of typing.
      */
     static modelMessageGroup stopped(String idMessage, String idUser) {
         return message(idMessage, idUser, enumWs.removePresCallMessageWs);
@@ -81,7 +81,7 @@ final class MessageRows {
     }
 
     /**
-     * Les identifiants des lignes, {@code null} pour la ligne d'attente.
+     * The rows' identifiers, {@code null} for the waiting row.
      */
     static List<String> ids(List<modelMessageGroup> list) {
         final List<String> ids = new ArrayList<>();

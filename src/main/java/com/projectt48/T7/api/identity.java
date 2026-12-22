@@ -30,19 +30,19 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * L'identité par serveur maître (IDENTITY.md de HiF) : le maître remet les documents signés que l'hôte garde et le
- * paquet d'entrée sur un secondaire ; le secondaire fait entrer l'identité sans joindre le maître.
+ * Identity by master server (HiF's IDENTITY.md): the master hands over the signed documents the host keeps and the
+ * entry package for a secondary; the secondary lets the identity in without contacting the master.
  *
- * <p>Un client par serveur : {@link #held} et {@link #ticket} s'appellent sur le client du maître (session ouverte),
- * {@link #enter} sur celui du secondaire, à qui l'on remet le paquet que le maître a rendu. Aucun serveur ne parle à un
- * autre : c'est l'hôte qui porte le paquet.
+ * <p>One client per server: {@link #held} and {@link #ticket} are called on the master's client (open session),
+ * {@link #enter} on the secondary's, which is given the package the master returned. No server talks to another: the
+ * host is what carries the package.
  */
 public final class identity {
 
-    /** Préfixe du motif d'un refus d'entrée ; la suite est une raison stable ({@code REPLAYED}, {@code EXPIRED}…). */
+    /** Prefix of the reason of an entry refusal; what follows is a stable cause ({@code REPLAYED}, {@code EXPIRED}…). */
     public static final String ENTRY_REFUSED = "entryRefused:";
 
-    /** Ce serveur est le maître de l'identité : la connexion passe par le mot de passe ({@link accounts#login}). */
+    /** This server is the identity's master: the login goes through the password ({@link accounts#login}). */
     public static final String SELF_MASTER = "selfMaster";
 
     private final transport transport;
@@ -61,9 +61,9 @@ public final class identity {
     }
 
     /**
-     * Sur le maître, session ouverte : la fiche publique, la copie complète du compte, la chaîne et les documents de
-     * clés. À demander à chaque connexion. Motifs d'échec : {@code unknown} (ce serveur n'est pas le maître de
-     * l'identité), {@code identity} (serveur pas prêt).
+     * On the master, open session: the public card, the complete copy of the account, the chain and the key
+     * documents. To be requested at each login. Failure reasons: {@code unknown} (this server is not the identity's
+     * master), {@code identity} (server not ready).
      */
     public result<identityHeld> held() {
         return held(null);
@@ -93,9 +93,9 @@ public final class identity {
     }
 
     /**
-     * Sur le maître, session ouverte : le paquet d'entrée sur le secondaire {@code aud} ({@code https://hôte[:port]}),
-     * valable une minute et une seule fois. Motifs d'échec : {@code aud} (adresse invalide), {@code self} (le maître
-     * lui-même), {@code unknown}, {@code identity}, {@code incompatible} (another major version: the master never
+     * On the master, open session: the entry package for the secondary {@code aud} ({@code https://host[:port]}),
+     * valid for one minute and only once. Failure reasons: {@code aud} (invalid address), {@code self} (the master
+     * itself), {@code unknown}, {@code identity}, {@code incompatible} (another major version: the master never
      * shares the identity with it).
      *
      * @param major the major version of the secondary, as its card says it ({@link server#card()})
@@ -109,10 +109,10 @@ public final class identity {
     }
 
     /**
-     * Sur le secondaire : présente le paquet rendu par {@link #ticket}. Acceptée, l'entrée range le jeton de session
-     * dans le stockage de ce client et efface tout jeton de renouvellement (ce serveur n'en émet pas pour une identité
-     * venue d'ailleurs). Motifs d'échec : {@link #ENTRY_REFUSED} suivi de la raison, {@link #SELF_MASTER},
-     * {@code identity}.
+     * On the secondary: presents the package returned by {@link #ticket}. When accepted, the entry stores the session
+     * token in this client's storage and erases any renewal token (this server issues none for an identity that came
+     * from elsewhere). Failure reasons: {@link #ENTRY_REFUSED} followed by the cause, {@link #SELF_MASTER}, {@code
+     * identity}.
      */
     public result<identityEntry> enter(List<String> bundle) {
         final JsonArray documents = new JsonArray();
@@ -438,7 +438,7 @@ public final class identity {
         return array.toString();
     }
 
-    /** La raison stable d'un motif d'échec de {@link #enter}, ou {@code null} si ce n'est pas un refus d'entrée. */
+    /** The stable cause of a failure reason of {@link #enter}, or {@code null} if it is not an entry refusal. */
     public static @Nullable String refusalReason(@Nullable String reason) {
         return reason != null && reason.startsWith(ENTRY_REFUSED) ? reason.substring(ENTRY_REFUSED.length()) : null;
     }

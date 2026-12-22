@@ -45,33 +45,32 @@ import java.util.Map;
 import java.util.function.LongSupplier;
 
 /**
- * Le flux temps réel : une connexion WebSocket, chiffrée, typée.
+ * The real-time stream: a WebSocket connection, encrypted, typed.
  *
- * <h2>Ce que l'application n'a pas à savoir</h2>
- * Le serveur envoie un tableau de deux éléments — un entête {@code modelInfoWs} qui porte le
- * drapeau, et une charge sérialisée —, le tout chiffré. Dans l'autre sens, un
- * {@code modelCompilNormalWsCall} porte le drapeau, le modèle et la clé fonctionnelle qui autorise
- * l'envoi. Rien de cela ne remonte : l'application implémente {@link streamListener} et reçoit des
- * modèles.
+ * <h2>What the application does not have to know</h2>
+ * The server sends an array of two elements — a {@code modelInfoWs} header that carries the flag, and a serialised
+ * payload —, all encrypted. In the other direction, a {@code modelCompilNormalWsCall} carries the flag, the model and
+ * the functional key that authorises the sending. None of this surfaces: the application implements {@link
+ * streamListener} and receives models.
  *
- * <h2>Ce qui autorise un envoi</h2>
- * Le serveur ne se fie pas au drapeau seul : chaque type d'envoi est gardé par une clé
- * fonctionnelle, reçue dans la clé privée de session à l'ouverture. C'est pourquoi {@link #send}
- * demande cette clé — la donner au hasard fait rejeter le message en silence côté serveur.
+ * <h2>What authorises a sending</h2>
+ * The server does not rely on the flag alone: each type of sending is guarded by a functional key, received in the
+ * session's private key at opening. This is why {@link #send} asks for that key — giving it at random gets the
+ * message silently rejected on the server side.
  *
  * <h2>The resume after a cut (HiF 2.0.0-beta-36, owner 2026-11-15)</h2>
  * The stream asks HiF for numbered frames (header {@value #HEADER_RESUME}). HiF then greets each connection with
  * {@code ~resume <stream> <resumed|fresh> <ack>} and numbers its frames ({@code ~<n> <frame>}); this side numbers its
- * own frames the same way, keeps them until HiF acknowledges them ({@code ~ack <n>}), and acknowledges HiF's from time
- * to time. When the connection drops, the next {@link #connect} names the stream and the last frame read: HiF sends
- * again what was missed, and this side sends again what HiF did not receive. The application is told by
- * {@link streamListener#onResume}: resumed, nothing was lost; fresh, it reads everything again as before. A HiF without
- * the resume answers without a greeting: the stream works as before, without numbers. Nothing of it reaches the
+ * own frames the same way, keeps them until HiF acknowledges them ({@code ~ack <n>}), and acknowledges HiF's from
+ * time to time. When the connection drops, the next {@link #connect} names the stream and the last frame read: HiF
+ * sends again what was missed, and this side sends again what HiF did not receive. The application is told by {@link
+ * streamListener#onResume}: resumed, nothing was lost; fresh, it reads everything again as before. A HiF without the
+ * resume answers without a greeting: the stream works as before, without numbers. Nothing of it reaches the
  * application otherwise.
  */
 public final class stream {
 
-    /** L'en-tête qui porte le jeton de session pendant le handshake. */
+    /** The header that carries the session token during the handshake. */
     public static final String HEADER_TOKEN = "token";
     /** The handshake header in which the stream asks for numbered frames, and names the stream it resumes. */
     public static final String HEADER_RESUME = "resume";
@@ -117,10 +116,10 @@ public final class stream {
     /** The serverless groups started on this client, which receive the signals ({@code meshSignalWs}). */
     private volatile @Nullable meshNetwork mesh;
 
-    /** Numéro de la dernière ouverture : une fermeture tardive de l'ancien flux ne touche pas le nouveau. */
+    /** Number of the last opening: a late closing of the old stream does not touch the new one. */
     private volatile int generation;
 
-    /** Ce qui rouvre une session refusée ; {@code null} pour un flux bâti sans transport (tests). */
+    /** What reopens a refused session; {@code null} for a stream built without a transport (tests). */
     private final @Nullable transport renewal;
 
     stream(String wsBaseUrl, sessionStorage session, wsConnection network) {
@@ -128,8 +127,8 @@ public final class stream {
     }
 
     /**
-     * @param renewal le transport du même client : c'est lui qui rouvre une session que le serveur a perdue, avant
-     *                l'ouverture ou après un handshake refusé
+     * @param renewal the transport of the same client: it is what reopens a session the server has lost, before the
+     *         opening or after a refused handshake
      */
     stream(String wsBaseUrl, sessionStorage session, wsConnection network, @Nullable transport renewal) {
         this.wsBaseUrl = checkAddress(wsBaseUrl);
@@ -139,17 +138,17 @@ public final class stream {
     }
 
     /**
-     * Ouvre le flux pour un utilisateur.
+     * Opens the stream for a user.
      *
-     * @param idUser   le compte, tel que le serveur l'a attribué
-     * @param deviceId l'identifiant d'installation — le serveur ferme les autres connexions du même
-     *                 appareil, un utilisateur n'ayant qu'un flux par installation
-     * @param version  la version de l'application, transmise au serveur
+     * @param idUser   the account, as the server assigned it
+     * @param deviceId the installation identifier — the server closes the other connections of the same device, a
+     *         user having only one stream per installation
+     * @param version  the application's version, passed on to the server
      */
     public synchronized void connect(String idUser, String deviceId, String version, streamListener listener) {
         String token = session.sessionToken();
         if ((token == null || token.isBlank()) && renewal != null) {
-            // une session perdue plus tôt (un appel a reçu 401 sans pouvoir la rouvrir) : on essaie maintenant
+            // a session lost earlier (a call received 401 without being able to reopen it): try now
             final renewalOutcome outcome = renewal.renew(null);
             if (outcome == renewalOutcome.REFUSED) {
                 listener.onSessionLost();
@@ -168,7 +167,7 @@ public final class stream {
         }
         final String presented = token;
 
-        // un seul flux par instance : l'ancien est fermé plutôt qu'oublié ouvert — as a reconnection, so that HiF
+        // a single stream per instance: the old one is closed rather than forgotten open — as a reconnection, so that HiF
         // keeps the stream for the new one
         closeWith(CLOSE_RECONNECT, "reconnect");
 
@@ -214,7 +213,7 @@ public final class stream {
 
                 @Override
                 public void onError(Throwable cause) {
-                    // une erreur de transport ferme la socket : le flux n'est plus ouvert
+                    // a transport error closes the socket: the stream is no longer open
                     release(mine);
                     final origin meantServer = origin;
                     if (meantServer != null && cause instanceof wsConnection.refused refused
@@ -232,9 +231,9 @@ public final class stream {
     }
 
     /**
-     * Vrai si le handshake a été refusé faute de session et que la session n'a pas pu être rouverte : la perte
-     * est alors définitive. Une session rouverte (ou que le serveur n'a pas pu juger) rend faux : l'erreur suit
-     * son cours, et la tentative suivante de l'hôte passera avec le jeton neuf.
+     * True if the handshake was refused for lack of a session and the session could not be reopened: the loss is then
+     * definitive. A session reopened (or that the server could not judge) returns false: the error takes its course,
+     * and the host's next attempt will go through with the new token.
      */
     private boolean sessionRefused(Throwable cause, String presented) {
         if (!(cause instanceof wsConnection.refused refused) || refused.status() != 401) return false;
@@ -251,18 +250,18 @@ public final class stream {
     }
 
     /**
-     * Le motif de fermeture de HiF quand la session du flux n'est pas (ou plus) valable : HiF accepte toujours le
-     * handshake, puis ferme aussitôt — 1000 pour un jeton inconnu à l'ouverture (après un redémarrage), 1008 quand
-     * la session expire ou est révoquée en cours de route.
+     * HiF's closing reason when the stream's session is not (or no longer) valid: HiF always accepts the handshake,
+     * then closes at once — 1000 for a token unknown at opening (after a restart), 1008 when the session expires or
+     * is revoked along the way.
      */
     static final String REASON_OPEN_FAIL = "openFail";
 
     /**
-     * Le code que T7 rend à l'hôte quand il a rouvert la session après une telle fermeture : 1013, « réessayer plus
-     * tard ». Un hôte qui relance sur les fermetures passagères relance donc, avec le jeton neuf.
+     * The code T7 returns to the host when it has reopened the session after such a closing: 1013, « try again later
+     * ». A host that restarts on passing closings therefore restarts, with the new token.
      */
     public static final int CLOSE_RETRY = 1013;
-    /** Le motif qui accompagne {@link #CLOSE_RETRY} dans ce cas. */
+    /** The reason that goes with {@link #CLOSE_RETRY} in this case. */
     public static final String REASON_RENEWED = "sessionRenewed";
 
     private static boolean closedForSession(int code, @Nullable String reason) {
@@ -288,20 +287,20 @@ public final class stream {
         this.obsolete = watched;
     }
 
-    /** Oublie la connexion, si c'est encore celle de cette ouverture. */
+    /** Forgets the connection, if it is still that of this opening. */
     private synchronized void release(int owner) {
         if (generation == owner) connection = null;
     }
 
-    /** Un élément de chemin : un identifiant ne doit pas pouvoir y ajouter de barre oblique. */
+    /** A path element: an identifier must not be able to add a slash to it. */
     private static String segment(String value) {
         return urlEncode(value).replace("+", "%20");
     }
 
     /**
-     * Encodage URL en UTF-8. La forme {@code encode(String, String)}, et non {@code encode(String, Charset)} :
-     * cette dernière est API 33 côté Android. UTF-8 est garanti sur toute plateforme, l'exception
-     * vérifiée ne se produit donc pas.
+     * URL encoding in UTF-8. The {@code encode(String, String)} form, and not {@code encode(String, Charset)}: the
+     * latter is API 33 on the Android side. UTF-8 is guaranteed on every platform, so the checked exception does not
+     * occur.
      */
     private static String urlEncode(String value) {
         try {
@@ -312,16 +311,16 @@ public final class stream {
     }
 
     /**
-     * Envoie un message au serveur.
+     * Sends a message to the server.
      *
-     * @param flag      ce que le message demande
-     * @param model     le modèle transporté, sérialisé par T7 ; {@code null} si le drapeau se suffit
-     * @param actionKey la clé fonctionnelle qui autorise cet envoi, tirée de la clé privée de session
-     * @return faux si le flux n'est pas ouvert
+     * @param flag      what the message asks for
+     * @param model     the model carried, serialised by T7; {@code null} if the flag is enough by itself
+     * @param actionKey the functional key that authorises this sending, taken from the session's private key
+     * @return false if the stream is not open
      */
     /**
-     * Reçoit de nouveau, ou décline, un type d'alerte faible ; la demande est signée avec la clé de ce type. Le serveur
-     * ignore la demande pour un type fort.
+     * Receives again, or declines, a type of weak alert; the request is signed with the key of that type. The server
+     * ignores the request for a strong type.
      */
     public boolean alertSubscription(enumAlertType type, boolean receive, @Nullable modelKeyPrivateUser keys) {
         final String key = keys != null ? keys.alertKey(type) : null;
@@ -362,8 +361,8 @@ public final class stream {
     }
 
     /**
-     * Ferme le flux. Le jeton de session reste valide : fermer un flux n'est pas se déconnecter. HiF ne garde rien
-     * pour une reprise : l'ouverture suivante commence un flux neuf.
+     * Closes the stream. The session token stays valid: closing a stream is not signing out. HiF keeps nothing for a
+     * resume: the next opening starts a new stream.
      */
     public synchronized void close() {
         closeWith(1000, "close requested");
@@ -532,7 +531,7 @@ public final class stream {
     }
 
     /**
-     * @return vrai si le flux est ouvert
+     * @return true if the stream is open
      */
     public boolean isOpen() {
         final wsConnection.session open = this.connection;
@@ -540,11 +539,11 @@ public final class stream {
     }
 
     // =====================================================================
-    // Réception
+    // Reception
     // =====================================================================
 
     /**
-     * Déchiffre, lit l'entête, et remet à l'application le modèle qui correspond au drapeau.
+     * Decrypts, reads the header, and hands the application the model that matches the flag.
      */
     private void dispatch(String encryptedMessage, streamListener listener) {
         final String plain;
@@ -562,8 +561,8 @@ public final class stream {
     }
 
     /**
-     * La suite de {@link #dispatch} une fois le message déchiffré : séparée pour pouvoir être
-     * éprouvée sans chiffrement.
+     * What follows {@link #dispatch} once the message is decrypted: separated so that it can be tested without
+     * encryption.
      */
     void dispatchDecrypted(String plain, streamListener listener) {
         final modelInfoWs header;
@@ -585,8 +584,8 @@ public final class stream {
             return;
         }
 
-        // un drapeau que ce T6 ne connaît pas : un événement plus récent que cette version, que le
-        // flux ne doit pas confondre avec un message corrompu
+        // a flag this T6 does not know: an event more recent than this version, which the stream must not confuse
+        // with a corrupt message
         if (unknownFlag) {
             listener.onUnknownEvent(null, header, payload);
             return;
@@ -597,7 +596,7 @@ public final class stream {
             return;
         }
 
-        // une charge absente donnerait un modèle null à l'application : on la lui remet comme événement brut
+        // a missing payload would give the application a null model: it is handed over as a raw event
         if (payload == null && needsPayload(header.getFlag())) {
             listener.onUnknownEvent(header.getFlag(), header, null);
             return;
@@ -625,11 +624,11 @@ public final class stream {
                         listener.onNewGroup(gson.fromJson(payload, modelGroup.class));
                 case registeredGroupsAndKeysWs ->
                         listener.onRegisteredGroups(gson.fromJson(payload, modelRegisteredGroupsWs.class));
-                // trois drapeaux pour un même événement : déconnexion demandée, chute de connexion,
-                // ou retrait explicite d'un groupe
+                // three flags for one event: requested disconnection, dropped connection, or explicit withdrawal from
+                // a group
                 case notificationDisconnectToGroups, normalExitWs, failureExitWs ->
                         listener.onUserRemoved(gson.fromJson(payload, modelRemovedUserForGroupWs.class));
-                // seul message dont la charge voyage dans l'entête, et non à côté
+                // the only message whose payload travels in the header, and not beside it
                 case registeredUserWs -> {
                     if (header.getUsersWs() != null) listener.onRegisteredUsers(header.getUsersWs());
                     else listener.onUnknownEvent(header.getFlag(), header, payload);
@@ -664,12 +663,12 @@ public final class stream {
                 default -> listener.onUnknownEvent(header.getFlag(), header, payload);
             }
         } catch (Exception e) {
-            // une charge mal formée ne doit pas tuer le flux : on la signale et on continue d'écouter
+            // a malformed payload must not kill the stream: it is reported and listening goes on
             listener.onError(e);
         }
     }
 
-    /** Les drapeaux dont le modèle voyage à côté de l'entête, et que l'application attend non nul. */
+    /** The flags whose model travels beside the header, and that the application expects not to be null. */
     private static boolean needsPayload(enumWs flag) {
         return switch (flag) {
             case notificationMessageWs, notificationUpdateMessageWs, notificationPointMessageAddWs,
@@ -681,7 +680,7 @@ public final class stream {
         };
     }
 
-    /** Vrai si l'entête brut nomme un drapeau, que ce T6 le connaisse ou non. */
+    /** True if the raw header names a flag, whether this T6 knows it or not. */
     private boolean namesAFlag(String headerJson) {
         final JsonElement parsed = JsonParser.parseString(headerJson);
         if (!parsed.isJsonObject()) return false;
@@ -691,8 +690,8 @@ public final class stream {
     }
 
     /**
-     * Refuse une adresse en clair, pour la même raison que le transport HTTP : la charge chiffrée
-     * transporte sa propre clé, c'est TLS qui la protège.
+     * Refuses an address in clear, for the same reason as the HTTP transport: the encrypted payload carries its own
+     * key, TLS is what protects it.
      */
     private static String checkAddress(@Nullable String url) {
         if (url == null || url.isBlank()) {

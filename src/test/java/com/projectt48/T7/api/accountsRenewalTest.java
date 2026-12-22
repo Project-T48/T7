@@ -14,8 +14,8 @@ import com.projectt48.T7.records.result;
 import org.junit.Test;
 
 /**
- * Le jeton de renouvellement côté comptes : rangé à la connexion, effacé à la déconnexion locale, révoqué sur le
- * serveur par un appel à part, avec les jetons donnés.
+ * The renewal token on the accounts side: stored at login, erased on local sign-out, revoked on the server by a
+ * separate call, with the tokens given.
  */
 public class accountsRenewalTest {
 
@@ -36,7 +36,7 @@ public class accountsRenewalTest {
 
     @Test
     public void uneConnexionSansJetonDeRenouvellementEffaceLAncien() {
-        // l'ancien venait peut-être d'un autre compte, ou d'un autre serveur
+        // the old one may have come from another account, or from another server
         final fakeServer server = new fakeServer().answer("selectUser", fakeServer.ok(user("")));
         final fakeServer.memory session = new fakeServer.memory(null, "ancien");
 

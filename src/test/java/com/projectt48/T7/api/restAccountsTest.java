@@ -23,8 +23,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * La connexion par T10-rest, lue contre les réponses que documente T10 ({@code 01-INTEGRATION.md}, « 7. REST »).
- * Le réseau est un faux qui garde les requêtes et rend des réponses écrites d'avance : rien ne sort du processus.
+ * The login through T10-rest, read against the answers T10 documents ({@code 01-INTEGRATION.md}, « 7. REST »). The
+ * network is a fake that keeps the requests and returns answers written in advance: nothing leaves the process.
  */
 public class restAccountsTest {
 
@@ -70,7 +70,7 @@ public class restAccountsTest {
     private record Sent(String method, String url, Map<String, String> headers, String body) {
     }
 
-    /** Un réseau qui rend ses réponses dans l'ordre et se souvient de ce qu'on lui a envoyé. */
+    /** A network that returns its answers in order and remembers what it was sent. */
     private static final class Fake implements httpCall {
         final List<Sent> sent = new ArrayList<>();
         final List<httpResponse> answers = new ArrayList<>();
@@ -147,7 +147,7 @@ public class restAccountsTest {
         return "{\"type\":\"urn:t10:problem:x\",\"title\":\"t\",\"status\":" + status + ",\"code\":\"" + code + "\"}";
     }
 
-    // ---- la requête ----
+    // ---- the request ----
 
     @Test
     public void loginPostsTheCredentialsAsJsonToTheRealm() {
@@ -160,7 +160,7 @@ public class restAccountsTest {
         assertEquals("a@b.fr", network.body(0).get("email").getAsString());
         assertEquals("secret", network.body(0).get("password").getAsString());
         assertTrue(network.body(0).get("rememberDevice").getAsBoolean());
-        // rien à présenter avant d'avoir une session
+        // nothing to present before having a session
         assertFalse(request.headers().containsKey("Authorization"));
         assertFalse(network.body(0).has("deviceToken"));
         assertFalse(network.body(0).has("pendingId"));
@@ -191,12 +191,12 @@ public class restAccountsTest {
 
     @Test
     public void anAddressInTheClearIsRefused() {
-        // le mot de passe part en clair dans le corps : TLS est tout ce qui le protège
+        // the password goes in clear in the body: TLS is all that protects it
         assertThrows(IllegalArgumentException.class,
                 () -> new restAccounts("http://hif.example.com/", "HiF", session, network));
     }
 
-    // ---- les états ----
+    // ---- the states ----
 
     @Test
     public void anOpenSessionStoresTheTokenAndTheDevice() {
@@ -303,7 +303,7 @@ public class restAccountsTest {
         }
     }
 
-    // ---- les refus ----
+    // ---- the refusals ----
 
     @Test
     public void refusalsAreReadInTheWordsOfTheLegacyLogin() {
@@ -356,7 +356,7 @@ public class restAccountsTest {
         assertNull(session.token);
     }
 
-    // ---- la session ----
+    // ---- the session ----
 
     @Test
     public void sessionAsksT10WithTheBearerAndReadsTheUser() {
@@ -388,7 +388,7 @@ public class restAccountsTest {
 
         assertFalse(accounts.logout());
         assertNull(session.token);
-        // le jeton d'appareil survit à la déconnexion
+        // the device token survives the sign-out
         assertEquals("dev-1", session.device);
         assertEquals("Bearer t10s_abc", network.sent.get(0).headers().get("Authorization"));
         assertEquals(BASE + "t10/rest/v1/realms/HiF/logout", network.sent.get(0).url());

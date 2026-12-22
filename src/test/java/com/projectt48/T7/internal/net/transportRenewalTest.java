@@ -17,8 +17,8 @@ import org.junit.Test;
 import java.util.Map;
 
 /**
- * La session que le serveur a perdue (redémarrage, expiration) se rouvre avec le jeton de renouvellement, et l'appel
- * refusé est rejoué une fois ; un refus du serveur déconnecte, une panne ne fait que remettre à plus tard.
+ * The session the server has lost (restart, expiry) is reopened with the renewal token, and the refused call is
+ * replayed once; a refusal by the server signs out, a failure only postpones.
  */
 public class transportRenewalTest {
 
@@ -41,7 +41,7 @@ public class transportRenewalTest {
         assertEquals(3, server.requests.size());
         final fakeServer.request renewal = server.requests.get(1);
         assertEquals("renewSession", renewal.route());
-        // le jeton refusé ne repart pas avec la demande de renouvellement
+        // the refused token does not leave again with the renewal request
         assertNull(renewal.token());
         assertEquals("r1", renewal.form().get("renewalToken"));
         assertEquals("d1", renewal.form().get("deviceToken"));
@@ -66,7 +66,7 @@ public class transportRenewalTest {
 
     @Test
     public void unServeurQuiNeRepondPasGardeLeJetonDeRenouvellementEtDitReseau() {
-        // réseau coupé, panne, autre motif, réponse sans session lisible
+        // network down, failure, another reason, answer without a readable session
         for (httpCall.httpResponse unanswered : new httpCall.httpResponse[]{fakeServer.status(0), fakeServer.status(503),
                 fakeServer.refused("unknown"), fakeServer.ok("")}) {
             final fakeServer server = new fakeServer()
@@ -96,7 +96,7 @@ public class transportRenewalTest {
 
     @Test
     public void unAppelQuiAttendaitTrouveLaSessionDejaRouverteEtNeRenouvellePas() {
-        // la rafale des appels refusés ensemble : le premier a déjà renouvelé, le suivant voit un autre jeton
+        // the burst of calls refused together: the first has already renewed, the next one sees another token
         final fakeServer server = new fakeServer();
         final fakeServer.memory session = new fakeServer.memory("new", "r2");
 

@@ -23,12 +23,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Ce que le serveur dit de lui-même, et ce qui ne dépend pas d'une session : versions, nouveautés,
- * cercles.
+ * What the server says of itself, and what does not depend on a session: versions, news, circles.
  *
- * <p>Tous ces appels sauf {@link #purchasedCircles} passent avant la connexion — ils font partie des
- * points d'entrée que le serveur laisse ouverts, faute de quoi une application ne pourrait pas
- * vérifier sa version avant d'ouvrir une session.
+ * <p>All these calls except {@link #purchasedCircles} go through before login — they are among the entry points the
+ * server leaves open, without which an application could not check its version before opening a session.
  */
 public final class server {
 
@@ -39,7 +37,7 @@ public final class server {
     }
 
     /**
-     * L'identité de l'instance : version et branche servie.
+     * The identity of the instance: version and branch served.
      */
     public result<String> identity() {
         final serverResponse response = transport.call("selectHiF", Map.of());
@@ -168,8 +166,8 @@ public final class server {
     }
 
     /**
-     * Les versions attendues des modules — ce qui permet à une application de savoir qu'elle est
-     * dépassée avant que le serveur ne refuse ses appels.
+     * The expected versions of the modules — what lets an application know it is outdated before the server refuses
+     * its calls.
      */
     public result<modelVersionModule> versions() {
         final serverResponse response = transport.call("selectVersion", Map.of());
@@ -179,7 +177,7 @@ public final class server {
     }
 
     /**
-     * Les nouveautés publiées pour un module.
+     * The news published for a module.
      */
     public result<List<modelNew>> news(enumRefModuleVersion module) {
         final serverResponse response = transport.call("selectNews",
@@ -189,7 +187,7 @@ public final class server {
     }
 
     /**
-     * Les cercles proposés — les paliers qui décident de ce qu'un compte peut faire.
+     * The circles offered — the tiers that decide what an account can do.
      */
     public result<List<modelCircle>> circles() {
         final serverResponse response = transport.call("selectAllCircle", Map.of());
@@ -198,8 +196,7 @@ public final class server {
     }
 
     /**
-     * Les cercles acquis par un utilisateur. Demande une session, contrairement aux autres appels
-     * de cette classe.
+     * The circles acquired by a user. Requires a session, unlike the other calls of this class.
      */
     public result<List<modelCirclePurchase>> purchasedCircles(String idUser) {
         final serverResponse response = transport.call("selectPurchaseCircle", Map.of("idUser", idUser));
@@ -208,20 +205,21 @@ public final class server {
     }
 
     /**
-     * Ce que l'utilisateur connecté peut dépenser en articles de cercle (POINTS-V2.md §6). Demande une session ; le
-     * serveur ne le donne qu'au compte lui-même.
+     * What the signed-in user can spend on circle items (POINTS-V2.md §6). Requires a session; the server only gives
+     * it to the account itself.
      */
     public result<modelItemWallet> wallet(String idUser) {
         return walletOf(transport.call("selectPurchaseCircle", Map.of("idUser", idUser)));
     }
 
     /**
-     * Achète un article dans un cercle pour l'utilisateur connecté, au prix de ce cercle.
+     * Buys an item in a circle for the signed-in user, at that circle's price.
      *
-     * @param item l'article ; {@code circle} ne s'achète pas
-     * @return ce qu'il reste à dépenser, ou le refus du serveur : {@code status} (Maître ou déchu), {@code circle}
-     *         (cercle inconnu ou qui ne s'achète pas), {@code above} (au-dessus du cercle tenu), {@code owned} (déjà
-     *         acheté dans ce cercle), {@code points} (plus cher que le dépensable), {@code var}, {@code sql}
+     * @param item the item; {@code circle} cannot be bought
+     * @return what is left to spend, or the server's refusal: {@code status} (Master or fallen), {@code circle}
+     *         (circle unknown or that cannot be bought), {@code above} (above the circle held), {@code owned}
+     *         (already bought in this circle), {@code points} (more expensive than what can be spent), {@code var},
+     *         {@code sql}
      */
     public result<modelItemWallet> buyItem(String idUser, String idCircle, enumRefCircleCommon item) {
         if (item == null || item == enumRefCircleCommon.circle) return result.failure("var");
@@ -243,22 +241,22 @@ public final class server {
     static final String COMPLEX_CONTENT = "complexContent";
 
     /**
-     * Ce que le cercle tenu et les articles achetés donnent à l'utilisateur connecté, calculé par HiF, seule source de
-     * ces valeurs : l'application les lit et ne les recalcule pas. Demande une session ; le serveur ne les donne qu'au
-     * compte lui-même.
+     * What the circle held and the items bought give the signed-in user, computed by HiF, the only source of these
+     * values: the application reads them and does not compute them again. Requires a session; the server only gives
+     * them to the account itself.
      */
     public result<modelCircleRights> rights(String idUser) {
         return rightsOf(transport.call("selectPurchaseCircle", Map.of("idUser", idUser)));
     }
 
-    /** Les droits d'une réponse ouverte ; illisibles s'ils n'y sont pas. */
+    /** The rights of an opened answer; unreadable if they are not there. */
     static result<modelCircleRights> rightsOf(serverResponse response) {
         if (!response.successful()) return result.failure(response.reason());
         final modelCircleRights rights = reader.first(response.data(), "Rights", modelCircleRights.class);
         return rights == null ? result.failure(serverResponse.REASON_UNREADABLE) : result.success(rights);
     }
 
-    /** Le porte-monnaie d'une réponse ouverte ; illisible s'il n'y est pas. */
+    /** The wallet of an opened answer; unreadable if it is not there. */
     static result<modelItemWallet> walletOf(serverResponse response) {
         if (!response.successful()) return result.failure(response.reason());
         final modelItemWallet wallet = reader.first(response.data(), "Wallet", modelItemWallet.class);

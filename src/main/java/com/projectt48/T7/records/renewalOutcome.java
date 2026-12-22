@@ -4,15 +4,15 @@
 package com.projectt48.T7.records;
 
 /**
- * Ce qu'a donné la rouverture d'une session refusée par le serveur ({@code transport.renew}).
+ * What reopening a session refused by the server gave ({@code transport.renew}).
  */
 public enum renewalOutcome {
-    /** Une session est ouverte : rouverte à l'instant, ou déjà par un autre appel pendant l'attente. */
+    /** A session is open: reopened just now, or already by another call during the wait. */
     RENEWED,
-    /** Le serveur refuse le jeton de renouvellement (inconnu, périmé, déjà employé, révoqué) : il est effacé. */
+    /** The server refuses the renewal token (unknown, expired, already used, revoked): it is erased. */
     REFUSED,
-    /** Le serveur n'a pas pu répondre (réseau coupé, panne) : le jeton de renouvellement est gardé. */
+    /** The server could not answer (network down, failure): the renewal token is kept. */
     UNAVAILABLE,
-    /** Aucun jeton de renouvellement : l'hôte ne les range pas, ou le serveur n'en a pas remis. */
+    /** No renewal token: the host does not store them, or the server handed none over. */
     NONE
 }

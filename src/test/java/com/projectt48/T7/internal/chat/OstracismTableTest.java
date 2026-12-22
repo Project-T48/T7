@@ -14,8 +14,7 @@ import java.util.Arrays;
 import com.projectt48.T7.chat.OstracismRegistry;
 
 /**
- * Les bannissements du 13ème cercle tels que HiF les a décidés : qui est banni, et jusqu'à quand. L'horloge est celle
- * du test.
+ * The banishments of the 13th circle as HiF decided them: who is banished, and until when. The clock is the test's.
  *
  * <p>T8 {@code session.ReportRegistryTest} before phase 2 of HiF T8-VERS-T7.md.
  */

@@ -24,8 +24,8 @@ import com.projectt48.T7.chat.MessageChange;
 import com.projectt48.T7.chat.MessageList;
 
 /**
- * La liste des messages d'un groupe, hors présence d'appel (voir {@link MessageListPresenceTest}) : les
- * messages chargés, l'expiration, la ligne d'attente d'un rechargement et les lectures.
+ * A group's message list, apart from call presence (see {@link MessageListPresenceTest}): the loaded messages, the
+ * expiry, the waiting row of a reload and the reads.
  *
  * <p>T8 {@code MessageListModelTest} before phase 2 of HiF T8-VERS-T7.md.
  */
@@ -77,7 +77,7 @@ public class MessageListTest {
         final List<MessageChange> result = MessageList.addAll(list, list(text("m2", "ana")), true);
 
         assertEquals(Arrays.asList("m2", "m3"), ids(list));
-        // d'abord l'attente, puis l'insertion calculée sur la liste sans elle
+        // first the waiting row, then the insertion computed on the list without it
         assertEquals(changes(waitRowRemoved(0), inserted(0)), result);
     }
 
@@ -143,7 +143,7 @@ public class MessageListTest {
         assertTrue(MessageList.markObsolete(list, "m1").isEmpty());
         assertTrue(MessageList.markObsolete(list, "zz").isEmpty());
         assertTrue(MessageList.markObsolete(list, null).isEmpty());
-        // la ligne d'attente reste : l'expiration ne touche pas à un rechargement en cours (AD-61)
+        // the waiting row stays: the expiry does not affect a reload in progress (AD-61)
         assertNull(list.get(0));
     }
 
@@ -176,7 +176,7 @@ public class MessageListTest {
         assertEquals(Collections.singletonList("m1"), ids(list));
     }
 
-    // ---- removeMessage (suppression par l'auteur) ----
+    // ---- removeMessage (deletion by the author) ----
 
     @Test
     public void unMessageSupprimeDisparaitSansRienAsaPlace() {
@@ -190,7 +190,7 @@ public class MessageListTest {
 
     @Test
     public void unMessageSupprimeQueLaListeNeContientPasNeChangeRien() {
-        // plus ancien que ce qui est chargé, ou groupe jamais ouvert
+        // older than what is loaded, or a group never opened
         final List<modelMessageGroup> list = list(text("m1", "ana"));
 
         assertTrue(MessageList.removeMessage(list, "zz").isEmpty());
@@ -214,7 +214,7 @@ public class MessageListTest {
 
     @Test
     public void unePositionHorsDeLaListeNeDonneAucunMessage() {
-        // la liste raccourcit pendant qu'un autre fil la lit (AD-55)
+        // the list shortens while another thread reads it (AD-55)
         final modelMessageGroup first = text("m1", "ana");
         final List<modelMessageGroup> list = list(first);
 
@@ -226,7 +226,7 @@ public class MessageListTest {
 
     @Test
     public void unMessageIntrouvableEstALaPositionMoinsUn() {
-        // 0 est une position valide : l'ancien code rafraîchissait la première ligne (AD-54)
+        // 0 is a valid position: the old code refreshed the first row (AD-54)
         final List<modelMessageGroup> list = list(null, text("m1", "ana"), text("m2", "ana"));
 
         assertEquals(2, MessageList.indexOf(list, "m2"));

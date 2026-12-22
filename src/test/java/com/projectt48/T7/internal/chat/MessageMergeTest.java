@@ -17,8 +17,8 @@ import java.util.Set;
 import com.projectt48.T7.chat.MessageMerge;
 
 /**
- * Le tri de la réponse du serveur au chargement des anciens messages : ce que la liste n'a pas, et les
- * auteurs dont on demande le profil.
+ * The sorting of the server's answer when loading old messages: what the list does not have, and the authors whose
+ * profile is requested.
  *
  * <p>T8 {@code MessageMergeTest} before phase 2 of HiF T8-VERS-T7.md.
  */

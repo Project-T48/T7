@@ -14,8 +14,9 @@ import com.projectt48.T6.model.modelKeyPrivateUser;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Lit les alertes du canal des alertes ({@code alertWs}) : une alerte n'est lue que si sa signature est celle que donne
- * la clé de son type parmi les clés privées du compte. Une alerte mal signée, d'un autre type ou sans clé ne rend rien.
+ * Reads the alerts of the alerts channel ({@code alertWs}): an alert is only read if its signature is the one given
+ * by the key of its type among the account's private keys. An alert badly signed, of another type or without a key
+ * returns nothing.
  */
 public final class alerts {
 
@@ -24,12 +25,12 @@ public final class alerts {
     private alerts() {
     }
 
-    /** Vrai si l'alerte est signée avec la clé de son type. */
+    /** True if the alert is signed with the key of its type. */
     public static boolean verified(@Nullable modelAlert alert, @Nullable modelKeyPrivateUser keys) {
         return alert != null && keys != null && alert.type() != null && alert.verifiedWith(keys.alertKey(alert.type()));
     }
 
-    /** Le corps d'une alerte {@code circleChange} vérifiée, {@code null} sinon. */
+    /** The body of a verified {@code circleChange} alert, {@code null} otherwise. */
     public static @Nullable modelCircleChange circleChange(@Nullable modelAlert alert, @Nullable modelKeyPrivateUser keys) {
         if (alert == null || alert.type() != enumAlertType.circleChange || !verified(alert, keys)) return null;
         try {

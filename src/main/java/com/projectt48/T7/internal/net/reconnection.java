@@ -14,34 +14,33 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.LongUnaryOperator;
 
 /**
- * Le rythme des tentatives de reconnexion du flux temps réel, une fois qu'un flux qui marchait est perdu.
+ * The rhythm of the reconnection attempts of the real-time stream, once a stream that worked is lost.
  *
- * <p>Cette classe ne sait pas se connecter : elle décide <em>quand</em> l'hôte doit essayer, et l'hôte fait la
- * tentative ({@code attempt}) — sur Android elle peut demander de relancer un service, ce que T7 ne connaît pas.
- * Les délais doublent (2, 4, 8, 16, 32 puis 60 s, avec une gigue de 20 % pour que les appareils coupés ensemble
- * ne reviennent pas ensemble) pendant {@link #MAX_ATTEMPTS} tentatives ; après cette série rapide, une tentative
- * toutes les {@link #slowRetryMs()} ms (une minute tant que l'hôte n'a rien choisi), tant que le flux est voulu. Un retour du réseau ({@link #networkBack()}, que
- * l'hôte signale par {@link NetworkWatch}) remet le compte à zéro et réessaie.
+ * <p>This class cannot connect: it decides <em>when</em> the host must try, and the host makes the attempt ({@code
+ * attempt}) — on Android it may require restarting a service, which T7 does not know. The delays double (2, 4, 8, 16,
+ * 32 then 60 s, with a jitter of 20 % so that devices cut off together do not come back together) for {@link
+ * #MAX_ATTEMPTS} attempts; after this quick series, one attempt every {@link #slowRetryMs()} ms (one minute as long
+ * as the host has chosen nothing), as long as the stream is wanted. A return of the network ({@link #networkBack()},
+ * which the host reports through {@link NetworkWatch}) resets the count and tries again.
  *
  * <p>Bug of 2026-12-06 (owner: « lorsque le système se met en dysfonctionnel aucun mécanisme n'existe hormis le fait
- * de couper puis redémarrer le service »): the series stopped after {@link #MAX_ATTEMPTS} tries, and a stream that had
- * never received its key was never tried again; only the button or a change of network brought it back. Now the
+ * de couper puis redémarrer le service »): the series stopped after {@link #MAX_ATTEMPTS} tries, and a stream that
+ * had never received its key was never tried again; only the button or a change of network brought it back. Now the
  * stream the host asked for ({@link #manualStart()}) is wanted from that moment, and the tries never run out while it
  * is.
  *
- * <p>Une fermeture voulue ({@link #stop()}) n'est jamais relancée. La session, elle, est l'affaire du flux : une
- * tentative contre une session que le serveur a perdue la rouvre d'abord avec le jeton de renouvellement
- * ({@code stream.connect}).
+ * <p>An intended closing ({@link #stop()}) is never restarted. The session, for its part, is the stream's business:
+ * an attempt against a session the server has lost first reopens it with the renewal token ({@code stream.connect}).
  *
- * <p>Venue de T8 ({@code streamReconnector}), sans rien d'Android : le minuteur et la surveillance du réseau sont
- * fournis, ce qui la rend testable sans attendre.
+ * <p>It came from T8 ({@code streamReconnector}), without anything of Android: the timer and the network watch are
+ * supplied, which makes it testable without waiting.
  */
 public final class reconnection implements Reconnection {
 
-    /** Les délais entre deux tentatives, en millisecondes : le dernier se répète. */
+    /** The delays between two attempts, in milliseconds: the last one repeats. */
     static final long[] DELAYS_MS = {2_000, 4_000, 8_000, 16_000, 32_000, 60_000};
 
-    /** Le nombre de tentatives de la série rapide, après quoi une tentative a lieu toutes les {@link #SLOW_RETRY_MS}. */
+    /** The number of attempts of the quick series, after which an attempt takes place every {@link #SLOW_RETRY_MS}. */
     public static final int MAX_ATTEMPTS = 8;
 
     /**
@@ -71,12 +70,12 @@ public final class reconnection implements Reconnection {
         return slowRetryMs;
     }
 
-    /** Le répit laissé au réseau qui revient, le temps que la résolution des noms soit prête. */
+    /** The respite left to the network coming back, for the time name resolution needs to be ready. */
     static final long NETWORK_BACK_DELAY_MS = 1_500;
 
-    /** Ce qui programme une tentative : un exécuteur planifié en production, un faux réglable dans les tests. */
+    /** What schedules an attempt: a scheduled executor in production, an adjustable fake in the tests. */
     public interface scheduler {
-        /** Programme {@code task} dans {@code delayMs} ; rend de quoi l'annuler. */
+        /** Schedules {@code task} in {@code delayMs}; returns what cancels it. */
         Runnable schedule(Runnable task, long delayMs);
     }
 
@@ -86,34 +85,34 @@ public final class reconnection implements Reconnection {
     private final LongUnaryOperator jitter;
     private final Object lock = new Object();
 
-    /** Vrai depuis qu'un flux s'est établi et tant que personne ne l'a fermé exprès. */
+    /** True since a stream was established and as long as no one has closed it on purpose. */
     private boolean wanted = false;
-    /** Vrai quand la perte a déjà été annoncée : les échecs des tentatives qui suivent restent muets. */
+    /** True when the loss has already been announced: the failures of the following attempts stay silent. */
     private boolean announced = false;
-    /** Vrai si un flux a été perdu depuis la dernière ouverture réussie. */
+    /** True if a stream has been lost since the last successful opening. */
     private boolean lostBefore = false;
-    /** Vrai si l'hôte a demandé une remise en place avec le flux. */
+    /** True if the host asked for something to be put back in place with the stream. */
     private boolean restore = false;
     private boolean watching = false;
     private int attempts = 0;
     private @Nullable Runnable pending;
     /**
-     * Le billet de la tentative programmée : une tâche du minuteur ne tente que si elle porte encore ce billet. Une
-     * tâche déjà partie quand on l'annule (l'annulation n'arrête pas ce qui tourne) ou qu'on la remplace s'arrête
-     * donc d'elle-même ; elle effaçait aussi la tâche qui la remplaçait, que plus rien ne pouvait annuler, et qui
-     * rouvrait plus tard un flux pourtant rétabli.
+     * The ticket of the scheduled attempt: a timer task only attempts if it still carries this ticket. A task already
+     * started when it is cancelled (cancelling does not stop what is running) or replaced therefore stops by itself;
+     * it also used to erase the task that replaced it, which nothing could cancel any more, and which later reopened
+     * a stream that had nevertheless been restored.
      */
     private @Nullable Object ticket;
 
     /**
-     * @param attempt ce que fait une tentative : rouvrir le flux. Appelée sur le fil du minuteur.
-     * @param watch   la surveillance du réseau de l'hôte, ou {@link NetworkWatch#NONE}
+     * @param attempt what an attempt does: reopen the stream. Called on the timer's thread.
+     * @param watch   the host's network watch, or {@link NetworkWatch#NONE}
      */
     public reconnection(Runnable attempt, NetworkWatch watch) {
         this(attempt, watch, daemonScheduler(), base -> ThreadLocalRandom.current().nextLong(base / 5 + 1));
     }
 
-    /** Pour les tests : minuteur et gigue fournis. */
+    /** For the tests: timer and jitter supplied. */
     reconnection(Runnable attempt, NetworkWatch watch, scheduler timer, LongUnaryOperator jitter) {
         this.attempt = attempt;
         this.watch = watch;
@@ -122,10 +121,10 @@ public final class reconnection implements Reconnection {
     }
 
     /**
-     * Le flux est établi (la clé privée de session est arrivée) : on le veut ouvert, et les tentatives repartent
-     * de zéro.
+     * The stream is established (the session's private key has arrived): it is wanted open, and the attempts start
+     * again from zero.
      *
-     * @return ce qu'il y a à remettre en place si ce flux fait suite à une perte
+     * @return what there is to put back in place if this stream follows a loss
      */
     @Override
     public Recovery established() {
@@ -137,7 +136,7 @@ public final class reconnection implements Reconnection {
         }
     }
 
-    /** Le flux a été fermé exprès, ou ne doit plus l'être : plus aucune tentative. */
+    /** The stream was closed on purpose, or must no longer be open: no more attempts. */
     @Override
     public void stop() {
         synchronized (lock) {
@@ -147,9 +146,9 @@ public final class reconnection implements Reconnection {
     }
 
     /**
-     * Une relance demandée par l'utilisateur ou par l'écran : le compte des tentatives repart de zéro et un
-     * minuteur en attente est abandonné — la connexion en cours le remplace. The stream is wanted from now on: if it
-     * fails before its key, it is tried again (bug of 2026-12-06: it was a final failure, « rien ne la reprend »).
+     * A restart requested by the user or by the screen: the count of attempts starts again from zero and a pending
+     * timer is abandoned — the connection in progress replaces it. The stream is wanted from now on: if it fails
+     * before its key, it is tried again (bug of 2026-12-06: it was a final failure, « rien ne la reprend »).
      */
     @Override
     public void manualStart() {
@@ -160,7 +159,7 @@ public final class reconnection implements Reconnection {
         }
     }
 
-    /** Relance tout de suite, quel que soit l'état du flux : la perte n'est pas annoncée, on la veut. */
+    /** Restarts at once, whatever the stream's state: the loss is not announced, it is wanted. */
     @Override
     public void restart(boolean restoreWithStream) {
         synchronized (lock) {
@@ -174,12 +173,12 @@ public final class reconnection implements Reconnection {
     }
 
     /**
-     * Le flux est perdu pour une raison qui peut passer : programme la tentative suivante, et surveille le retour
-     * du réseau.
+     * The stream is lost for a reason that may pass: schedules the next attempt, and watches for the return of the
+     * network.
      *
-     * @param restoreWithStream vrai si quelque chose doit revenir avec le flux
-     * @return faux si le flux n'a pas à être relancé — personne ne l'a demandé, ou on l'a fermé exprès —, et que
-     * l'appelant doit donc traiter la perte comme définitive
+     * @param restoreWithStream true if something must come back with the stream
+     * @return false if the stream does not have to be restarted — no one asked for it, or it was closed on purpose —,
+     *         and the caller must therefore treat the loss as definitive
      */
     @Override
     public boolean lost(boolean restoreWithStream) {
@@ -202,7 +201,7 @@ public final class reconnection implements Reconnection {
      * HiF refused the stream for now ({@code capacity}: full, or overloaded): it is retried on the timer like a loss,
      * even when it never opened — the user did want it, the server only asked to wait.
      *
-     * @param restoreWithStream vrai si quelque chose doit revenir avec le flux
+     * @param restoreWithStream true if something must come back with the stream
      */
     @Override
     public void refusedForNow(boolean restoreWithStream) {
@@ -221,7 +220,7 @@ public final class reconnection implements Reconnection {
      * which would give up after {@link #MAX_ATTEMPTS}.
      *
      * @param retryAfterMs      what the server said about calling again, 0 when it did not say
-     * @param restoreWithStream vrai si quelque chose doit revenir avec le flux
+     * @param restoreWithStream true if something must come back with the stream
      */
     @Override
     public void serverAway(long retryAfterMs, boolean restoreWithStream) {
@@ -240,8 +239,8 @@ public final class reconnection implements Reconnection {
     }
 
     /**
-     * Vrai la première fois que la perte d'une série est annoncée à l'utilisateur : les tentatives qui échouent
-     * ensuite ne rejouent ni son ni écran d'erreur.
+     * True the first time the loss of a series is announced to the user: the attempts that then fail replay neither
+     * sound nor error screen.
      */
     @Override
     public boolean claimAnnouncement() {
@@ -253,10 +252,10 @@ public final class reconnection implements Reconnection {
     }
 
     /**
-     * Abandonne la série rapide : la relance est impossible pour l'instant (sur Android, l'application n'a plus le
-     * droit de démarrer son service au premier plan depuis l'arrière-plan). Une tentative a lieu dans
-     * {@link #SLOW_RETRY_MS} — l'application revenue au premier plan peut alors le démarrer — et un retour du réseau
-     * réessaie aussi (bug of 2026-12-06: only the network brought it back).
+     * Abandons the quick series: restarting is impossible for now (on Android, the application is no longer allowed
+     * to start its foreground service from the background). An attempt takes place in {@link #SLOW_RETRY_MS} — the
+     * application, back in the foreground, may then start it — and a return of the network tries again too (bug of
+     * 2026-12-06: only the network brought it back).
      */
     @Override
     public void giveUp() {
@@ -270,7 +269,7 @@ public final class reconnection implements Reconnection {
         }
     }
 
-    /** Le réseau est revenu : la série repart du début, après un court répit. */
+    /** The network is back: the series starts again from the beginning, after a short respite. */
     @Override
     public void networkBack() {
         synchronized (lock) {
@@ -280,7 +279,7 @@ public final class reconnection implements Reconnection {
         }
     }
 
-    /** Le nombre de tentatives programmées depuis la dernière remise à zéro. */
+    /** The number of attempts scheduled since the last reset. */
     @Override
     public int attempts() {
         synchronized (lock) {
@@ -333,7 +332,7 @@ public final class reconnection implements Reconnection {
 
     private void fire(Object mine) {
         synchronized (lock) {
-            // annulée ou remplacée pendant qu'elle partait : la tentative en place n'est pas la sienne
+            // cancelled or replaced while it was starting: the attempt in place is not its own
             if (ticket != mine) return;
             ticket = null;
             pending = null;
@@ -342,8 +341,8 @@ public final class reconnection implements Reconnection {
         try {
             attempt.run();
         } catch (RuntimeException e) {
-            // une tentative qui échoue sans même ouvrir le flux n'appellera pas onError : la suivante se
-            // programme ici
+            // an attempt that fails without even opening the stream will not call onError: the next one is scheduled
+            // here
             lost(false);
         }
     }

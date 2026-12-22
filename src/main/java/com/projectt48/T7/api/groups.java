@@ -35,13 +35,12 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Les groupes : les créer, les trouver, s'y inscrire, en sortir.
+ * The groups: create them, find them, join them, leave them.
  *
- * <p>Le vocabulaire du serveur mérite une traduction. Un « groupe suivi » est un groupe auquel un
- * utilisateur est rattaché ; l'inscription et le bannissement passent par le même point d'entrée,
- * distingués par un {@link enumRefActionGroupSuivi}. C'est pourquoi {@link #join} et
- * {@link #ban} existent séparément ici : le même appel serveur, mais deux intentions qu'il vaut
- * mieux ne pas confondre à l'écriture.
+ * <p>The server's vocabulary deserves a translation. A « followed group » is a group a user is attached to; joining
+ * and banning go through the same entry point, told apart by an {@link enumRefActionGroupSuivi}. This is why {@link
+ * #join} and {@link #ban} exist separately here: the same server call, but two intentions that are better not
+ * confused when writing.
  */
 public final class groups {
 
@@ -52,10 +51,10 @@ public final class groups {
     }
 
     /**
-     * Crée un groupe.
+     * Creates a group.
      *
-     * @param idGroup identifiant choisi par le client — c'est encore le cas ici, contrairement aux
-     *                comptes dont l'identifiant vient désormais du serveur
+     * @param idGroup identifier chosen by the client — still the case here, unlike accounts, whose identifier now
+     *         comes from the server
      */
     public result<String> create(String idGroup, String idUser, String name, String description,
                                   enumTypeGroup type, @Nullable String img, @Nullable String tags,
@@ -101,7 +100,7 @@ public final class groups {
     }
 
     /**
-     * @return vrai si un groupe porte déjà ce nom — les noms sont uniques côté serveur
+     * @return true if a group already bears this name — names are unique on the server side
      */
     public result<Boolean> nameTaken(String name) {
         final serverResponse response = transport.call("selectGroupExist", Map.of("name", name));
@@ -110,9 +109,9 @@ public final class groups {
     }
 
     /**
-     * Les groupes publics, par tranches.
+     * The public groups, by slices.
      *
-     * @param idGroupesDejaRecus les identifiants déjà affichés, pour que le serveur envoie la suite
+     * @param idGroupesDejaRecus the identifiers already displayed, so that the server sends what follows
      */
     public result<List<modelGroup>> list(@Nullable String alreadyReceivedGroupIds) {
         final serverResponse response = transport.call("selectListGroups",
@@ -143,9 +142,9 @@ public final class groups {
     }
 
     /**
-     * Les groupes les plus fréquentés.
+     * The busiest groups.
      *
-     * @param nombre combien en recevoir
+     * @param nombre how many to receive
      */
     public result<List<modelGroup>> mostFollowed(int count) {
         final serverResponse response = transport.call("selectCommonGroup",
@@ -206,7 +205,7 @@ public final class groups {
     }
 
     /**
-     * Les groupes auxquels un utilisateur est rattaché.
+     * The groups a user is attached to.
      */
     public result<followedGroups> followedBy(String idUser) {
         final serverResponse response = transport.call("selectGroupSuivi",
@@ -218,21 +217,21 @@ public final class groups {
     }
 
     /**
-     * Inscrit un utilisateur dans un groupe, ou demande son inscription si le groupe est privé.
+     * Enrols a user in a group, or requests their enrolment if the group is private.
      */
     public result<String> join(String idGroup, String idUserJoined, String idUserRequester, long date) {
         return membershipAction(idGroup, idUserJoined, idUserRequester, enumRefActionGroupSuivi.suivi, date);
     }
 
     /**
-     * Bannit un utilisateur d'un groupe.
+     * Bans a user from a group.
      */
     public result<String> ban(String idGroup, String idUserBanned, String idUserRequester, long date) {
         return membershipAction(idGroup, idUserBanned, idUserRequester, enumRefActionGroupSuivi.banned, date);
     }
 
     /**
-     * Le même point d'entrée sert toutes les actions de rattachement : c'est le drapeau qui décide.
+     * The same entry point serves all the attachment actions: the flag decides.
      */
     public result<String> membershipAction(String idGroup, String idUserTarget, String idUserRequester,
                                         enumRefActionGroupSuivi action, long date) {
@@ -247,7 +246,7 @@ public final class groups {
     }
 
     /**
-     * Retire un utilisateur d'un groupe — départ volontaire.
+     * Removes a user from a group — voluntary departure.
      */
     public result<String> leave(String idGroup, String idUser, long date) {
         final Map<String, String> parameters = new LinkedHashMap<>();
@@ -296,7 +295,7 @@ public final class groups {
     }
 
     /**
-     * Combien d'utilisateurs sont rattachés à un groupe.
+     * How many users are attached to a group.
      */
     public result<Integer> memberCount(String idGroup) {
         final serverResponse response = transport.call("selectNbUserGroupSuivi", Map.of("idGroup", idGroup));
@@ -305,7 +304,7 @@ public final class groups {
     }
 
     /**
-     * Le statut d'un utilisateur dans un groupe — suivi, banni, en attente.
+     * A user's status in a group — followed, banned, pending.
      */
     public result<modelExtraGroupUser> membershipStatus(String idGroup, String idUser) {
         final Map<String, String> parameters = new LinkedHashMap<>();
@@ -461,8 +460,7 @@ public final class groups {
     }
 
     /**
-     * Les écritures rendent un code de retour plutôt qu'un modèle : le serveur dit ce qu'il a fait,
-     * pas ce qu'il a créé.
+     * Writes return a return code rather than a model: the server says what it did, not what it created.
      */
     private result<String> returnCode(serverResponse response) {
         if (!response.successful()) return result.failure(response.reason());

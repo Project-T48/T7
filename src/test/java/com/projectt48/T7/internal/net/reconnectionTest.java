@@ -17,13 +17,13 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Le rythme des reconnexions : ce qui marchait ou ce qu'on a demandé, délais qui doublent, puis une tentative par
- * minute, série relancée par le retour du réseau. Le minuteur est un faux : on déclenche les tentatives à la main, sans
- * attendre.
+ * The rhythm of the reconnections: what worked or what was asked for, delays that double, then one attempt per
+ * minute, a series restarted by the return of the network. The timer is a fake: the attempts are triggered by hand,
+ * without waiting.
  */
 public class reconnectionTest {
 
-    /** Le minuteur : garde les tâches programmées, que le test déclenche. */
+    /** The timer: keeps the scheduled tasks, which the test triggers. */
     private static final class Timer implements reconnection.scheduler {
         final List<Long> delays = new ArrayList<>();
         Runnable next;
@@ -49,7 +49,7 @@ public class reconnectionTest {
             task.run();
         }
 
-        /** La tâche programmée, sans la déclencher : pour la jouer plus tard, comme un minuteur déjà parti. */
+        /** The scheduled task, without triggering it: to play it later, like a timer that has already started. */
         Runnable take() {
             final Runnable task = next;
             assertNotNull("aucune tentative programmée", task);
@@ -84,14 +84,14 @@ public class reconnectionTest {
         policy.established();
         policy.lost(false);
         final Runnable started = timer.take();
-        // le réseau revient pendant que le minuteur part : la tentative est remplacée
+        // the network comes back while the timer starts: the attempt is replaced
         watch.networkBack.run();
         final Runnable replacement = timer.take();
 
         started.run();
         assertEquals(0, attempts.get());
 
-        // le flux revient : la tentative en attente doit pouvoir être annulée
+        // the stream comes back: the pending attempt must be cancellable
         policy.established();
         assertTrue(timer.cancelled);
         replacement.run();
@@ -239,7 +239,7 @@ public class reconnectionTest {
         assertTrue(recovery.afterLoss());
         assertTrue(recovery.restore());
 
-        // une première ouverture n'a rien à remettre en place
+        // a first opening has nothing to put back in place
         final Reconnection.Recovery fresh = new reconnection(() -> { }, watch, timer, base -> 0).established();
         assertFalse(fresh.afterLoss());
         assertFalse(fresh.restore());

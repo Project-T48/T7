@@ -16,9 +16,9 @@ import java.util.List;
 import com.projectt48.T7.chat.GroupForgetting;
 
 /**
- * Ce que l'application oublie d'un groupe supprimé : la même règle pour les listes de groupes, les demandes
- * et les clés. « Rien à écrire » ({@code null}) quand la liste ne contenait pas le groupe, pour que seules
- * les listes touchées soient réécrites.
+ * What the application forgets of a deleted group: the same rule for the group lists, the requests and the keys. «
+ * Nothing to write » ({@code null}) when the list did not contain the group, so that only the lists touched are
+ * rewritten.
  *
  * <p>T8 {@code session.GroupForgettingTest} before phase 2 of HiF T8-VERS-T7.md.
  */

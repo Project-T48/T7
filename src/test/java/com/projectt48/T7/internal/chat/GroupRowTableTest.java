@@ -19,8 +19,7 @@ import java.util.List;
 import com.projectt48.T7.chat.GroupRows;
 
 /**
- * Les listes d'un onglet : ce qui entre, ce qui reste dehors, et où chaque élément se trouve après
- * chaque mutation.
+ * A tab's lists: what enters, what stays out, and where each element is after each mutation.
  *
  * <p>T8 {@code adapter.GroupListModelTest} before phase 2 of HiF T8-VERS-T7.md.
  */
@@ -98,7 +97,7 @@ public class GroupRowTableTest {
         final modelGroup first = group("a");
         model.insertGroups(list(first), false);
 
-        // le flux réémet : même identifiant, autre objet
+        // the stream sends again: same identifier, another object
         assertNull(model.insertGroups(list(group("a")), false));
 
         assertEquals(1, model.groupCount());
@@ -131,7 +130,7 @@ public class GroupRowTableTest {
         model.insertGroups(list(group("a"), group("b")), false);
         assertEquals(1, model.indexOfGroup("b"));
 
-        // la table remplie à la liaison restait à 1 : le groupe est maintenant en position 3
+        // the table filled at binding stayed at 1: the group is now at position 3
         model.insertGroups(list(group("x"), group("y")), true);
 
         assertEquals(3, model.indexOfGroup("b"));
@@ -201,7 +200,7 @@ public class GroupRowTableTest {
         model.insertGroups(list(reported, group("b")), false);
         assertEquals(1, model.reportedCount());
 
-        // le groupe est relu sans signalement : le compte suit le remplacement
+        // the group is read again without a report: the count follows the replacement
         model.replaceGroup(group("a"));
         assertEquals(0, model.reportedCount());
 
@@ -238,7 +237,7 @@ public class GroupRowTableTest {
         assertSame(b, rows.get(1).item());
     }
 
-    // ---- révisions ----
+    // ---- revisions ----
 
     @Test
     public void uneLigneNeuveEstALaRevisionZero() {
@@ -263,7 +262,7 @@ public class GroupRowTableTest {
         assertSame(a, after.item());
         assertEquals(1, after.revision());
         assertFalse(before.equals(after));
-        // les autres lignes ne bougent pas
+        // the other rows do not move
         assertEquals(0, model.groupRows().get(1).revision());
     }
 
@@ -319,7 +318,7 @@ public class GroupRowTableTest {
         assertTrue(new GroupRowTable.Entry(a, 2).equals(new GroupRowTable.Entry(a, 2)));
         assertEquals(new GroupRowTable.Entry(a, 2).hashCode(), new GroupRowTable.Entry(a, 2).hashCode());
         assertFalse(new GroupRowTable.Entry(a, 2).equals(new GroupRowTable.Entry(a, 3)));
-        // même identifiant, autre objet
+        // same identifier, another object
         assertFalse(new GroupRowTable.Entry(a, 2).equals(new GroupRowTable.Entry(group("a"), 2)));
         assertFalse(new GroupRowTable.Entry(a, 0).equals(null));
         assertFalse(new GroupRowTable.Entry(a, 0).equals("a"));
@@ -333,7 +332,7 @@ public class GroupRowTableTest {
 
         model.insertGroups(list(group("b")), true);
 
-        // « a » est maintenant en seconde position, à la révision qu'il avait
+        // « a » is now in second position, at the revision it had
         assertEquals(1, model.groupRows().get(1).revision());
         assertEquals(0, model.groupRows().get(0).revision());
     }
@@ -345,7 +344,7 @@ public class GroupRowTableTest {
         final GroupRows model = new GroupRowTable();
         model.insertRequests(Arrays.asList(request("g1", "u1"), request("g1", "u2")), false);
 
-        // un autre objet pour la même demande : relue des préférences
+        // another object for the same request: read back from the preferences
         assertEquals(1, model.indexOfRequest(request("g1", "u2")));
         assertEquals(-1, model.indexOfRequest(request("g2", "u2")));
     }
@@ -412,7 +411,7 @@ public class GroupRowTableTest {
         assertTrue(GroupRows.sameRequest(request("g1", "u1"), request("g1", "u1")));
         assertFalse(GroupRows.sameRequest(request("g1", "u1"), request("g1", "u2")));
         assertFalse(GroupRows.sameRequest(request("g1", "u1"), request("g2", "u1")));
-        // un identifiant absent vaut un identifiant vide
+        // a missing identifier counts as an empty identifier
         assertTrue(GroupRows.sameRequest(request(null, "u1"), request("", "u1")));
     }
 
@@ -427,7 +426,7 @@ public class GroupRowTableTest {
         assertEquals(2, model.requestCount());
         assertEquals("g2", model.requestAt(0).getIdGroup());
         assertEquals("g3", model.requestAt(1).getIdGroup());
-        // la table des positions suit : la demande de g3 se retrouve, celles de g1 non
+        // the table of positions follows: g3's request is found, g1's are not
         assertEquals(1, model.indexOfRequest(request("g3", "u3")));
         assertEquals(-1, model.indexOfRequest(request("g1", "u1")));
     }
