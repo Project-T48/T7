@@ -411,7 +411,7 @@ public class restAccountsTest {
         assertTrue(network.sent.isEmpty());
     }
 
-    // ---- ordres en attente (T10-rest 0.0.171) ----
+    // ---- pending orders (T10-rest 0.0.171) ----
 
     @Test
     public void ordersGiveThePendingIdTheKeysAndTheOfferedOrders() {
@@ -502,7 +502,7 @@ public class restAccountsTest {
         assertEquals(BASE + "t10/rest/v1/realms/HiF/orders/done", network.sent.get(0).url());
     }
 
-    // ---- renouvellement t10r_ ----
+    // ---- t10r_ renewal ----
 
     @Test
     public void renewalSendsOnlyTheRenewalTokenAndStoresTheNewPair() {

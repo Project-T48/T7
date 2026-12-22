@@ -188,7 +188,7 @@ public final class accounts {
     }
 
     // =====================================================================
-    // Lecture de l'enveloppe
+    // Reading of the envelope
     // =====================================================================
 
     private static @Nullable JsonObject firstObject(@Nullable String data, String key) {

@@ -27,7 +27,7 @@ public class MurmurRulesTest {
 
     private final Drafts drafts = Drafts.create(() -> true, new FakeClock(0), Runnable::run);
 
-    // ------------------------------------------------------------------ brouillons
+    // ------------------------------------------------------------------ drafts
 
     @Test
     public void unGroupeSansBrouillonALeBrouillonVide() {
@@ -81,7 +81,7 @@ public class MurmurRulesTest {
         assertEquals("", drafts.draftOf("g1"));
     }
 
-    // ------------------------------------------------------------------ annonce de saisie
+    // ------------------------------------------------------------------ typing announcement
 
     // D9 (tests of 2026-11-24): the field decides from its own announcements, not from the lines of the account
 

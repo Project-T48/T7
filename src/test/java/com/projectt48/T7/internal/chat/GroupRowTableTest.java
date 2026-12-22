@@ -62,7 +62,7 @@ public class GroupRowTableTest {
         return new ArrayList<>(Arrays.asList(groups));
     }
 
-    // ---- groupes ----
+    // ---- groups ----
 
     @Test
     public void lesGroupesNouveauxSontAjoutesALaFinDansLOrdreDuLot() {
@@ -337,7 +337,7 @@ public class GroupRowTableTest {
         assertEquals(0, model.groupRows().get(0).revision());
     }
 
-    // ---- demandes ----
+    // ---- requests ----
 
     @Test
     public void uneDemandeSeReconnaitAuGroupeEtAuDemandeur() {

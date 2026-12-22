@@ -147,7 +147,7 @@ public class MessageListTest {
         assertNull(list.get(0));
     }
 
-    // ---- ligne d'attente ----
+    // ---- waiting row ----
 
     @Test
     public void laLigneDAttenteSePoseEnTeteUneSeuleFois() {
@@ -210,7 +210,7 @@ public class MessageListTest {
         assertEquals(Arrays.asList(null, "m2"), ids(list));
     }
 
-    // ---- lectures ----
+    // ---- reads ----
 
     @Test
     public void unePositionHorsDeLaListeNeDonneAucunMessage() {
