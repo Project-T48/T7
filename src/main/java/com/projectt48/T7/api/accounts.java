@@ -109,7 +109,7 @@ public final class accounts {
         session.renewalToken(text(user, "renewalToken"));
 
         final String profile = text(user, "model");
-        if (profile == null) return result.failure("profileMissing");
+        if (profile == null) return result.failure(PROFILE_MISSING);
         return result.success(new Gson().fromJson(profile, modelUserExtra.class));
     }
 
@@ -171,6 +171,34 @@ public final class accounts {
         if (profile == null) return result.failure(serverResponse.REASON_UNREADABLE);
         return result.success(new Gson().fromJson(profile, modelUserExtra.class));
     }
+
+    /** The reason of an account T10 knows and whose profile HiF does not have ({@link #profile}, {@link #login}). */
+    public static final String PROFILE_MISSING = "profileMissing";
+
+    /**
+     * Creates again the profile of the open session's account, after {@link #profile()} answered {@link
+     * #PROFILE_MISSING}: HiF lost it (its base was recreated) while T10 keeps the account, which could then neither
+     * enter nor register again (HiF 2.0.0-beta-141). Nothing of the lost data comes back; an account that has its
+     * profile receives it, untouched.
+     *
+     * @param name the displayed name, required
+     * @return the profile, or the reason ({@code var} without a name, {@code identity} when this server is not the
+     *         master of the account, {@code session}, {@code network}, {@code http-404} on an older HiF...)
+     */
+    public result<modelUserExtra> recreateProfile(String name, @Nullable String signature, boolean read13Circles) {
+        final Map<String, String> parameters = new LinkedHashMap<>();
+        parameters.put("name", name);
+        parameters.put("signature", signature == null ? "" : signature);
+        parameters.put("read13Circle", String.valueOf(read13Circles));
+        final serverResponse response = transport.call(ROUTE_RECREATE_PROFILE, parameters);
+        if (!response.successful()) return result.failure(response.reason());
+        final String profile = readText(response.data(), "User", "model");
+        if (profile == null) return result.failure(serverResponse.REASON_UNREADABLE);
+        return result.success(new Gson().fromJson(profile, modelUserExtra.class));
+    }
+
+    /** The entry point that writes again a lost profile. */
+    public static final String ROUTE_RECREATE_PROFILE = "insertUserProfile";
 
     /** The entry point of the caller's profile. */
     public static final String ROUTE_PROFILE = "selectUserProfile";

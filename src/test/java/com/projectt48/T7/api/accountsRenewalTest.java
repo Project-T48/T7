@@ -108,6 +108,22 @@ public class accountsRenewalTest {
     }
 
     @Test
+    public void aLostProfileIsWrittenAgainWithTheTokenOfTheSession() {
+        final fakeServer server = new fakeServer().answer(accounts.ROUTE_RECREATE_PROFILE,
+                fakeServer.ok("\"User\":[{\"auth\":\"ok\",\"model\":\"{\\\"idUser\\\":\\\"g-1\\\"}\"}]"));
+        final fakeServer.memory session = new fakeServer.memory("t10s_abc", "t10r_one");
+
+        final result<com.projectt48.T6.model.modelUserExtra> profile =
+                new accounts(server.transport(session), session).recreateProfile("Ada", null, true);
+
+        assertTrue(profile.successful());
+        assertEquals("g-1", profile.value().getIdUser());
+        assertEquals("t10s_abc", server.requests.get(0).token());
+        assertEquals("the account is the one of the token: only what the person gave is sent",
+                java.util.Set.of("name", "signature", "read13Circle"), server.requests.get(0).form().keySet());
+    }
+
+    @Test
     public void unProfilAbsentEstDit() {
         final fakeServer server = new fakeServer().answer(accounts.ROUTE_PROFILE, fakeServer.refused("profileMissing"));
         final fakeServer.memory session = new fakeServer.memory("t10s_abc", null);
