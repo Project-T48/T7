@@ -67,7 +67,7 @@ public class EmergencyExodusRunTest {
             assertEquals(NEW, url);
             return new EmergencyExodusFlow.NewServer() {
                 @Override
-                public result<emergencyOffer> offer(List<String> file) {
+                public result<emergencyOffer> offer(List<String> file, boolean acceptExclusion) {
                     assertEquals(List.of("bi.r.th", "mo.v.e", "ro.ta.tion", "ca.r.d"), file);
                     return answer("offer", new emergencyOffer("hif1abc", 1, "digest", NEW, "keyC"));
                 }

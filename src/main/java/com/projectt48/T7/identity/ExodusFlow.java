@@ -61,7 +61,8 @@ public interface ExodusFlow {
 
     /** The new server, without session. */
     interface NewServer {
-        result<List<String>> arrive(List<String> identityFile);
+        /** @param acceptExclusion as for {@code identity.arrive} */
+        result<List<String>> arrive(List<String> identityFile, boolean acceptExclusion);
 
         result<List<String>> receive(List<String> export, String code, String password);
 
@@ -97,6 +98,13 @@ public interface ExodusFlow {
 
     /** The same, with the second-factor code of an account that has one (asked again by HiF at step 3). */
     void run(String newServer, String password, @Nullable String otp, String newPassword, Progress progress);
+
+    /**
+     * The same, for an account of the 13th circle that agreed to be excluded by the new server until the end of its tier:
+     * without that agreement step 2 fails with {@code identity.EXCLUDED} and nothing has left the old master.
+     */
+    void run(String newServer, String password, @Nullable String otp, String newPassword, boolean acceptExclusion,
+             Progress progress);
 
     /** Step 6 only: the kept move to its server. */
     void finish(ExodusMove move, Progress progress);

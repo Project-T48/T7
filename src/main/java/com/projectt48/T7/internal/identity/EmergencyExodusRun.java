@@ -32,6 +32,12 @@ public final class EmergencyExodusRun implements EmergencyExodusFlow {
 
     @Override
     public void run(String server, String email, String password, @Nullable String name, Progress progress) {
+        run(server, email, password, name, false, progress);
+    }
+
+    @Override
+    public void run(String server, String email, String password, @Nullable String name, boolean acceptExclusion,
+                    Progress progress) {
         final @Nullable Ark kept = keeper.kept();
         if (kept == null || !ArkRules.complete(kept)) {
             progress.failed(Step.OFFER, NO_KEPT);
@@ -40,7 +46,7 @@ public final class EmergencyExodusRun implements EmergencyExodusFlow {
         final List<String> file = ArkRules.file(kept);
         final NewServer target = servers.apply(server);
         progress.step(Step.OFFER);
-        final result<emergencyOffer> offer = target.offer(file);
+        final result<emergencyOffer> offer = target.offer(file, acceptExclusion);
         if (!succeeded(offer)) {
             if (tookOver(server, kept, reason(offer), progress)) return;
             progress.failed(Step.OFFER, reason(offer));

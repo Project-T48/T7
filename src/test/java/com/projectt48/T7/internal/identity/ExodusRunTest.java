@@ -35,6 +35,7 @@ public class ExodusRunTest {
     private @Nullable String failReason;
     private @Nullable String newServerAsked;
     private @Nullable String otpSent;
+    private boolean accepted;
     private ExodusFlow flow;
 
     @Before
@@ -70,7 +71,8 @@ public class ExodusRunTest {
             newServerAsked = url;
             return new ExodusFlow.NewServer() {
                 @Override
-                public result<List<String>> arrive(List<String> identityFile) {
+                public result<List<String>> arrive(List<String> identityFile, boolean acceptExclusion) {
+                    accepted = acceptExclusion;
                     assertEquals(List.of("bi.r.th"), identityFile);
                     return answer("B:identity", List.of("to.k.en"));
                 }
@@ -131,6 +133,21 @@ public class ExodusRunTest {
                 "done https://b.hif.test/"), seen);
         assertEquals("https://b.hif.test/", newServerAsked);
         assertNull(kept());
+    }
+
+    @Test
+    public void anExclusionOnTheNewServerStopsAtStepTwoUntilTheAccountAgrees() {
+        failAt = "B:identity";
+        failReason = "excluded:1798761600000";
+        flow.run("https://b.hif.test/", "ancien12", "nouveau12", progress);
+        assertEquals("nothing left the old master", Arrays.asList("A:identity", "B:identity"), calls);
+        assertEquals("failed TOKEN excluded:1798761600000", seen.get(seen.size() - 1));
+        assertFalse(accepted);
+
+        failAt = null;
+        flow.run("https://b.hif.test/", "ancien12", null, "nouveau12", true, progress);
+        assertTrue(accepted);
+        assertEquals("done https://b.hif.test/", seen.get(seen.size() - 1));
     }
 
     @Test

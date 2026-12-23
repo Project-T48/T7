@@ -126,6 +126,7 @@ public class identityTest {
         final identity identity = new identity(server.transport(session), session);
 
         assertEquals(List.of("to.k.en"), identity.arrive(List.of("bi.r.th")).value());
+        assertEquals("false", server.requests.get(0).form().get("acceptExclusion"));
         assertEquals(List.of("re.ce.ipt"), identity.receive(List.of("ex.p.ort"), "K7Q2M9XA", "nouveau12").value());
         assertEquals("export", server.requests.get(1).form().get("step"));
         assertEquals("K7Q2M9XA", server.requests.get(1).form().get("code"));
@@ -134,6 +135,14 @@ public class identityTest {
         assertEquals("move", server.requests.get(2).form().get("step"));
         // nothing of a session is sent to the new server
         assertNull(server.requests.get(0).token());
+    }
+
+    @Test
+    public void theRefusalOfAServerThatWouldExcludeTheAccountSaysUntilWhen() {
+        assertEquals(1798761600000L, identity.excludedUntil("excluded:1798761600000"));
+        assertEquals(0, identity.excludedUntil("excluded:"));
+        assertEquals("the plain reason of a refused call", 0, identity.excludedUntil("excluded"));
+        assertEquals(0, identity.excludedUntil(null));
     }
 
     @Test

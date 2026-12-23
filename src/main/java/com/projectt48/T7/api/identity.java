@@ -218,10 +218,13 @@ public final class identity {
      * chain, the documents of keys, the last card); gives what the device signs. Failure reasons: {@code selfMaster},
      * {@code noDevice} (the card lists no device of this account: no emergency with it), {@code server_full},
      * {@code server_busy}, {@link #DOCUMENT_REFUSED} and a reason ({@code INCOMPATIBLE}: another major version),
-     * {@code identity}.
+     * {@code identity}, {@link #EXCLUDED} and a date (see there).
+     *
+     * @param acceptExclusion the account agreed to be excluded there until the end of its tier
      */
-    public result<emergencyOffer> emergencyOffer(List<String> kept) {
-        final serverResponse response = transport.call("identityEmergency", Map.of("step", "identity", "documents", array(kept)));
+    public result<emergencyOffer> emergencyOffer(List<String> kept, boolean acceptExclusion) {
+        final serverResponse response = transport.call("identityEmergency", Map.of("step", "identity", "documents", array(kept),
+                "acceptExclusion", String.valueOf(acceptExclusion)));
         if (!response.successful()) return result.failure(response.reason());
         final JsonObject offer = reader.firstObject(response.data(), "Migration");
         if (offer == null) return result.failure(serverResponse.REASON_UNREADABLE);
@@ -233,6 +236,11 @@ public final class identity {
             return result.failure(serverResponse.REASON_UNREADABLE);
         }
         return result.success(new emergencyOffer(id, offer.get("version").getAsLong(), basis, origin, key));
+    }
+
+    /** {@link #emergencyOffer(List, boolean)} without the account's agreement. */
+    public result<emergencyOffer> emergencyOffer(List<String> kept) {
+        return emergencyOffer(kept, false);
     }
 
     /**
@@ -393,10 +401,36 @@ public final class identity {
     /**
      * Step 2, on the new server, no session: the identity file of the old master; gives the migration token. Failure
      * reasons: {@code selfMaster}, {@code server_full}, {@code server_busy}, {@link #DOCUMENT_REFUSED} and a reason,
-     * {@code identity}.
+     * {@code identity}, {@link #EXCLUDED} and a date (see there).
+     *
+     * @param acceptExclusion the account agreed to be excluded there until the end of its tier
      */
+    public result<List<String>> arrive(List<String> identityFile, boolean acceptExclusion) {
+        return documents(transport.call("identityArrive", Map.of("step", "identity", "documents", array(identityFile),
+                "acceptExclusion", String.valueOf(acceptExclusion))));
+    }
+
+    /** {@link #arrive(List, boolean)} without the account's agreement. */
     public result<List<String>> arrive(List<String> identityFile) {
-        return documents(transport.call("identityArrive", Map.of("step", "identity", "documents", array(identityFile))));
+        return arrive(identityFile, false);
+    }
+
+    /**
+     * An account of the 13th circle asked to move to a server that did not turn the system of the banished on (HiF
+     * 2.0.0-beta-153, UNDERGROUND.md §6.7): its tier follows it, it would be excluded there. Followed by the end of the
+     * tier in milliseconds ({@link #excludedUntil}). Nothing left the current server; to ask the account, then to call
+     * again with its agreement.
+     */
+    public static final String EXCLUDED = "excluded:";
+
+    /** The end of the exclusion a refusal {@link #EXCLUDED} announces, 0 for any other reason. */
+    public static long excludedUntil(@Nullable String reason) {
+        if (reason == null || !reason.startsWith(EXCLUDED)) return 0;
+        try {
+            return Long.parseLong(reason.substring(EXCLUDED.length()));
+        } catch (NumberFormatException unreadable) {
+            return 0;
+        }
     }
 
     /**

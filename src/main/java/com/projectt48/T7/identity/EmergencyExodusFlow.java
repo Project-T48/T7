@@ -47,7 +47,8 @@ public interface EmergencyExodusFlow {
 
     /** The server that will be the master, without session. */
     interface NewServer {
-        result<emergencyOffer> offer(List<String> kept);
+        /** @param acceptExclusion as for {@code identity.emergencyOffer} */
+        result<emergencyOffer> offer(List<String> kept, boolean acceptExclusion);
 
         result<List<String>> emergency(List<String> kept, emergencyOffer offer, meshDocument.key device,
                                        @Nullable String copy, String email, String password, @Nullable String name);
@@ -71,4 +72,10 @@ public interface EmergencyExodusFlow {
 
     /** Runs the Emergency Exodus towards {@code server}; blocks. */
     void run(String server, String email, String password, @Nullable String name, Progress progress);
+
+    /**
+     * The same, for an account of the 13th circle that agreed to be excluded by that server until the end of its tier:
+     * without that agreement the offer fails with {@code identity.EXCLUDED}.
+     */
+    void run(String server, String email, String password, @Nullable String name, boolean acceptExclusion, Progress progress);
 }

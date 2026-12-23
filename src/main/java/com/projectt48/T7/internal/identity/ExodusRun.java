@@ -41,6 +41,12 @@ public final class ExodusRun implements ExodusFlow {
 
     @Override
     public void run(String newServer, String password, @Nullable String otp, String newPassword, Progress progress) {
+        run(newServer, password, otp, newPassword, false, progress);
+    }
+
+    @Override
+    public void run(String newServer, String password, @Nullable String otp, String newPassword, boolean acceptExclusion,
+                    Progress progress) {
         // a move kept (step 6 left), or a receipt kept from an attempt whose step 5 got no answer: only what is left
         // is asked, nothing before it, to the server it was for
         if (resume(progress)) return;
@@ -53,7 +59,7 @@ public final class ExodusRun implements ExodusFlow {
             return;
         }
         progress.step(Step.TOKEN);
-        final result<List<String>> token = target.arrive(identityFile.value());
+        final result<List<String>> token = target.arrive(identityFile.value(), acceptExclusion);
         if (!succeeded(token)) {
             progress.failed(Step.TOKEN, reason(token));
             return;
