@@ -1,5 +1,7 @@
 package com.projectt48.T7.internal.account;
 
+import com.projectt48.T6.model.modelGroup;
+import com.projectt48.T7.account.SpaceRights;
 import com.projectt48.T6.model.modelCircle;
 import com.projectt48.T6.model.modelCircleRights;
 import com.projectt48.T6.model.modelUserWs;
@@ -152,6 +154,11 @@ public final class AccountLedger implements AccountState {
     @Override
     public CircleRule rule(UserDirectory users, @Nullable String idUser) {
         return new CircleTable(users.await(idUser), keeper.circles(), rightsOf(idUser));
+    }
+
+    @Override
+    public CircleRule ruleIn(UserDirectory users, @Nullable String idUser, @Nullable modelGroup group) {
+        return new CircleTable(users.await(idUser), keeper.circles(), SpaceRights.in(rightsOf(idUser), idUser, group));
     }
 
     @Override

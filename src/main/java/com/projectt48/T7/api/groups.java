@@ -344,6 +344,16 @@ public final class groups {
     }
 
     /**
+     * The other account of the conversation is in the 13th circle, where it only reads it: {@code idUser} lets it write
+     * ({@code open}), or no longer (HiF UNDERGROUND.md §6.4, owner 2026-12-23). It may change its mind at any time; each
+     * stay starts locked. The outcome is {@code writingOpened} or {@code writingClosed}; {@code none} when the other
+     * account is not, or no longer, in the 13th circle.
+     */
+    public result<conversationOpening> letWrite(String idUser, String idGroup, boolean open) {
+        return answerConversation(idUser, idGroup, open ? "openWriting" : "closeWriting");
+    }
+
+    /**
      * The requests of conversations of {@code idUser}: those waiting for its answer, those it sent that wait, and its
      * refused ones while it must still wait ({@code retryAt}). The newest first.
      */

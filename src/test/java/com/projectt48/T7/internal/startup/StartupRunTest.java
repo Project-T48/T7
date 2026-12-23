@@ -159,6 +159,11 @@ public class StartupRunTest {
         }
 
         @Override
+        public CircleRule ruleIn(UserDirectory users, @Nullable String idUser, @Nullable modelGroup group) {
+            throw new AssertionError();
+        }
+
+        @Override
         public long timeDisplayOf(UserDirectory users, @Nullable String idUser) {
             throw new AssertionError();
         }

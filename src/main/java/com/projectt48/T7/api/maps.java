@@ -53,6 +53,8 @@ public final class maps {
 
     /** The group is read only: its creator entered the Underground (HiF UNDERGROUND.md §6.4). */
     public static final String REASON_GROUP_FROZEN = serverResponse.REASON_GROUP_FROZEN;
+    /** The conversation is only read by this account, in the 13th circle ({@link serverResponse#REASON_CONVERSATION_LOCKED}). */
+    public static final String REASON_CONVERSATION_LOCKED = serverResponse.REASON_CONVERSATION_LOCKED;
     /** The rights could not be read: try again later. */
     public static final String REASON_RIGHTS = "rights";
 

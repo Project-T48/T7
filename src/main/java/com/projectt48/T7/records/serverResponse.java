@@ -50,6 +50,11 @@ public record serverResponse(boolean successful, @Nullable String reason, @Nulla
      * UNDERGROUND.md §6.4); {@code modelGroup.isFrozen()} says it before the call.
      */
     public static final String REASON_GROUP_FROZEN = "groupFrozen";
+    /**
+     * The account is in the 13th circle and the other one of the conversation did not let it write: it only reads there
+     * (HiF UNDERGROUND.md §6.4, HiF 2.0.0-beta-151).
+     */
+    public static final String REASON_CONVERSATION_LOCKED = "conversationLocked";
 
     /**
      * Refusal of HiF 2.0.0-beta-144: the account is excluded from the whole HiF until the end of its last tier (HiF

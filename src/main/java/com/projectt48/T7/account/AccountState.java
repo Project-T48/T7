@@ -1,5 +1,6 @@
 package com.projectt48.T7.account;
 
+import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelCircle;
 import com.projectt48.T6.model.modelCircleRights;
 import com.projectt48.T7.api.clientT7;
@@ -90,6 +91,12 @@ public interface AccountState {
      * The profile is asked of {@code users} (and fetched when unknown).
      */
     CircleRule rule(UserDirectory users, @Nullable String idUser);
+
+    /**
+     * The same in this group: in its own personal space, the account logged in has the rights of the Masters
+     * ({@link SpaceRights}).
+     */
+    CircleRule ruleIn(UserDirectory users, @Nullable String idUser, @Nullable modelGroup group);
 
     /**
      * How long an author's messages show, as {@link CircleRule#timeDisplay()}, without reading the catalogue: each row

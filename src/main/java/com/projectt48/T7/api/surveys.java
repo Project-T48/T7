@@ -56,6 +56,8 @@ public final class surveys {
 
     /** The group is read only: its creator entered the Underground (HiF UNDERGROUND.md §6.4). */
     public static final String REASON_GROUP_FROZEN = com.projectt48.T7.records.serverResponse.REASON_GROUP_FROZEN;
+    /** The conversation is only read by this account, in the 13th circle ({@link com.projectt48.T7.records.serverResponse#REASON_CONVERSATION_LOCKED}). */
+    public static final String REASON_CONVERSATION_LOCKED = com.projectt48.T7.records.serverResponse.REASON_CONVERSATION_LOCKED;
     /** This account has already answered: an answer is final. */
     public static final String REASON_ANSWERED = "exist";
     /** The results are not visible to this account (yet). */

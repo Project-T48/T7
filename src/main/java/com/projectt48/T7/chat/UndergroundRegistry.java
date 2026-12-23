@@ -46,13 +46,10 @@ public interface UndergroundRegistry {
         return UndergroundRights.of(inLastTier(idUser));
     }
 
-    /**
-     * Will the other account of this conversation only read it later? It is in the 13th circle and {@code viewer} is not:
-     * the conversation goes on, its messages wait for the exit (HiF UNDERGROUND.md §6.4).
-     */
-    default boolean readLater(@Nullable modelGroup group, @Nullable String viewer) {
-        if (group == null || viewer == null || !group.isConversation() || inLastTier(viewer)) return false;
-        return inLastTier(group.conversationPartner(viewer));
+    /** Where {@code viewer} stands in this group: something to say only in a conversation with the 13th circle. */
+    default ConversationSide conversationSide(@Nullable modelGroup group, @Nullable String viewer) {
+        if (group == null || viewer == null || !group.isConversation()) return ConversationSide.ORDINARY;
+        return ConversationSide.of(group, inLastTier(viewer), inLastTier(group.conversationPartner(viewer)));
     }
 
     /** Forgets every report: the session changes account. */

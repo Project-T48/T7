@@ -1,5 +1,7 @@
 package com.projectt48.T7.internal.chat;
 
+import com.projectt48.T6.enums.enumConversationWriting;
+import com.projectt48.T7.chat.ConversationSide;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
@@ -119,15 +121,25 @@ public class UndergroundTableTest {
     }
 
     @Test
-    public void aConversationWithAnAccountOfTheLastTierIsReadLater() {
+    public void theOtherOneOfAConversationLetsTheThirteenthCircleWrite() {
         final modelGroup talk = new modelGroup();
         talk.setConversation("bob", "alice");
-        assertFalse(registry.readLater(talk, "bob"));
+        assertEquals(ConversationSide.ORDINARY, registry.conversationSide(talk, "bob"));
         registry.put(report("alice", 4, now - HOUR));
-        assertTrue(registry.readLater(talk, "bob"));
-        assertFalse("alice does not write there", registry.readLater(talk, "alice"));
-        assertFalse(registry.readLater(new modelGroup(), "bob"));
+        assertEquals("locked by default", ConversationSide.ONLY_READS, registry.conversationSide(talk, "alice"));
+        talk.setConversationWriting(enumConversationWriting.locked);
+        assertEquals(ConversationSide.MAY_OPEN, registry.conversationSide(talk, "bob"));
+        assertEquals(ConversationSide.ONLY_READS, registry.conversationSide(talk, "alice"));
+        assertFalse(registry.conversationSide(talk, "alice").writes());
+        talk.setConversationWriting(enumConversationWriting.opened);
+        assertEquals(ConversationSide.MAY_CLOSE, registry.conversationSide(talk, "bob"));
+        assertEquals(ConversationSide.LET_WRITE, registry.conversationSide(talk, "alice"));
+        assertTrue(registry.conversationSide(talk, "alice").writes());
+        assertEquals(ConversationSide.ORDINARY, registry.conversationSide(null, "bob"));
+        assertEquals(ConversationSide.ORDINARY, registry.conversationSide(new modelGroup(), "alice"));
+        registry.put(report("bob", 4, now - HOUR));
+        assertEquals("two banished talk freely", ConversationSide.ORDINARY, registry.conversationSide(talk, "alice"));
         now += 180 * 24 * HOUR;
-        assertFalse("she came out", registry.readLater(talk, "bob"));
+        assertEquals("the stay ended", ConversationSide.ORDINARY, registry.conversationSide(talk, "alice"));
     }
 }
