@@ -177,7 +177,7 @@ public class ApiSurfaceTest {
                 com.projectt48.T7.chat.MessageExpiry.create(id -> new com.projectt48.T7.chat.MessageExpiry.Limit(1, true),
                         Clock.system(Journal.SILENT)),
                 com.projectt48.T7.chat.GroupRegistry.create(),
-                com.projectt48.T7.chat.OstracismRegistry.create(Clock.system(Journal.SILENT)),
+                com.projectt48.T7.chat.UndergroundRegistry.create(Clock.system(Journal.SILENT)),
                 com.projectt48.T7.chat.UserDirectory.create(new com.projectt48.T7.chat.UserDirectory.Requester() {
                     @Override
                     public boolean canRequest() {

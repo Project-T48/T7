@@ -69,6 +69,9 @@ public final class events {
     public static final String REASON_ACCESS = "access";
     /** The thirteenth circle keeps this account and the organiser (or the member) apart. */
     public static final String REASON_CIRCLE13 = serverResponse.REASON_CIRCLE13;
+
+    /** The group is read only: its creator entered the Underground (HiF UNDERGROUND.md §6.4). */
+    public static final String REASON_GROUP_FROZEN = serverResponse.REASON_GROUP_FROZEN;
     /** The event is over. */
     public static final String REASON_PAST = "past";
     /**

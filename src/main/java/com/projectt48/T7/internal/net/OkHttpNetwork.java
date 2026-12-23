@@ -281,7 +281,8 @@ public final class OkHttpNetwork implements Network {
     private httpCall.httpResponse execute(OkHttpClient client, Request request) {
         try (Response response = client.newCall(request).execute()) {
             // the body is read inside the try: outside it, the connection is already back in the pool
-            return new httpCall.httpResponse(response.code(), response.body().string(), response.header("Retry-After"));
+            return new httpCall.httpResponse(response.code(), response.body().string(), response.header("Retry-After"),
+                    response.header(ContentsWatch.HEADER));
         } catch (IOException | RuntimeException e) {
             // a cut network is an ordinary case: T7 gets an answer, the journal gets the exception
             failed(request, e);

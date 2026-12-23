@@ -8,7 +8,7 @@ package com.projectt48.T7.records;
  *                {@code waitRetry}, {@code refused}, {@code withdrawn}, {@code ended}, {@code none}, {@code self},
  *                {@code circle13}. Invitation: {@code invited}, {@code alreadyInvited}, {@code accepted},
  *                {@code member}, {@code banned}, {@code waitRetry}, {@code refused}, {@code withdrawn},
- *                {@code notCreator}, {@code full}, {@code level}, {@code none}, {@code self}, {@code circle13}. Both:
+ *                {@code notCreator}, {@code full}, {@code level}, {@code none}, {@code self}, {@code circle13}, {@code groupFrozen}. Both:
  *                {@code busy} (too many requests in a short time, HiF DEFENSE.md: wait until {@code retryAt})
  * @param retryAt after a refusal or a {@code busy}, from when the same account may ask again (milliseconds since the
  *                epoch); 0 otherwise

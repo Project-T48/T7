@@ -11,19 +11,21 @@ import com.projectt48.T6.model.modelReportedUser;
 import org.junit.Test;
 
 import java.util.Arrays;
-import com.projectt48.T7.chat.OstracismRegistry;
+import com.projectt48.T6.model.modelGroup;
+import com.projectt48.T7.chat.UndergroundRights;
+import com.projectt48.T7.chat.UndergroundRegistry;
 
 /**
- * The banishments of the 13th circle as HiF decided them: who is banished, and until when. The clock is the test's.
+ * The tiers as HiF decided them: who is in the last one, the 13th circle, and until when. The clock is the test's.
  *
  * <p>T8 {@code session.ReportRegistryTest} before phase 2 of HiF T8-VERS-T7.md.
  */
-public class OstracismTableTest {
+public class UndergroundTableTest {
 
     private static final long HOUR = 3_600_000L;
 
     private long now = 1_000_000 * HOUR;
-    private final OstracismRegistry registry = new OstracismTable(() -> now);
+    private final UndergroundRegistry registry = new UndergroundTable(() -> now);
 
     /** An account as HiF gives it: among four tiers, the one it reached at {@code since}, and the end HiF decided. */
     private static modelReportedUser report(String idUser, int tier, long since) {
@@ -40,7 +42,7 @@ public class OstracismTableTest {
 
     @Test
     public void unUtilisateurSansSignalementN_estPasExpulse() {
-        assertFalse(registry.isSuspended("alice"));
+        assertFalse(registry.inLastTier("alice"));
         assertNull(registry.find("alice"));
     }
 
@@ -49,17 +51,17 @@ public class OstracismTableTest {
         for (int tier = 1; tier <= 3; tier++) {
             registry.put(report("alice", tier, now - HOUR));
             assertTrue(registry.find("alice").isHeldAt(now));
-            assertFalse("among the fallen, the account still reads and writes", registry.isSuspended("alice"));
+            assertFalse("among the fallen, the account still reads and writes", registry.inLastTier("alice"));
         }
     }
 
     @Test
     public void theLastTierSuspendsUntilItsEnd() {
         registry.put(report("alice", 4, now - 179 * 24 * HOUR));
-        assertTrue(registry.isSuspended("alice"));
+        assertTrue(registry.inLastTier("alice"));
 
         now += 25 * HOUR;
-        assertFalse(registry.isSuspended("alice"));
+        assertFalse(registry.inLastTier("alice"));
         assertFalse(registry.find("alice").isHeldAt(now));
     }
 
@@ -80,14 +82,14 @@ public class OstracismTableTest {
         registry.replaceAll(Arrays.asList(report("bob", 4, now)));
 
         assertNull(registry.find("alice"));
-        assertTrue(registry.isSuspended("bob"));
+        assertTrue(registry.inLastTier("bob"));
     }
 
     @Test
     public void replaceAllAvecUneListeNulleNeChangeRien() {
         registry.put(report("alice", 4, now));
         registry.replaceAll(null);
-        assertTrue(registry.isSuspended("alice"));
+        assertTrue(registry.inLastTier("alice"));
     }
 
     @Test
@@ -96,14 +98,36 @@ public class OstracismTableTest {
         registry.put(report("alice", 4, now));
 
         assertNull(registry.find(null));
-        assertFalse(registry.isSuspended(null));
-        assertTrue(registry.isSuspended("alice"));
+        assertFalse(registry.inLastTier(null));
+        assertTrue(registry.inLastTier("alice"));
     }
 
     @Test
     public void clearOublieTousLesSignalements() {
         registry.put(report("alice", 4, now));
         registry.clear();
-        assertFalse(registry.isSuspended("alice"));
+        assertFalse(registry.inLastTier("alice"));
+    }
+
+    @Test
+    public void theUndergroundLeavesNeitherVoteNorReportNorPurchase() {
+        registry.put(report("alice", 4, now - HOUR));
+        registry.put(report("carol", 3, now - HOUR));
+        assertEquals(new UndergroundRights(false, false, false, false, false), registry.rights("alice"));
+        assertEquals("a temporary tier separates nobody", UndergroundRights.of(false), registry.rights("carol"));
+        assertTrue(registry.rights("bob").votes());
+    }
+
+    @Test
+    public void aConversationWithAnAccountOfTheLastTierIsReadLater() {
+        final modelGroup talk = new modelGroup();
+        talk.setConversation("bob", "alice");
+        assertFalse(registry.readLater(talk, "bob"));
+        registry.put(report("alice", 4, now - HOUR));
+        assertTrue(registry.readLater(talk, "bob"));
+        assertFalse("alice does not write there", registry.readLater(talk, "alice"));
+        assertFalse(registry.readLater(new modelGroup(), "bob"));
+        now += 180 * 24 * HOUR;
+        assertFalse("she came out", registry.readLater(talk, "bob"));
     }
 }

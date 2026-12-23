@@ -53,6 +53,9 @@ public final class surveys {
     public static final String REASON_CLOSED = "closed";
     /** The thirteenth circle keeps this account and the author of the survey apart. */
     public static final String REASON_CIRCLE13 = com.projectt48.T7.records.serverResponse.REASON_CIRCLE13;
+
+    /** The group is read only: its creator entered the Underground (HiF UNDERGROUND.md §6.4). */
+    public static final String REASON_GROUP_FROZEN = com.projectt48.T7.records.serverResponse.REASON_GROUP_FROZEN;
     /** This account has already answered: an answer is final. */
     public static final String REASON_ANSWERED = "exist";
     /** The results are not visible to this account (yet). */

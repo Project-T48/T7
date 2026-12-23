@@ -110,15 +110,20 @@ public interface httpCall {
      * @param code       the HTTP status, or {@code 0} when the request did not get an answer
      * @param body       the body of the answer, {@code null} when the network failed
      * @param retryAfter the {@code Retry-After} header of the answer, when there is one
+     * @param contents   the side of the account as HiF says it ({@link ContentsWatch#HEADER}), when it does
      */
-    record httpResponse(int code, @Nullable String body, @Nullable String retryAfter) {
+    record httpResponse(int code, @Nullable String body, @Nullable String retryAfter, @Nullable String contents) {
+
+        public httpResponse(int code, @Nullable String body, @Nullable String retryAfter) {
+            this(code, body, retryAfter, null);
+        }
 
         public httpResponse(int code, @Nullable String body) {
             this(code, body, null);
         }
 
         public static httpResponse networkError() {
-            return new httpResponse(0, null, null);
+            return new httpResponse(0, null);
         }
 
         public boolean networkDown() {

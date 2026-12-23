@@ -3,6 +3,7 @@
  */
 package com.projectt48.T7.api;
 
+import com.projectt48.T7.internal.net.ContentsWatch;
 import com.projectt48.T7.internal.net.ExclusionWatch;
 import com.projectt48.T6.enums.enumAlertType;
 import com.projectt48.T6.model.modelAlertSubscription;
@@ -204,6 +205,8 @@ public final class stream {
                     if (versions != null) versions.streamClosed(code, reason);
                     final ExclusionWatch excluded = exclusion;
                     if (excluded != null) excluded.streamClosed(code, reason);
+                    final ContentsWatch sides = contents;
+                    if (sides != null) sides.streamClosed(code, reason);
                     if (closedForSession(code, reason)) {
                         switch (renewAfterRefusal(presented)) {
                             case RENEWED, UNAVAILABLE -> listener.onClose(CLOSE_RETRY, REASON_RENEWED);
@@ -287,6 +290,13 @@ public final class stream {
 
     void exclusion(ExclusionWatch watched) {
         this.exclusion = watched;
+    }
+
+    /** Where the stream tells that HiF closed it because the account changed sides; set once by the client. */
+    private volatile @Nullable ContentsWatch contents;
+
+    void contents(ContentsWatch watched) {
+        this.contents = watched;
     }
 
     void origin(origin watched) {

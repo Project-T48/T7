@@ -1,7 +1,7 @@
 package com.projectt48.T7.internal.chat;
 
 import com.projectt48.T6.model.modelReportedUser;
-import com.projectt48.T7.chat.OstracismRegistry;
+import com.projectt48.T7.chat.UndergroundRegistry;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
@@ -9,15 +9,15 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.LongSupplier;
 
 /**
- * The {@link OstracismRegistry}: a copy at each write (they are rare) keeps the walks safe from concurrent changes, and
+ * The {@link UndergroundRegistry}: a copy at each write (they are rare) keeps the walks safe from concurrent changes, and
  * the writes that compose (replace, add while removing the old entry) take the list's lock.
  */
-public final class OstracismTable implements OstracismRegistry {
+public final class UndergroundTable implements UndergroundRegistry {
 
     private final CopyOnWriteArrayList<modelReportedUser> reports = new CopyOnWriteArrayList<>();
     private final LongSupplier clockMs;
 
-    public OstracismTable(LongSupplier clockMs) {
+    public UndergroundTable(LongSupplier clockMs) {
         this.clockMs = clockMs;
     }
 
@@ -52,7 +52,7 @@ public final class OstracismTable implements OstracismRegistry {
     }
 
     @Override
-    public boolean isSuspended(@Nullable String idUser) {
+    public boolean inLastTier(@Nullable String idUser) {
         final modelReportedUser report = find(idUser);
         return report != null && report.isBannedAt(clockMs.getAsLong());
     }

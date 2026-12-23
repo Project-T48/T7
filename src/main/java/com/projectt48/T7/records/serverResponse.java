@@ -40,11 +40,16 @@ public record serverResponse(boolean successful, @Nullable String reason, @Nulla
     public static final String REASON_UNREADABLE = "unreadable";
 
     /**
-     * Refusal of HiF 2.0.0-beta-20: the thirteenth circle keeps the two accounts apart (a banished account only reads and
-     * writes with the banished accounts and those that chose to see the thirteenth circle). Given for a vote, a report,
-     * a group to join and a survey to answer.
+     * Refusal of HiF: the two accounts are on either side of the Underground, or the 13th circle does not allow it (a vote,
+     * a report, a purchase, a protected group: {@code chat.UndergroundRights}).
      */
     public static final String REASON_CIRCLE13 = "circle13";
+
+    /**
+     * Refusal of HiF 2.0.0-beta-147: the group is read only for everyone, its creator having entered the Underground (HiF
+     * UNDERGROUND.md §6.4); {@code modelGroup.isFrozen()} says it before the call.
+     */
+    public static final String REASON_GROUP_FROZEN = "groupFrozen";
 
     /**
      * Refusal of HiF 2.0.0-beta-144: the account is excluded from the whole HiF until the end of its last tier (HiF

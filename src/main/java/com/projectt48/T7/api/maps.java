@@ -50,6 +50,9 @@ public final class maps {
     public static final String REASON_NONE = "none";
     /** The thirteenth circle keeps this account and the sender apart. */
     public static final String REASON_CIRCLE13 = serverResponse.REASON_CIRCLE13;
+
+    /** The group is read only: its creator entered the Underground (HiF UNDERGROUND.md §6.4). */
+    public static final String REASON_GROUP_FROZEN = serverResponse.REASON_GROUP_FROZEN;
     /** The rights could not be read: try again later. */
     public static final String REASON_RIGHTS = "rights";
 
