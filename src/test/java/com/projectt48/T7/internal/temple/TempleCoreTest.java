@@ -363,6 +363,15 @@ public class TempleCoreTest {
     }
 
     @Test
+    public void anExcludedAccountIsSentToTheLoginAndNothingIsTriedAgain() {
+        establish();
+        wire.last().onClose(4403, "excluded:9000");
+        assertTrue(reconnect.calls.contains("stop"));
+        assertTrue(host.calls.toString(), host.calls.containsAll(List.of("ended normalExitWs", "closing", "closed", "sessionLost")));
+        assertFalse(session.isRetrying());
+    }
+
+    @Test
     public void maintenanceWaitsAsLongAsTheTempleSaid() {
         establish();
         wire.retryAfterMs = 45_000;

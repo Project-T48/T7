@@ -111,7 +111,8 @@ public final class StartupRun implements Startup {
     }
 
     public static boolean sessionLost(@Nullable String reason) {
-        return serverResponse.REASON_SESSION.equals(reason);
+        // an account excluded from this HiF has no session there either (HiF UNDERGROUND.md §6.1)
+        return serverResponse.REASON_SESSION.equals(reason) || serverResponse.REASON_EXCLUDED.equals(reason);
     }
 
     @Override

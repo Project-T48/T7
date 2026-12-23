@@ -284,6 +284,9 @@ public final class transport {
             // another server than the one meant (HiF OriginFilter): never read as this server's answer
             return incident(path, serverResponse.REASON_WRONG_SERVER, response.body());
         }
+        if (ExclusionWatch.refused(response.code(), response.body()) >= 0) {
+            return incident(path, serverResponse.REASON_EXCLUDED, response.body());
+        }
         if (response.code() == 429 && response.body() != null
                 && serverResponse.REASON_BUSY.equals(response.body().strip())) {
             // HiF's door counts every call of an account (Aegis, HiF DEFENSE.md §7): the host waits and calls again;

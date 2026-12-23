@@ -47,6 +47,12 @@ public record serverResponse(boolean successful, @Nullable String reason, @Nulla
     public static final String REASON_CIRCLE13 = "circle13";
 
     /**
+     * Refusal of HiF 2.0.0-beta-144: the account is excluded from the whole HiF until the end of its last tier (HiF
+     * UNDERGROUND.md §6.1); {@code clientT7.exclusion().until()} says when. A new login changes nothing before.
+     */
+    public static final String REASON_EXCLUDED = "excluded";
+
+    /**
      * Refusal of HiF 2.0.0-beta-115 (Aegis, HiF DEFENSE.md): too many searches or group creations in a short time from
      * this account; the host says « try again in a moment ». A request between two accounts gives instead the outcome
      * {@code busy} with its {@code retryAt}. Since HiF 2.0.0-beta-119 also any call over the limit of every call of an

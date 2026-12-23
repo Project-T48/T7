@@ -3,6 +3,7 @@
  */
 package com.projectt48.T7.api;
 
+import com.projectt48.T7.internal.net.ExclusionWatch;
 import com.projectt48.T7.interfaces.incidentListener;
 import com.projectt48.T7.interfaces.sessionStorage;
 import com.projectt48.T7.internal.net.OkHttpNetwork;
@@ -48,6 +49,8 @@ public final class clientT7 {
     private final maintenance maintenance = new maintenance();
     private final obsolete obsolete = new obsolete();
     private final origin origin = new origin();
+    private final ExclusionWatch excluded = new ExclusionWatch();
+    private final exclusion exclusion = new exclusion(excluded);
 
     /**
      * The client of the Sanctuary: its stream is watched closely ({@link Network.Liveness#ACTIVE}).
@@ -73,12 +76,13 @@ public final class clientT7 {
         this.baseUrl = baseUrl;
         this.session = session;
         this.network = network;
-        this.transport = new transport(baseUrl, session, maintenance.watch(obsolete.watch(origin.watch(network))));
+        this.transport = new transport(baseUrl, session, excluded.watch(maintenance.watch(obsolete.watch(origin.watch(network)))));
         this.accounts = new accounts(this.transport, session);
         this.stream = new stream(wsAddress(baseUrl), session, wsNetwork, this.transport);
         this.stream.maintenance(maintenance);
         this.stream.obsolete(obsolete);
         this.stream.origin(origin);
+        this.stream.exclusion(excluded);
         this.groups = new groups(this.transport);
         this.people = new people(this.transport);
         this.surveys = new surveys(this.transport);
@@ -185,6 +189,11 @@ public final class clientT7 {
      */
     public origin origin() {
         return origin;
+    }
+
+    /** The exclusion of the account from this HiF, when its last tier leads there: until when. */
+    public exclusion exclusion() {
+        return exclusion;
     }
 
     /**

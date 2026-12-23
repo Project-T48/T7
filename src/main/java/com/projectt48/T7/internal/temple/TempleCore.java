@@ -1,5 +1,6 @@
 package com.projectt48.T7.internal.temple;
 
+import com.projectt48.T7.internal.net.ExclusionWatch;
 import com.projectt48.T6.enums.enumAlertType;
 import com.projectt48.T6.enums.enumWs;
 import com.projectt48.T6.model.modelAlert;
@@ -769,6 +770,17 @@ public final class TempleCore implements TempleSession {
                 notifyExit(enumWs.normalExitWs);
                 disconnect("TempleSession.onClose");
                 host.obsolete();
+                return;
+            }
+            // the account is excluded from this HiF (HiF UNDERGROUND.md §6.1): final, a new session would be refused
+            // too; the host offers the login, where the client says until when
+            if (ExclusionWatch.closed(code, reason) >= 0) {
+                lossRetried = false;
+                reconnector.stop();
+                host.streamOpen(false);
+                notifyExit(enumWs.normalExitWs);
+                disconnect("TempleSession.onClose");
+                host.sessionLost();
                 return;
             }
             // HiF under maintenance (emergency mode or its administration): tried again every minute at most for as

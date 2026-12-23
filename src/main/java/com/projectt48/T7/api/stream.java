@@ -3,6 +3,7 @@
  */
 package com.projectt48.T7.api;
 
+import com.projectt48.T7.internal.net.ExclusionWatch;
 import com.projectt48.T6.enums.enumAlertType;
 import com.projectt48.T6.model.modelAlertSubscription;
 import com.projectt48.T6.model.modelAlert;
@@ -201,6 +202,8 @@ public final class stream {
                     if (watched != null) watched.streamClosed(code, reason);
                     final obsolete versions = obsolete;
                     if (versions != null) versions.streamClosed(code, reason);
+                    final ExclusionWatch excluded = exclusion;
+                    if (excluded != null) excluded.streamClosed(code, reason);
                     if (closedForSession(code, reason)) {
                         switch (renewAfterRefusal(presented)) {
                             case RENEWED, UNAVAILABLE -> listener.onClose(CLOSE_RETRY, REASON_RENEWED);
@@ -278,6 +281,13 @@ public final class stream {
     /** Where the stream tells that HiF closed it for a T8 too old; set once by the client. */
     private volatile @Nullable obsolete obsolete;
     private volatile @Nullable origin origin;
+
+    /** Where the stream tells that HiF closed it for an excluded account; set once by the client. */
+    private volatile @Nullable ExclusionWatch exclusion;
+
+    void exclusion(ExclusionWatch watched) {
+        this.exclusion = watched;
+    }
 
     void origin(origin watched) {
         this.origin = watched;
