@@ -141,7 +141,8 @@ public final class server {
                 read.applyAsInt("eventDescription"), read.applyAsInt("eventPrivateText"), read.applyAsInt("eventUrl"),
                 read.applyAsInt("eventAheadDays"), read.applyAsInt("surveyTitle"), read.applyAsInt("surveyQuestions"),
                 read.applyAsInt("surveyLabel"), read.applyAsInt("surveyOptions"), read.applyAsInt("surveyOption"),
-                read.applyAsInt("surveyScale"), read.applyAsInt("surveyTextAnswer"), read.applyAsInt("surveyPlaces"));
+                read.applyAsInt("surveyScale"), read.applyAsInt("surveyTextAnswer"), read.applyAsInt("surveyPlaces"),
+                read.applyAsInt("exclusionReason"));
     }
 
     /** A number of seconds of the card; 0 when absent or unreadable (the record's default then applies). */

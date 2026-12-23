@@ -3,6 +3,7 @@
  */
 package com.projectt48.T7.api;
 
+import com.projectt48.T6.model.modelGroupExclusion;
 import com.projectt48.T6.enums.enumGroupContent;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.projectt48.T6.enums.enumRefReturnDelete;
@@ -235,12 +236,22 @@ public final class groups {
      */
     public result<String> membershipAction(String idGroup, String idUserTarget, String idUserRequester,
                                         enumRefActionGroupSuivi action, long date) {
+        return membershipAction(idGroup, idUserTarget, idUserRequester, action, date, null);
+    }
+
+    /**
+     * The same with why, for a ban or a removal: shown to the account concerned (HiF BANNISSEMENTS.md). HiF cuts it to
+     * the length its administration set.
+     */
+    public result<String> membershipAction(String idGroup, String idUserTarget, String idUserRequester,
+                                        enumRefActionGroupSuivi action, long date, @Nullable String reason) {
         final Map<String, String> parameters = new LinkedHashMap<>();
         parameters.put("idGroup", idGroup);
         parameters.put("idUserInserted", idUserTarget);
         parameters.put("idUserRequestOrder", idUserRequester);
         parameters.put("request", action.name());
         parameters.put("date", String.valueOf(date));
+        if (reason != null && !reason.isBlank()) parameters.put("reason", reason.strip());
 
         return returnCode(transport.call("insertOrUpdateGroupSuivi", parameters));
     }
@@ -430,6 +441,33 @@ public final class groups {
             if (one != null && one.state() != null && one.idGroup() != null) invitations.add(one);
         }
         return result.success(invitations);
+    }
+
+    /**
+     * The history of the bans of {@code idUser} (HiF BANNISSEMENTS.md, owner 2026-12-23), the newest first: the groups it
+     * was banned from or taken out of.
+     *
+     * @param before the last line already read, 0 for the first page
+     */
+    public result<List<modelGroupExclusion>> exclusions(String idUser, long before) {
+        return exclusions(idUser, "mine", before);
+    }
+
+    /** The same for the groups {@code idUser} created, those deleted since included: whom, by whom, why. */
+    public result<List<modelGroupExclusion>> exclusionsInOwnGroups(String idUser, long before) {
+        return exclusions(idUser, "groups", before);
+    }
+
+    private result<List<modelGroupExclusion>> exclusions(String idUser, String scope, long before) {
+        final serverResponse response = transport.call("selectGroupExclusions", Map.of("idUser", idUser, "scope", scope,
+                "before", String.valueOf(before)));
+        if (!response.successful()) return result.failure(response.reason());
+        final List<modelGroupExclusion> lines = new java.util.ArrayList<>();
+        for (modelGroupExclusion one : reader.list(response.data(), "GroupExclusion", modelGroupExclusion.class)) {
+            // a kind this version does not know arrives as null: such a line is left out
+            if (one != null && one.kind() != null && one.idGroup() != null) lines.add(one);
+        }
+        return result.success(lines);
     }
 
     /**

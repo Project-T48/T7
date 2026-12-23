@@ -19,6 +19,6 @@ public class instanceContentsVoiceTest {
         assertEquals(4, new instanceContents(Set.of(), "on", "on", 90, 4, 5).shortLoopSeconds());
         assertEquals(120, new instanceContents(Set.of(), "on", "on", 90, 4, 5).limits().eventTitle());
         assertEquals(60, new instanceContents(Set.of(), "on", "on", 90, 4, 5,
-                new contentLimits(60, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)).limits().eventTitle());
+                new contentLimits(60, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)).limits().eventTitle());
     }
 }

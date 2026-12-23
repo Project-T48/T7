@@ -97,6 +97,13 @@ public interface GroupActions {
         return GroupOperations.membership(client, idGroup, target, actor, action, date);
     }
 
+    /** The same with why, for a ban or a removal: the account concerned reads it (HiF BANNISSEMENTS.md). */
+    static enumRefReturnInsertUpdateGroupSuivi membership(clientT7 client, String idGroup, String target, String actor,
+                                                          enumRefActionGroupSuivi action, long date,
+                                                          @Nullable String reason) {
+        return GroupOperations.membership(client, idGroup, target, actor, action, date, reason);
+    }
+
     /** HiF's answer to an action, read: an unknown name is {@code neverLand}, the default refusal. */
     static enumRefReturnInsertUpdateGroupSuivi outcome(@Nullable String code) {
         return GroupDecisions.outcome(code);

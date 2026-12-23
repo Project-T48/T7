@@ -59,6 +59,14 @@ public final class GroupOperations {
         return membership(Calls.of(client), idGroup, target, actor, action, date);
     }
 
+    public static enumRefReturnInsertUpdateGroupSuivi membership(clientT7 client, String idGroup, String target,
+                                                                 String actor, enumRefActionGroupSuivi action,
+                                                                 long date, @Nullable String reason) {
+        final result<String> answer = client.groups().membershipAction(idGroup, target, actor, action, date, reason);
+        if (!answer.successful()) return enumRefReturnInsertUpdateGroupSuivi.neverLand;
+        return GroupDecisions.outcome(answer.value());
+    }
+
     static enumRefReturnInsertUpdateGroupSuivi membership(Calls calls, String idGroup, String target, String actor,
                                                           enumRefActionGroupSuivi action, long date) {
         final result<String> answer = calls.membership(idGroup, target, actor, action, date);
