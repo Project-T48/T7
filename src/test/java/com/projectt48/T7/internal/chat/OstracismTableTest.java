@@ -25,15 +25,16 @@ public class OstracismTableTest {
     private long now = 1_000_000 * HOUR;
     private final OstracismRegistry registry = new OstracismTable(() -> now);
 
-    /** A report as HiF gives it: the level it reached at {@code since}, and the end it decided (24 h, 72 h, a week, for good). */
-    private static modelReportedUser report(String idUser, int level, long since) {
+    /** An account as HiF gives it: among four tiers, the one it reached at {@code since}, and the end HiF decided. */
+    private static modelReportedUser report(String idUser, int tier, long since) {
         final modelReportedUser report = new modelReportedUser();
         report.setIdUserReported(idUser);
-        report.setNumberReport(level);
         report.setLastDateReport(since);
-        report.setBanLevel(level);
-        report.setBannedSince(since);
-        report.setBannedUntil(level >= 4 ? modelReportedUser.FOREVER : since + new long[]{0, 24, 72, 168}[level] * HOUR);
+        report.setFalls(tier);
+        report.setTier(tier);
+        report.setTierCount(4);
+        report.setTierSince(since);
+        report.setTierUntil(since + new long[]{0, 24, 72, 168, 180 * 24}[tier] * HOUR);
         return report;
     }
 
@@ -44,36 +45,22 @@ public class OstracismTableTest {
     }
 
     @Test
-    public void unSignalementExpulsePendantVingtQuatreHeures() {
-        registry.put(report("alice", 1, now - 23 * HOUR));
-        assertTrue(registry.isSuspended("alice"));
-
-        now += 2 * HOUR;
-        assertFalse(registry.isSuspended("alice"));
+    public void aTemporaryTierHoldsTheAccountWithoutSuspendingIt() {
+        for (int tier = 1; tier <= 3; tier++) {
+            registry.put(report("alice", tier, now - HOUR));
+            assertTrue(registry.find("alice").isHeldAt(now));
+            assertFalse("among the fallen, the account still reads and writes", registry.isSuspended("alice"));
+        }
     }
 
     @Test
-    public void deuxSignalementsExpulsentPendantSoixanteDouzeHeures() {
-        registry.put(report("alice", 2, now - 71 * HOUR));
+    public void theLastTierSuspendsUntilItsEnd() {
+        registry.put(report("alice", 4, now - 179 * 24 * HOUR));
         assertTrue(registry.isSuspended("alice"));
 
-        now += 2 * HOUR;
+        now += 25 * HOUR;
         assertFalse(registry.isSuspended("alice"));
-    }
-
-    @Test
-    public void troisSignalementsExpulsentPendantUneSemaine() {
-        registry.put(report("alice", 3, now - 167 * HOUR));
-        assertTrue(registry.isSuspended("alice"));
-
-        now += 2 * HOUR;
-        assertFalse(registry.isSuspended("alice"));
-    }
-
-    @Test
-    public void auQuatriemeSignalementL_expulsionEstDefinitive() {
-        registry.put(report("alice", 4, 0));
-        assertTrue(registry.isSuspended("alice"));
+        assertFalse(registry.find("alice").isHeldAt(now));
     }
 
     @Test
@@ -84,13 +71,13 @@ public class OstracismTableTest {
         registry.put(report("bob", 1, 0));
 
         assertSame(latest, registry.find("alice"));
-        assertEquals(2f, registry.find("alice").getNumberReport(), 0f);
+        assertEquals(2, registry.find("alice").getFalls());
     }
 
     @Test
     public void replaceAllRemplaceLaListeAuLieuDeLAjouter() {
-        registry.put(report("alice", 4, 0));
-        registry.replaceAll(Arrays.asList(report("bob", 4, 0)));
+        registry.put(report("alice", 4, now));
+        registry.replaceAll(Arrays.asList(report("bob", 4, now)));
 
         assertNull(registry.find("alice"));
         assertTrue(registry.isSuspended("bob"));
@@ -98,15 +85,15 @@ public class OstracismTableTest {
 
     @Test
     public void replaceAllAvecUneListeNulleNeChangeRien() {
-        registry.put(report("alice", 4, 0));
+        registry.put(report("alice", 4, now));
         registry.replaceAll(null);
         assertTrue(registry.isSuspended("alice"));
     }
 
     @Test
     public void unSignalementSansIdentifiantNeDesignePersonneEtNeFaitPasLever() {
-        registry.put(report(null, 4, 0));
-        registry.put(report("alice", 1, now));
+        registry.put(report(null, 4, now));
+        registry.put(report("alice", 4, now));
 
         assertNull(registry.find(null));
         assertFalse(registry.isSuspended(null));
@@ -115,7 +102,7 @@ public class OstracismTableTest {
 
     @Test
     public void clearOublieTousLesSignalements() {
-        registry.put(report("alice", 4, 0));
+        registry.put(report("alice", 4, now));
         registry.clear();
         assertFalse(registry.isSuspended("alice"));
     }
