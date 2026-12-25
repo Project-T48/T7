@@ -35,7 +35,7 @@ public class identityEmergencyTest {
         return seed;
     }
 
-    /** The fields of a signed record, inside the envelope of modelUnify. */
+    /** The fields of a signed record, inside the envelope of globalModel. */
     private static JsonObject payload(String compact) {
         return JsonParser.parseString(new String(meshDocument.fromBase64url(compact.split("\\.")[1]), StandardCharsets.UTF_8))
                 .getAsJsonObject().getAsJsonObject("exportImport").getAsJsonObject("dataModel");

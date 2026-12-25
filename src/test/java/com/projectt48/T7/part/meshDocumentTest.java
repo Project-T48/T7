@@ -23,7 +23,7 @@ public class meshDocumentTest {
             HexFormat.of().parseHex("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60"));
 
     @Test
-    public void theCanonicalFormIsWhatModelUnifyWritesOnHiF() {
+    public void theCanonicalFormIsWhatGlobalModelWritesOnHiF() {
         // written by modelUnify 3.2.1 on HiF (2026-11-15), byte for byte
         assertEquals("{\"exportImport\":{\"type\":\"com.projectt48.T6.model.mesh.modelMeshCharter\",\"dataModel\":"
                         + "{\"group\":\"g\",\"creator\":\"c\",\"rev\":1,\"members\":[\"a\",\"b\"],\"history\":\"catchUp\","

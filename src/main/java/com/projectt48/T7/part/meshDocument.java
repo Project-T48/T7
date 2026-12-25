@@ -27,10 +27,10 @@ import java.util.regex.Pattern;
 
 /**
  * A signed document of the serverless groups (HiF SANS-SERVEUR.md §3), the same as HiF's {@code SignedDocument}: a
- * compact JWS, EdDSA / Ed25519, whose content is the T6 record as modelUnify writes it (minified JSON in its envelope).
+ * compact JWS, EdDSA / Ed25519, whose content is the T6 record as globalModel writes it (minified JSON in its envelope).
  *
- * <p>T7 does not use modelUnify itself: under Android before 14 it does not see records. It writes the same bytes with
- * Gson's writer (the escaping modelUnify uses: no HTML escaping), field by field in the order of the record, and reads
+ * <p>T7 does not use globalModel itself: under Android before 14 it does not see records. It writes the same bytes with
+ * Gson's writer (the escaping globalModel uses: no HTML escaping), field by field in the order of the record, and reads
  * a content back only when writing it again gives exactly the bytes that were signed.
  */
 public final class meshDocument {
@@ -183,7 +183,7 @@ public final class meshDocument {
 
     // ------------------------------------------------------------------ the canonical form
 
-    /** What modelUnify writes for this record: its envelope, the fields in order, no nulls, no HTML escaping. */
+    /** What globalModel writes for this record: its envelope, the fields in order, no nulls, no HTML escaping. */
     public static String canonical(Record content) {
         final StringWriter out = new StringWriter();
         try (JsonWriter json = new JsonWriter(out)) {

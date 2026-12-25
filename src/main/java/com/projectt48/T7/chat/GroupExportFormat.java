@@ -2,7 +2,7 @@ package com.projectt48.T7.chat;
 
 /**
  * The format of the files of an export of groups (HiF EXPORT.md): each group becomes one {@code <idGroup>.<extension>}
- * file of the zip, written by HiF with modelUnify. Properties is not offered (owner, 2026-11-30).
+ * file of the zip, written by HiF with globalModel. Properties is not offered (owner, 2026-11-30).
  */
 public enum GroupExportFormat {
 

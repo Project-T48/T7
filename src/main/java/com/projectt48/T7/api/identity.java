@@ -202,7 +202,7 @@ public final class identity {
         try {
             final JsonObject payload = com.google.gson.JsonParser.parseString(
                     new String(meshDocument.fromBase64url(parts[1]), StandardCharsets.UTF_8)).getAsJsonObject();
-            // the envelope of modelUnify: {exportImport: {type, dataModel: {...}}}
+            // the envelope of globalModel: {exportImport: {type, dataModel: {...}}}
             final JsonObject envelope = payload.has("exportImport") ? payload.getAsJsonObject("exportImport") : null;
             final JsonObject content = envelope != null && envelope.has("dataModel") ? envelope.getAsJsonObject("dataModel") : payload;
             return text(content, "origin");
