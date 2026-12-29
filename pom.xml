@@ -5,7 +5,7 @@
 
     <groupId>com.projectt48</groupId>
     <artifactId>T7</artifactId>
-    <version>1.54.3</version>
+    <version>1.54.4</version>
     <packaging>jar</packaging>
     <name>T7</name>
     <description>API cliente de HiF : ce qu'une application appelle, sans rien savoir de son hôte.</description>
@@ -22,7 +22,7 @@
         <snapshot.url>https://maven.project-t48.com/repository/projectt48-snapshot</snapshot.url><plugin.compiler.version>3.16.0</plugin.compiler.version>
         <plugin.deploy.version>3.2.0</plugin.deploy.version>
         <projectt48.t6.version>1.6.1</projectt48.t6.version>
-        <projectt48.globalEncryptVector.version>1.13.0</projectt48.globalEncryptVector.version>
+        <projectt48.globalEncryptVector.version>1.13.1</projectt48.globalEncryptVector.version>
         <projectt48.globalEncryptCore.version>3.0.5</projectt48.globalEncryptCore.version>
         <projectt48.globalModel.version>1.0.1</projectt48.globalModel.version>
         <!-- The versions of these libraries follow those of vector 1.9.0: it declares them as `provided`, so it is up
