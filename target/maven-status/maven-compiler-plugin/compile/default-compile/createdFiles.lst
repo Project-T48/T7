@@ -33,6 +33,7 @@ com\projectt48\T7\internal\startup\StartupRun$Reader.class
 com\projectt48\T7\records\identityEntry.class
 com\projectt48\T7\records\loginStep$Kind.class
 com\projectt48\T7\temple\ShrineRules.class
+com\projectt48\T7\chat\MessageFormats.class
 com\projectt48\T7\internal\net\OkHttpNetwork$Ws$1.class
 com\projectt48\T7\api\capacity.class
 com\projectt48\T7\api\surveys.class
@@ -47,6 +48,7 @@ com\projectt48\T7\internal\temple\TempleWire.class
 com\projectt48\T7\part\meshNetwork$created.class
 com\projectt48\T7\account\CircleCard.class
 com\projectt48\T7\chat\MessageMerge.class
+com\projectt48\T7\internal\chat\FormatRules.class
 com\projectt48\T7\temple\TempleListener.class
 com\projectt48\T7\internal\host\Stored.class
 com\projectt48\T7\identity\NarthexBook.class
@@ -77,6 +79,7 @@ com\projectt48\T7\startup\StartupResult.class
 com\projectt48\T7\interfaces\streamListener.class
 com\projectt48\T7\host\Store.class
 com\projectt48\T7\api\maintenance$1.class
+com\projectt48\T7\internal\vigil\VigilMedia$Media.class
 module-info.class
 com\projectt48\T7\temple\GroupActions$Creation.class
 com\projectt48\T7\internal\net\httpCall$pendingUpload.class
@@ -99,6 +102,7 @@ com\projectt48\T7\records\resourceLocation.class
 com\projectt48\T7\internal\vigil\VigilRegistry.class
 com\projectt48\T7\chat\GroupRows$Range.class
 com\projectt48\T7\api\clientT7.class
+com\projectt48\T7\internal\vigil\VigilEdits.class
 com\projectt48\T7\startup\StartupGroups.class
 com\projectt48\T7\internal\net\reconnection$scheduler.class
 com\projectt48\T7\part\meshDocument$key.class
@@ -109,6 +113,7 @@ com\projectt48\T7\internal\chat\LimboKeeper.class
 com\projectt48\T7\api\resources$2.class
 com\projectt48\T7\chat\MessageExpiry.class
 com\projectt48\T7\records\messagePage.class
+com\projectt48\T7\internal\chat\UndergroundTable.class
 com\projectt48\T7\part\meshNetwork.class
 com\projectt48\T7\startup\StartupResult$Failure.class
 com\projectt48\T7\internal\startup\StartupRun.class
@@ -131,7 +136,7 @@ com\projectt48\T7\temple\GroupActions.class
 com\projectt48\T7\identity\ExodusFlow$OldMaster.class
 com\projectt48\T7\internal\chat\UserTable.class
 com\projectt48\T7\identity\RuinFlow$Choice.class
-com\projectt48\T7\internal\chat\OstracismTable.class
+com\projectt48\T7\internal\vigil\VigilMedia.class
 com\projectt48\T7\api\events$decision.class
 com\projectt48\T7\internal\net\httpCall.class
 com\projectt48\T7\internal\net\transport.class
@@ -147,6 +152,7 @@ com\projectt48\T7\host\StoreOpening.class
 com\projectt48\T7\internal\net\OkHttpNetwork$Ws$2.class
 com\projectt48\T7\chat\GroupRows.class
 com\projectt48\T7\herald\HeraldCatalogue.class
+com\projectt48\T7\records\contentLimits.class
 com\projectt48\T7\identity\CrossingFlow$Master.class
 com\projectt48\T7\internal\chat\MurmurWire.class
 com\projectt48\T7\vigil\VigilProblem.class
@@ -155,24 +161,28 @@ com\projectt48\T7\chat\Murmur$Signal.class
 com\projectt48\T7\internal\account\CircleCards.class
 com\projectt48\T7\api\mesh$1.class
 com\projectt48\T7\internal\chat\DraftKeeper$1.class
+com\projectt48\T7\api\people.class
 com\projectt48\T7\internal\map\Cities.class
 com\projectt48\T7\chat\MessageChange$Kind.class
 com\projectt48\T7\internal\temple\GroupDecisions.class
 com\projectt48\T7\internal\temple\GroupOperations.class
+com\projectt48\T7\chat\UndergroundRights.class
 com\projectt48\T7\internal\net\httpCall$downloadFailure.class
 com\projectt48\T7\identity\ExodusFlow$Progress.class
 com\projectt48\T7\internal\chat\GroupRemoval.class
 com\projectt48\T7\chat\Limbo$Answer.class
 com\projectt48\T7\internal\vigil\VigilRun$Events.class
-com\projectt48\T7\chat\OstracismRegistry.class
 com\projectt48\T7\startup\Startup.class
 com\projectt48\T7\account\ItemOffer.class
 com\projectt48\T7\api\alerts.class
 com\projectt48\T7\vigil\Vigils$Opened.class
 com\projectt48\T7\chat\MurmurBoard.class
+com\projectt48\T7\internal\net\ContentsWatch$1.class
 com\projectt48\T7\vigil\Vigil.class
 com\projectt48\T7\internal\account\AccountLedger$Keeper.class
+com\projectt48\T7\internal\net\ExclusionWatch$1.class
 com\projectt48\T7\records\deleteOutcome.class
+com\projectt48\T7\internal\net\ContentsWatch.class
 com\projectt48\T7\api\restAccounts.class
 com\projectt48\T7\chat\MurmurBoard$Listener.class
 com\projectt48\T7\identity\DeviceKey.class
@@ -191,6 +201,7 @@ com\projectt48\T7\chat\GroupRows$Row.class
 com\projectt48\T7\internal\temple\GroupOperations$Calls.class
 com\projectt48\T7\vigil\VigilPlace.class
 com\projectt48\T7\api\resources$1.class
+com\projectt48\T7\internal\account\SpaceTable.class
 com\projectt48\T7\internal\chat\GroupTable.class
 com\projectt48\T7\internal\temple\ShrineState.class
 com\projectt48\T7\internal\chat\MurmurTable.class
@@ -204,7 +215,9 @@ com\projectt48\T7\internal\temple\TempleRegistry$ShrineHost.class
 com\projectt48\T7\identity\NarthexVisit.class
 com\projectt48\T7\identity\ExodusFlow.class
 com\projectt48\T7\internal\net\wsConnection.class
+com\projectt48\T7\part\meshNetwork$mediaRules.class
 com\projectt48\T7\records\uploadResult.class
+com\projectt48\T7\account\SpaceRights.class
 com\projectt48\T7\identity\RuinFlow$Step.class
 com\projectt48\T7\internal\account\Offers.class
 com\projectt48\T7\internal\temple\TempleCore$Connection.class
@@ -227,8 +240,10 @@ com\projectt48\T7\net\Reconnection$NetworkWatch$1.class
 com\projectt48\T7\interfaces\incidentListener.class
 com\projectt48\T7\net\Reconnection$Recovery.class
 com\projectt48\T7\identity\CrossingFlow$Step.class
+com\projectt48\T7\api\underground.class
 com\projectt48\T7\chat\TempleKey.class
 com\projectt48\T7\identity\ArkKeeper.class
+com\projectt48\T7\internal\net\ExclusionWatch.class
 com\projectt48\T7\internal\temple\TempleChecks.class
 com\projectt48\T7\startup\StartupProgress.class
 com\projectt48\T7\identity\EmergencyExodusFlow.class
@@ -249,14 +264,17 @@ com\projectt48\T7\internal\identity\NarthexEntry.class
 com\projectt48\T7\internal\net\ServerAddresses.class
 com\projectt48\T7\internal\chat\TempleKeys.class
 com\projectt48\T7\internal\vigil\VigilArchive$Group.class
+com\projectt48\T7\chat\UndergroundRegistry.class
 com\projectt48\T7\internal\net\OkHttpNetwork$Counted$1.class
 com\projectt48\T7\api\groups.class
 com\projectt48\T7\internal\temple\GroupDecisions$1.class
 com\projectt48\T7\identity\CrossingFlow$Progress.class
 com\projectt48\T7\internal\identity\RuinRun.class
 com\projectt48\T7\internal\vigil\VigilArchive.class
+com\projectt48\T7\chat\ConversationSide.class
 com\projectt48\T7\host\Clock$Scheduled.class
 com\projectt48\T7\internal\herald\HeraldFile.class
+com\projectt48\T7\api\exclusion.class
 com\projectt48\T7\internal\temple\TempleRegistry$ShrineEvents.class
 com\projectt48\T7\net\Transfer$Progress.class
 com\projectt48\T7\api\accounts.class
@@ -269,6 +287,7 @@ com\projectt48\T7\identity\ExodusFlow$NewServer.class
 com\projectt48\T7\chat\Limbo$Relay.class
 com\projectt48\T7\temple\TempleRules.class
 com\projectt48\T7\temple\GroupActions$Told.class
+com\projectt48\T7\api\underground$Listener.class
 com\projectt48\T7\chat\MurmurFrames.class
 com\projectt48\T7\internal\vigil\VigilReasons.class
 com\projectt48\T7\internal\net\httpCall$downloadResponse.class
@@ -276,6 +295,7 @@ com\projectt48\T7\chat\MessageExpiry$Rules.class
 com\projectt48\T7\chat\Limbo$Sender.class
 com\projectt48\T7\internal\identity\DeviceKeys.class
 com\projectt48\T7\vigil\Vigils.class
+com\projectt48\T7\records\requestOutcome.class
 com\projectt48\T7\internal\net\wsConnection$refused.class
 com\projectt48\T7\api\mesh.class
 com\projectt48\T7\internal\temple\ShrineRetry.class
@@ -289,6 +309,7 @@ com\projectt48\T7\internal\identity\ArkFile.class
 com\projectt48\T7\records\emergencyOffer.class
 com\projectt48\T7\chat\Drafts$Listener.class
 com\projectt48\T7\internal\host\SystemClock.class
+com\projectt48\T7\internal\vigil\VigilEdits$Edit.class
 com\projectt48\T7\internal\chat\DraftKeeper.class
 com\projectt48\T7\api\stream$1.class
 com\projectt48\T7\internal\temple\TempleRegistry$Shrine.class
@@ -309,7 +330,9 @@ com\projectt48\T7\identity\RuinFlow$Progress.class
 com\projectt48\T7\internal\vigil\VigilRun.class
 com\projectt48\T7\internal\net\OkHttpNetwork$Ws.class
 com\projectt48\T7\api\origin$1.class
+com\projectt48\T7\records\spaceInfo.class
 com\projectt48\T7\internal\identity\NarthexLedger.class
+com\projectt48\T7\part\meshNetwork$assembly.class
 com\projectt48\T7\records\instanceProfile.class
 com\projectt48\T7\api\maintenance.class
 com\projectt48\T7\part\meshNetwork$server.class

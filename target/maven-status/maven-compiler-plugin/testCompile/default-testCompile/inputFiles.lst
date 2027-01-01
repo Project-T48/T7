@@ -1,9 +1,11 @@
+P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\account\SpaceRightsTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\api\accountsRenewalTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\api\alertHistoryTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\api\alertsTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\api\capacityTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\api\deleteCallsTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\api\eventsTest.java
+P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\api\exclusionsTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\api\groupContentTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\api\groupExportClientTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\api\groupPageTest.java
@@ -12,9 +14,11 @@ P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\api\identityEmerge
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\api\identityTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\api\maintenanceTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\api\mapsTest.java
+P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\api\messageFormatTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\api\messagePageTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\api\obsoleteTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\api\originTest.java
+P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\api\peopleTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\api\purchaseCallsTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\api\resourcesTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\api\resourcesUploadTest.java
@@ -45,8 +49,8 @@ P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\internal\chat\Mess
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\internal\chat\MessageTimerTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\internal\chat\MurmurRulesTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\internal\chat\MurmurTest.java
-P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\internal\chat\OstracismTableTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\internal\chat\TempleKeysTest.java
+P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\internal\chat\UndergroundTableTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\internal\chat\UserTableTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\internal\herald\HeraldCatalogueTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\internal\herald\HeraldKeeperTest.java
@@ -60,6 +64,8 @@ P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\internal\identity\
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\internal\identity\ExodusRunTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\internal\identity\NarthexLedgerTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\internal\identity\RuinRunTest.java
+P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\internal\net\ContentsWatchTest.java
+P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\internal\net\ExclusionWatchTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\internal\net\fakeServer.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\internal\net\incidentsTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\internal\net\OkHttpNetworkTest.java
@@ -76,6 +82,8 @@ P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\internal\temple\Te
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\internal\temple\TempleRegistryTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\internal\temple\TempleRulesTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\internal\vigil\VigilArchiveTest.java
+P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\internal\vigil\VigilEditsTest.java
+P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\internal\vigil\VigilMediaTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\internal\vigil\VigilRegistryTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\internal\vigil\VigilRulesTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\map\CityRulesTest.java
@@ -84,5 +92,6 @@ P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\part\androidRegexG
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\part\api29GuardTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\part\meshDocumentTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\part\meshNetworkTest.java
+P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\records\instanceContentsVoiceTest.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\testkit\FakeClock.java
 P:\project\HiF-system\core\T7\src\test\java\com\projectt48\T7\testkit\RecordingJournal.java

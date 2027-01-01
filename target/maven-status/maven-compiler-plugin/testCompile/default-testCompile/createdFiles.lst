@@ -1,4 +1,6 @@
+com\projectt48\T7\api\peopleTest.class
 com\projectt48\T7\internal\chat\MessageTimerTest$FakeRules.class
+com\projectt48\T7\internal\net\ExclusionWatchTest.class
 com\projectt48\T7\api\streamResumeTest$1.class
 com\projectt48\T7\part\androidRegexGuardTest.class
 com\projectt48\T7\internal\account\AccountLedgerTest$Hif.class
@@ -24,6 +26,7 @@ com\projectt48\T7\part\meshNetworkTest$fakeHif.class
 com\projectt48\T7\internal\chat\MurmurTest.class
 com\projectt48\T7\internal\chat\GroupTableTest.class
 com\projectt48\T7\part\androidRegexGuardTest$Found.class
+com\projectt48\T7\internal\vigil\VigilEditsTest.class
 com\projectt48\T7\internal\net\transportRenewalTest.class
 com\projectt48\T7\internal\account\AccountLedgerTest$1.class
 com\projectt48\T7\internal\temple\GroupToldTest.class
@@ -32,6 +35,7 @@ com\projectt48\T7\api\groupContentTest.class
 com\projectt48\T7\part\meshNetworkTest.class
 com\projectt48\T7\api\streamRenewalTest$2.class
 com\projectt48\T7\host\ApiSurfaceTest.class
+com\projectt48\T7\internal\vigil\VigilMediaTest.class
 com\projectt48\T7\api\groupPageTest.class
 com\projectt48\T7\api\obsoleteTest.class
 com\projectt48\T7\internal\herald\HeraldCatalogueTest.class
@@ -47,6 +51,7 @@ com\projectt48\T7\part\meshDocumentTest.class
 com\projectt48\T7\api\streamRenewalTest$Events.class
 com\projectt48\T7\internal\chat\MessageListResumeTest.class
 com\projectt48\T7\internal\net\fakeServer$request.class
+com\projectt48\T7\records\instanceContentsVoiceTest.class
 com\projectt48\T7\api\resourcesTest$1.class
 com\projectt48\T7\internal\chat\MessageListPresenceTest.class
 com\projectt48\T7\part\api29GuardTest$Rule.class
@@ -54,7 +59,6 @@ com\projectt48\T7\part\meshNetworkTest$fakeWire.class
 com\projectt48\T7\api\streamResumeTest$Network$1.class
 com\projectt48\T7\internal\herald\HeraldKeeperTest$1.class
 com\projectt48\T7\internal\identity\ArkVaultTest.class
-com\projectt48\T7\internal\chat\OstracismTableTest.class
 com\projectt48\T7\internal\net\reconnectionTest.class
 com\projectt48\T7\internal\temple\TempleFakes$Host.class
 com\projectt48\T7\internal\net\OkHttpNetworkTest$1.class
@@ -89,6 +93,7 @@ com\projectt48\T7\api\originTest.class
 com\projectt48\T7\internal\temple\TempleRulesTest.class
 com\projectt48\T7\api\identityTest.class
 com\projectt48\T7\api\surveysTest.class
+com\projectt48\T7\internal\net\ContentsWatchTest.class
 com\projectt48\T7\part\api29GuardTest$Defect.class
 com\projectt48\T7\internal\vigil\VigilArchiveTest.class
 com\projectt48\T7\internal\herald\HeraldKeeperTest.class
@@ -105,6 +110,7 @@ com\projectt48\T7\internal\host\StoredTest$2.class
 com\projectt48\T7\api\capacityTest.class
 com\projectt48\T7\internal\identity\EmergencyExodusRunTest.class
 com\projectt48\T7\internal\startup\StartupRunTest$Host.class
+com\projectt48\T7\internal\chat\UndergroundTableTest.class
 com\projectt48\T7\internal\chat\GroupExportRunTest.class
 com\projectt48\T7\part\meshNetworkTest$phone.class
 com\projectt48\T7\internal\chat\GroupRowRulesTest.class
@@ -130,6 +136,8 @@ com\projectt48\T7\internal\chat\UserTableTest$FakeRequester.class
 com\projectt48\T7\host\ApiSurfaceTest$2.class
 com\projectt48\T7\internal\identity\ExodusRunTest$3.class
 com\projectt48\T7\internal\host\StoredTest$1.class
+com\projectt48\T7\api\messageFormatTest.class
+com\projectt48\T7\internal\net\ContentsWatchTest$1.class
 com\projectt48\T7\api\resourcesUploadTest.class
 com\projectt48\T7\internal\host\ClockTest.class
 com\projectt48\T7\internal\temple\TempleRegistryTest$ShrineHost.class
@@ -146,11 +154,13 @@ com\projectt48\T7\internal\temple\GroupActionsTest.class
 com\projectt48\T7\internal\chat\LimboKeeperTest$2.class
 com\projectt48\T7\internal\chat\UserTableTest.class
 com\projectt48\T7\api\eventsTest.class
+com\projectt48\T7\account\SpaceRightsTest.class
 com\projectt48\T7\internal\chat\LimboKeeperTest.class
 com\projectt48\T7\api\obsoleteTest$Network.class
 com\projectt48\T7\host\ApiSurfaceTest$1.class
 com\projectt48\T7\internal\net\OkHttpNetworkTest$Heard.class
 com\projectt48\T7\testkit\FakeClock$Timer.class
+com\projectt48\T7\api\exclusionsTest.class
 com\projectt48\T7\testkit\RecordingJournal.class
 com\projectt48\T7\api\streamDispatchTest$1.class
 com\projectt48\T7\api\streamResumeTest.class
@@ -176,5 +186,6 @@ com\projectt48\T7\internal\net\OkHttpNetworkTest$Echo.class
 com\projectt48\T7\internal\host\StoredTest.class
 com\projectt48\T7\internal\chat\MessageListTest.class
 com\projectt48\T7\api\originTest$2.class
+com\projectt48\T7\internal\net\ExclusionWatchTest$1.class
 com\projectt48\T7\api\streamRenewalTest.class
 com\projectt48\T7\internal\chat\GroupKeysTest.class

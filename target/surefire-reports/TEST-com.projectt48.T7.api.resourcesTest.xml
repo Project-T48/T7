@@ -1,116 +1,110 @@
-<?xml version="1.0" encoding="UTF-8" ?>
-<testsuite tests="49" failures="0" name="com.projectt48.T7.api.resourcesTest" time="0.441" errors="0" skipped="0">
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="com.projectt48.T7.api.resourcesTest" time="1.096" tests="49" errors="0" skipped="0" failures="0" flakes="0">
   <properties>
-    <property name="projectt48.t6.version" value="1.0.1"/>
-    <property name="java.runtime.name" value="Java(TM) SE Runtime Environment"/>
-    <property name="java.vm.version" value="27.0.1.1+4-22"/>
-    <property name="sun.boot.library.path" value="C:\Program Files\Java\jdk-27.0.1.1\bin"/>
-    <property name="maven.multiModuleProjectDirectory" value="P:/project/HiF-system/core/T7"/>
-    <property name="java.vm.vendor" value="Oracle Corporation"/>
-    <property name="java.vendor.url" value="https://java.oracle.com/"/>
-    <property name="guice.disable.misplaced.annotation.check" value="true"/>
-    <property name="path.separator" value=";"/>
-    <property name="java.vm.name" value="Java HotSpot(TM) 64-Bit Server VM"/>
-    <property name="sun.os.patch.level" value=""/>
-    <property name="user.script" value=""/>
-    <property name="user.country" value="FR"/>
-    <property name="sun.java.launcher" value="SUN_STANDARD"/>
-    <property name="stdin.encoding" value="cp850"/>
-    <property name="java.vm.specification.name" value="Java Virtual Machine Specification"/>
-    <property name="user.dir" value="P:\project\HiF-system\core\T7"/>
-    <property name="java.vm.compressedOopsMode" value="Zero based"/>
-    <property name="java.runtime.version" value="27.0.1.1+4-22"/>
-    <property name="os.arch" value="amd64"/>
-    <property name="java.io.tmpdir" value="C:\Users\ADMINI~1\AppData\Local\Temp\1\"/>
-    <property name="line.separator" value="
-"/>
-    <property name="java.vm.specification.vendor" value="Oracle Corporation"/>
-    <property name="user.variant" value=""/>
-    <property name="stderr.encoding" value="Cp1252"/>
-    <property name="os.name" value="Windows Server 2025"/>
-    <property name="classworlds.conf" value="C:/Users/Administrateur/.m2/wrapper/dists/apache-maven-3.8.5-bin/5i5jha092a3i37g0paqnfr15e0/apache-maven-3.8.5/bin/m2.conf"/>
+    <property name="java.specification.version" value="21"/>
+    <property name="sun.cpu.isalist" value="amd64"/>
     <property name="sun.jnu.encoding" value="Cp1252"/>
-    <property name="stdout.encoding" value="Cp1252"/>
-    <property name="java.library.path" value="C:\Program Files\Java\jdk-27.0.1.1\bin;C:\WINDOWS\Sun\Java\bin;C:\WINDOWS\system32;C:\WINDOWS;C:\Users\Administrateur\bin;C:\Program Files\Git\ucrt64\bin;C:\Program Files\Git\usr\local\bin;C:\Program Files\Git\usr\bin;C:\Program Files\Git\usr\bin;C:\Program Files\Git\ucrt64\bin;C:\Program Files\Git\usr\bin;C:\Users\Administrateur\bin;C:\Program Files\Common Files\Oracle\Java\javapath;C:\WINDOWS\system32;C:\WINDOWS;C:\WINDOWS\System32\Wbem;C:\WINDOWS\System32\WindowsPowerShell\v1.0;C:\WINDOWS\System32\OpenSSH;C:\Program Files (x86)\NVIDIA Corporation\PhysX\Common;C:\Program Files\NVIDIA Corporation\NVIDIA NvDLISR;C:\Program Files\PuTTY;C:\Program Files (x86)\Windows Kits\10\Windows Performance Toolkit;C:\Program Files\dotnet;C:\Program Files\WSL;C:\Program Files\Git\cmd;C:\Users\Administrateur\AppData\Local\UniGetUI\Chocolatey\bin;C:\Users\Administrateur\AppData\Local\Microsoft\WindowsApps;C:\Users\Administrateur\.lmstudio\bin;C:\Users\Administrateur\AppData\Local\JetBrains\Toolbox\scripts;C:\Users\Administrateur\AppData\Local\Programs\Microsoft VS Code\bin;C:\Users\Administrateur\.dotnet\tools;C:\Users\Administrateur\AppData\Local\GitHubDesktop\bin;C:\Users\Administrateur\AppData\Local\Microsoft\WinGet\Packages\SublimeHQ.SublimeText.4_Microsoft.Winget.Source_8wekyb3d8bbwe;C:\ipmitool_1.8.18-dellemc_p001;C:\Users\Administrateur\AppData\Local\Python\bin;C:\Users\Administrateur\AppData\Local\Programs\Microsoft VS Code\bin\copilot-shim;C:\Users\Administrateur\AppData\Local\Programs\UniGetUI;C:\Program Files\Git\ucrt64\bin;C:\Program Files\Git\usr\bin\vendor_perl;C:\Program Files\Git\usr\bin\core_perl;."/>
-    <property name="maven.conf" value="C:/Users/Administrateur/.m2/wrapper/dists/apache-maven-3.8.5-bin/5i5jha092a3i37g0paqnfr15e0/apache-maven-3.8.5/conf"/>
-    <property name="jdk.debug" value="release"/>
-    <property name="java.class.version" value="71.0"/>
-    <property name="java.specification.name" value="Java Platform API Specification"/>
-    <property name="sun.management.compiler" value="HotSpot 64-Bit Tiered Compilers"/>
-    <property name="os.version" value="10.0"/>
-    <property name="library.jansi.path" value="C:/Users/Administrateur/.m2/wrapper/dists/apache-maven-3.8.5-bin/5i5jha092a3i37g0paqnfr15e0/apache-maven-3.8.5/lib/jansi-native"/>
-    <property name="user.home" value="C:\Users\Administrateur"/>
-    <property name="user.timezone" value="Europe/Paris"/>
-    <property name="file.encoding" value="UTF-8"/>
-    <property name="java.specification.version" value="27"/>
-    <property name="user.name" value="Administrateur"/>
-    <property name="java.class.path" value="C:/Users/Administrateur/.m2/wrapper/dists/apache-maven-3.8.5-bin/5i5jha092a3i37g0paqnfr15e0/apache-maven-3.8.5/boot/plexus-classworlds-2.6.0.jar"/>
-    <property name="org.slf4j.simpleLogger.defaultLogLevel" value="error"/>
-    <property name="java.vm.specification.version" value="27"/>
+    <property name="java.class.path" value="P:\project\HiF-system\core\T7\target\test-classes;P:\project\HiF-system\core\T7\target\classes;P:\Caches\.m2\localRepository\com\projectt48\T6\1.6.1\T6-1.6.1.jar;P:\Caches\.m2\localRepository\com\projectt48\globalEncrypt-vector\1.13.1\globalEncrypt-vector-1.13.1.jar;P:\Caches\.m2\localRepository\com\projectt48\globalEncrypt-core\3.0.5\globalEncrypt-core-3.0.5.jar;P:\Caches\.m2\localRepository\com\projectt48\globalModel\1.0.1\globalModel-1.0.1.jar;P:\Caches\.m2\localRepository\org\yaml\snakeyaml\2.7\snakeyaml-2.7.jar;P:\Caches\.m2\localRepository\org\bouncycastle\bcprov-jdk18on\1.87\bcprov-jdk18on-1.87.jar;P:\Caches\.m2\localRepository\org\bouncycastle\bcpkix-jdk18on\1.87\bcpkix-jdk18on-1.87.jar;P:\Caches\.m2\localRepository\org\bouncycastle\bcutil-jdk18on\1.87\bcutil-jdk18on-1.87.jar;P:\Caches\.m2\localRepository\org\apache\commons\commons-compress\1.28.0\commons-compress-1.28.0.jar;P:\Caches\.m2\localRepository\commons-codec\commons-codec\1.19.0\commons-codec-1.19.0.jar;P:\Caches\.m2\localRepository\commons-io\commons-io\2.20.0\commons-io-2.20.0.jar;P:\Caches\.m2\localRepository\org\apache\commons\commons-lang3\3.18.0\commons-lang3-3.18.0.jar;P:\Caches\.m2\localRepository\jakarta\annotation\jakarta.annotation-api\3.0.0\jakarta.annotation-api-3.0.0.jar;P:\Caches\.m2\localRepository\org\springframework\security\spring-security-core\7.2.1\spring-security-core-7.2.1.jar;P:\Caches\.m2\localRepository\org\springframework\spring-aop\7.1.1\spring-aop-7.1.1.jar;P:\Caches\.m2\localRepository\org\springframework\spring-beans\7.1.1\spring-beans-7.1.1.jar;P:\Caches\.m2\localRepository\org\springframework\spring-context\7.1.1\spring-context-7.1.1.jar;P:\Caches\.m2\localRepository\org\springframework\spring-core\7.1.1\spring-core-7.1.1.jar;P:\Caches\.m2\localRepository\commons-logging\commons-logging\1.3.5\commons-logging-1.3.5.jar;P:\Caches\.m2\localRepository\org\springframework\spring-expression\7.1.1\spring-expression-7.1.1.jar;P:\Caches\.m2\localRepository\io\micrometer\micrometer-observation\1.18.1\micrometer-observation-1.18.1.jar;P:\Caches\.m2\localRepository\io\micrometer\micrometer-commons\1.18.1\micrometer-commons-1.18.1.jar;P:\Caches\.m2\localRepository\org\springframework\security\spring-security-crypto\7.2.1\spring-security-crypto-7.2.1.jar;P:\Caches\.m2\localRepository\com\google\code\gson\gson\2.15.0\gson-2.15.0.jar;P:\Caches\.m2\localRepository\com\google\errorprone\error_prone_annotations\2.50.0\error_prone_annotations-2.50.0.jar;P:\Caches\.m2\localRepository\org\jspecify\jspecify\1.0.1\jspecify-1.0.1.jar;P:\Caches\.m2\localRepository\org\slf4j\slf4j-api\2.0.20\slf4j-api-2.0.20.jar;P:\Caches\.m2\localRepository\com\squareup\okhttp3\okhttp-jvm\5.5.1\okhttp-jvm-5.5.1.jar;P:\Caches\.m2\localRepository\org\jetbrains\kotlin\kotlin-stdlib\2.1.21\kotlin-stdlib-2.1.21.jar;P:\Caches\.m2\localRepository\org\jetbrains\annotations\13.0\annotations-13.0.jar;P:\Caches\.m2\localRepository\com\squareup\okio\okio-jvm\3.18.1\okio-jvm-3.18.1.jar;P:\Caches\.m2\localRepository\com\squareup\okhttp3\mockwebserver3\5.5.1\mockwebserver3-5.5.1.jar;P:\Caches\.m2\localRepository\junit\junit\4.13.2\junit-4.13.2.jar;P:\Caches\.m2\localRepository\org\hamcrest\hamcrest-core\1.3\hamcrest-core-1.3.jar"/>
+    <property name="java.vm.vendor" value="Oracle Corporation"/>
     <property name="sun.arch.data.model" value="64"/>
-    <property name="sun.java.command" value="org.codehaus.plexus.classworlds.launcher.Launcher -o -q install -Dprojectt48.t6.version=1.0.1"/>
-    <property name="java.home" value="C:\Program Files\Java\jdk-27.0.1.1"/>
+    <property name="user.variant" value=""/>
+    <property name="java.vendor.url" value="https://java.oracle.com/"/>
+    <property name="user.timezone" value="Europe/Paris"/>
+    <property name="os.name" value="Windows Server 2025"/>
+    <property name="java.vm.specification.version" value="21"/>
+    <property name="sun.java.launcher" value="SUN_STANDARD"/>
+    <property name="user.country" value="FR"/>
+    <property name="sun.boot.library.path" value="P:\Tools\SDK\jdk-21.0.12\bin"/>
+    <property name="sun.java.command" value="C:\Users\Administrateur\AppData\Local\Temp\1\surefire1639383733101244701\surefirebooter-20261229160723110_3.jar C:\Users\Administrateur\AppData\Local\Temp\1\surefire1639383733101244701 2026-12-29T16-07-22_189-jvmRun1 surefire-20261229160723110_1tmp surefire_0-20261229160723110_2tmp"/>
+    <property name="jdk.debug" value="release"/>
+    <property name="surefire.test.class.path" value="P:\project\HiF-system\core\T7\target\test-classes;P:\project\HiF-system\core\T7\target\classes;P:\Caches\.m2\localRepository\com\projectt48\T6\1.6.1\T6-1.6.1.jar;P:\Caches\.m2\localRepository\com\projectt48\globalEncrypt-vector\1.13.1\globalEncrypt-vector-1.13.1.jar;P:\Caches\.m2\localRepository\com\projectt48\globalEncrypt-core\3.0.5\globalEncrypt-core-3.0.5.jar;P:\Caches\.m2\localRepository\com\projectt48\globalModel\1.0.1\globalModel-1.0.1.jar;P:\Caches\.m2\localRepository\org\yaml\snakeyaml\2.7\snakeyaml-2.7.jar;P:\Caches\.m2\localRepository\org\bouncycastle\bcprov-jdk18on\1.87\bcprov-jdk18on-1.87.jar;P:\Caches\.m2\localRepository\org\bouncycastle\bcpkix-jdk18on\1.87\bcpkix-jdk18on-1.87.jar;P:\Caches\.m2\localRepository\org\bouncycastle\bcutil-jdk18on\1.87\bcutil-jdk18on-1.87.jar;P:\Caches\.m2\localRepository\org\apache\commons\commons-compress\1.28.0\commons-compress-1.28.0.jar;P:\Caches\.m2\localRepository\commons-codec\commons-codec\1.19.0\commons-codec-1.19.0.jar;P:\Caches\.m2\localRepository\commons-io\commons-io\2.20.0\commons-io-2.20.0.jar;P:\Caches\.m2\localRepository\org\apache\commons\commons-lang3\3.18.0\commons-lang3-3.18.0.jar;P:\Caches\.m2\localRepository\jakarta\annotation\jakarta.annotation-api\3.0.0\jakarta.annotation-api-3.0.0.jar;P:\Caches\.m2\localRepository\org\springframework\security\spring-security-core\7.2.1\spring-security-core-7.2.1.jar;P:\Caches\.m2\localRepository\org\springframework\spring-aop\7.1.1\spring-aop-7.1.1.jar;P:\Caches\.m2\localRepository\org\springframework\spring-beans\7.1.1\spring-beans-7.1.1.jar;P:\Caches\.m2\localRepository\org\springframework\spring-context\7.1.1\spring-context-7.1.1.jar;P:\Caches\.m2\localRepository\org\springframework\spring-core\7.1.1\spring-core-7.1.1.jar;P:\Caches\.m2\localRepository\commons-logging\commons-logging\1.3.5\commons-logging-1.3.5.jar;P:\Caches\.m2\localRepository\org\springframework\spring-expression\7.1.1\spring-expression-7.1.1.jar;P:\Caches\.m2\localRepository\io\micrometer\micrometer-observation\1.18.1\micrometer-observation-1.18.1.jar;P:\Caches\.m2\localRepository\io\micrometer\micrometer-commons\1.18.1\micrometer-commons-1.18.1.jar;P:\Caches\.m2\localRepository\org\springframework\security\spring-security-crypto\7.2.1\spring-security-crypto-7.2.1.jar;P:\Caches\.m2\localRepository\com\google\code\gson\gson\2.15.0\gson-2.15.0.jar;P:\Caches\.m2\localRepository\com\google\errorprone\error_prone_annotations\2.50.0\error_prone_annotations-2.50.0.jar;P:\Caches\.m2\localRepository\org\jspecify\jspecify\1.0.1\jspecify-1.0.1.jar;P:\Caches\.m2\localRepository\org\slf4j\slf4j-api\2.0.20\slf4j-api-2.0.20.jar;P:\Caches\.m2\localRepository\com\squareup\okhttp3\okhttp-jvm\5.5.1\okhttp-jvm-5.5.1.jar;P:\Caches\.m2\localRepository\org\jetbrains\kotlin\kotlin-stdlib\2.1.21\kotlin-stdlib-2.1.21.jar;P:\Caches\.m2\localRepository\org\jetbrains\annotations\13.0\annotations-13.0.jar;P:\Caches\.m2\localRepository\com\squareup\okio\okio-jvm\3.18.1\okio-jvm-3.18.1.jar;P:\Caches\.m2\localRepository\com\squareup\okhttp3\mockwebserver3\5.5.1\mockwebserver3-5.5.1.jar;P:\Caches\.m2\localRepository\junit\junit\4.13.2\junit-4.13.2.jar;P:\Caches\.m2\localRepository\org\hamcrest\hamcrest-core\1.3\hamcrest-core-1.3.jar"/>
+    <property name="sun.cpu.endian" value="little"/>
+    <property name="user.home" value="C:\Users\Administrateur"/>
     <property name="user.language" value="fr"/>
     <property name="java.specification.vendor" value="Oracle Corporation"/>
-    <property name="java.vm.info" value="mixed mode, sharing"/>
-    <property name="java.version" value="27.0.1.1"/>
-    <property name="native.encoding" value="Cp1252"/>
-    <property name="java.vendor" value="Oracle Corporation"/>
-    <property name="maven.home" value="C:\Users\Administrateur\.m2\wrapper\dists\apache-maven-3.8.5-bin\5i5jha092a3i37g0paqnfr15e0\apache-maven-3.8.5"/>
+    <property name="java.version.date" value="2026-07-21"/>
+    <property name="java.home" value="P:\Tools\SDK\jdk-21.0.12"/>
     <property name="file.separator" value="\"/>
-    <property name="java.version.date" value="2026-11-17"/>
+    <property name="basedir" value="P:\project\HiF-system\core\T7"/>
+    <property name="java.vm.compressedOopsMode" value="Zero based"/>
+    <property name="line.separator" value="&#10;"/>
+    <property name="java.vm.specification.vendor" value="Oracle Corporation"/>
+    <property name="java.specification.name" value="Java Platform API Specification"/>
+    <property name="surefire.real.class.path" value="C:\Users\Administrateur\AppData\Local\Temp\1\surefire1639383733101244701\surefirebooter-20261229160723110_3.jar"/>
+    <property name="user.script" value=""/>
+    <property name="sun.management.compiler" value="HotSpot 64-Bit Tiered Compilers"/>
+    <property name="java.runtime.version" value="21.0.12+7-LTS-205"/>
+    <property name="user.name" value="Administrateur"/>
+    <property name="stdout.encoding" value="Cp1252"/>
+    <property name="path.separator" value=";"/>
+    <property name="os.version" value="10.0"/>
+    <property name="java.runtime.name" value="Java(TM) SE Runtime Environment"/>
+    <property name="file.encoding" value="UTF-8"/>
+    <property name="java.vm.name" value="Java HotSpot(TM) 64-Bit Server VM"/>
+    <property name="localRepository" value="P:\Caches\.m2\localRepository"/>
     <property name="java.vendor.url.bug" value="https://bugreport.java.com/bugreport/"/>
+    <property name="java.io.tmpdir" value="C:\Users\ADMINI~1\AppData\Local\Temp\1\"/>
+    <property name="java.version" value="21.0.12"/>
+    <property name="user.dir" value="P:\project\HiF-system\core\T7"/>
+    <property name="os.arch" value="amd64"/>
+    <property name="java.vm.specification.name" value="Java Virtual Machine Specification"/>
+    <property name="sun.os.patch.level" value=""/>
+    <property name="native.encoding" value="Cp1252"/>
+    <property name="java.library.path" value="P:\Tools\SDK\jdk-21.0.12\bin;C:\WINDOWS\Sun\Java\bin;C:\WINDOWS\system32;C:\WINDOWS;C:\Users\Administrateur\bin;C:\Program Files\Git\ucrt64\bin;C:\Program Files\Git\usr\local\bin;C:\Program Files\Git\usr\bin;C:\Program Files\Git\usr\bin;C:\Program Files\Git\ucrt64\bin;C:\Program Files\Git\usr\bin;C:\Users\Administrateur\bin;C:\Program Files\Common Files\Oracle\Java\javapath;C:\WINDOWS\system32;C:\WINDOWS;C:\WINDOWS\System32\Wbem;C:\WINDOWS\System32\WindowsPowerShell\v1.0;C:\WINDOWS\System32\OpenSSH;C:\Program Files (x86)\NVIDIA Corporation\PhysX\Common;C:\Program Files\PuTTY;C:\Program Files (x86)\Windows Kits\10\Windows Performance Toolkit;C:\Program Files\dotnet;C:\Program Files\WSL;C:\Program Files\Git\cmd;C:\Program Files\NVIDIA Corporation\NVIDIA App\NvDLISR;C:\Users\Administrateur\AppData\Local\UniGetUI\Chocolatey\bin;C:\Users\Administrateur\AppData\Local\Microsoft\WindowsApps;C:\Users\Administrateur\.lmstudio\bin;C:\Users\Administrateur\AppData\Local\JetBrains\Toolbox\scripts;C:\Users\Administrateur\AppData\Local\Programs\Microsoft VS Code\bin;C:\Users\Administrateur\.dotnet\tools;C:\Users\Administrateur\AppData\Local\GitHubDesktop\bin;C:\Users\Administrateur\AppData\Local\Microsoft\WinGet\Packages\SublimeHQ.SublimeText.4_Microsoft.Winget.Source_8wekyb3d8bbwe;C:\ipmitool_1.8.18-dellemc_p001;C:\Users\Administrateur\AppData\Local\Python\bin;C:\Users\Administrateur\AppData\Local\Programs\Microsoft VS Code\bin\copilot-shim;C:\Users\Administrateur\AppData\Local\Programs\UniGetUI;C:\Users\Administrateur\AppData\Local\Microsoft\WinGet\Links;C:\Program Files\Git\ucrt64\bin;C:\Program Files\Git\mingw64\bin;C:\Program Files\Git\usr\bin\vendor_perl;C:\Program Files\Git\usr\bin\core_perl;."/>
+    <property name="java.vm.info" value="mixed mode, sharing"/>
+    <property name="stderr.encoding" value="Cp1252"/>
+    <property name="java.vendor" value="Oracle Corporation"/>
+    <property name="java.vm.version" value="21.0.12+7-LTS-205"/>
     <property name="sun.io.unicode.encoding" value="UnicodeLittle"/>
-    <property name="sun.cpu.endian" value="little"/>
-    <property name="sun.cpu.isalist" value="amd64"/>
+    <property name="java.class.version" value="65.0"/>
   </properties>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="userFileUrlIsNullWhenThereIsNoFile" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="userFileUrlAcceptsEveryWayToWriteThePath" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="invalidSegmentsAreRefused" time="0.001"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="sanitizeSegmentGivesNothingWhenNothingIsLeft" time="0.001"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="aSuccessWithoutAUsableBodyIsStillOk" time="0.002"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="aDeleteGoesToTheAddressOfTheFile" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="whatIsNotAnAnswerOfTheContractIsPermanent" time="0.001"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="notFoundIsGoneToo" time="0.001"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="theTokenNeverGoesToAnotherHost" time="0.001"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="sanitizeDirKeepsAValidDir" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="baseAddressIsNormalised" time="0.001"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="theLimitIsFiftyMebibytes" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="folderHelpersDoNotDouble" time="0.002"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="validDirs" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="userFileUrlNeverClimbsNorLeavesTheBase" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="aPathThatIsNotAUserPathIsNotTrusted" time="0.001"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="validUserPaths" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="defaultImageUrlAcceptsANameOrAPath" time="0.002"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="noAnswerIsTransient" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="sanitizeSegmentRepairsWhatItCan" time="0.002"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="sanitizeDirGivesNothingWhenItCannotBeSent" time="0.001"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="aBaseThatIsNotHttpsIsRefused" time="0.003"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="unauthorizedMeansLoginAgain" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="theTokenHeaderIsTheOneOfEveryOtherCall" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="anUnusablePathShowsTheMissingImageWithoutToken" time="0.001"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="invalidUserPaths" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="sanitizeFileNameGivesNothingWhenNothingIsLeft" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="aDeleteIsRetriedOnTooManyRequestsServerErrorsAndSilence" time="0.001"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="tooManyRequestsMeansRetryAfterTheDelay" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="deletedMeansGone" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="userFileUrlEncodesEverySegment" time="0.001"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="defaultImageUrlFallsBackToTheMissingImage" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="aUserFileNeedsTheTokenAndADefaultImageDoesNot" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="sanitizeSegmentKeepsAValidSegment" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="aForbiddenOrUnknownDeleteAnswerIsPermanent" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="userFilePathIsNullWhenNothingCanBeStored" time="0.001"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="pathLengthLimitIsTwoHundred" time="0.001"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="theClientHasTheResourcesOnItsOwnBase" time="0.171"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="everyFourHundredButTwoIsPermanent" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="sanitizeDirRepairsEverySegment" time="0.001"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="sanitizingIsStableAndAlwaysValid" time="0.242"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="sanitizeFileNameKeepsTheExtension" time="0.001"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="sanitizeFileNameCutsTheBaseAndNotTheExtension" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="everyFiveHundredButTheQuotaIsTransient" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="aCreatedOrReplacedFileIsOkWithItsPath" time="0.001"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="validSegmentsFollowTheServerRule" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="userFilePathIsWhatAnUploadWillSend" time="0.001"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="aDeleteWithoutASessionMeansLoginAgain" time="0"/>
-  <testcase classname="com.projectt48.T7.api.resourcesTest" name="theContractCodesMapAsDocumented" time="0"/>
+  <testcase name="userFileUrlIsNullWhenThereIsNoFile" classname="com.projectt48.T7.api.resourcesTest" time="0.001"/>
+  <testcase name="userFileUrlAcceptsEveryWayToWriteThePath" classname="com.projectt48.T7.api.resourcesTest" time="0.0"/>
+  <testcase name="invalidSegmentsAreRefused" classname="com.projectt48.T7.api.resourcesTest" time="0.005"/>
+  <testcase name="sanitizeSegmentGivesNothingWhenNothingIsLeft" classname="com.projectt48.T7.api.resourcesTest" time="0.01"/>
+  <testcase name="aSuccessWithoutAUsableBodyIsStillOk" classname="com.projectt48.T7.api.resourcesTest" time="0.013"/>
+  <testcase name="aDeleteGoesToTheAddressOfTheFile" classname="com.projectt48.T7.api.resourcesTest" time="0.0"/>
+  <testcase name="whatIsNotAnAnswerOfTheContractIsPermanent" classname="com.projectt48.T7.api.resourcesTest" time="0.0"/>
+  <testcase name="notFoundIsGoneToo" classname="com.projectt48.T7.api.resourcesTest" time="0.009"/>
+  <testcase name="theTokenNeverGoesToAnotherHost" classname="com.projectt48.T7.api.resourcesTest" time="0.004"/>
+  <testcase name="sanitizeDirKeepsAValidDir" classname="com.projectt48.T7.api.resourcesTest" time="0.001"/>
+  <testcase name="baseAddressIsNormalised" classname="com.projectt48.T7.api.resourcesTest" time="0.0"/>
+  <testcase name="theLimitIsFiftyMebibytes" classname="com.projectt48.T7.api.resourcesTest" time="0.0"/>
+  <testcase name="folderHelpersDoNotDouble" classname="com.projectt48.T7.api.resourcesTest" time="0.001"/>
+  <testcase name="validDirs" classname="com.projectt48.T7.api.resourcesTest" time="0.0"/>
+  <testcase name="userFileUrlNeverClimbsNorLeavesTheBase" classname="com.projectt48.T7.api.resourcesTest" time="0.0"/>
+  <testcase name="aPathThatIsNotAUserPathIsNotTrusted" classname="com.projectt48.T7.api.resourcesTest" time="0.001"/>
+  <testcase name="validUserPaths" classname="com.projectt48.T7.api.resourcesTest" time="0.001"/>
+  <testcase name="defaultImageUrlAcceptsANameOrAPath" classname="com.projectt48.T7.api.resourcesTest" time="0.001"/>
+  <testcase name="noAnswerIsTransient" classname="com.projectt48.T7.api.resourcesTest" time="0.0"/>
+  <testcase name="sanitizeSegmentRepairsWhatItCan" classname="com.projectt48.T7.api.resourcesTest" time="0.019"/>
+  <testcase name="sanitizeDirGivesNothingWhenItCannotBeSent" classname="com.projectt48.T7.api.resourcesTest" time="0.0"/>
+  <testcase name="aBaseThatIsNotHttpsIsRefused" classname="com.projectt48.T7.api.resourcesTest" time="0.008"/>
+  <testcase name="unauthorizedMeansLoginAgain" classname="com.projectt48.T7.api.resourcesTest" time="0.001"/>
+  <testcase name="theTokenHeaderIsTheOneOfEveryOtherCall" classname="com.projectt48.T7.api.resourcesTest" time="0.001"/>
+  <testcase name="anUnusablePathShowsTheMissingImageWithoutToken" classname="com.projectt48.T7.api.resourcesTest" time="0.0"/>
+  <testcase name="invalidUserPaths" classname="com.projectt48.T7.api.resourcesTest" time="0.0"/>
+  <testcase name="sanitizeFileNameGivesNothingWhenNothingIsLeft" classname="com.projectt48.T7.api.resourcesTest" time="0.001"/>
+  <testcase name="aDeleteIsRetriedOnTooManyRequestsServerErrorsAndSilence" classname="com.projectt48.T7.api.resourcesTest" time="0.0"/>
+  <testcase name="tooManyRequestsMeansRetryAfterTheDelay" classname="com.projectt48.T7.api.resourcesTest" time="0.0"/>
+  <testcase name="deletedMeansGone" classname="com.projectt48.T7.api.resourcesTest" time="0.0"/>
+  <testcase name="userFileUrlEncodesEverySegment" classname="com.projectt48.T7.api.resourcesTest" time="0.0"/>
+  <testcase name="defaultImageUrlFallsBackToTheMissingImage" classname="com.projectt48.T7.api.resourcesTest" time="0.001"/>
+  <testcase name="aUserFileNeedsTheTokenAndADefaultImageDoesNot" classname="com.projectt48.T7.api.resourcesTest" time="0.001"/>
+  <testcase name="sanitizeSegmentKeepsAValidSegment" classname="com.projectt48.T7.api.resourcesTest" time="0.001"/>
+  <testcase name="aForbiddenOrUnknownDeleteAnswerIsPermanent" classname="com.projectt48.T7.api.resourcesTest" time="0.001"/>
+  <testcase name="userFilePathIsNullWhenNothingCanBeStored" classname="com.projectt48.T7.api.resourcesTest" time="0.001"/>
+  <testcase name="pathLengthLimitIsTwoHundred" classname="com.projectt48.T7.api.resourcesTest" time="0.001"/>
+  <testcase name="theClientHasTheResourcesOnItsOwnBase" classname="com.projectt48.T7.api.resourcesTest" time="0.548"/>
+  <testcase name="everyFourHundredButTwoIsPermanent" classname="com.projectt48.T7.api.resourcesTest" time="0.001"/>
+  <testcase name="sanitizeDirRepairsEverySegment" classname="com.projectt48.T7.api.resourcesTest" time="0.001"/>
+  <testcase name="sanitizingIsStableAndAlwaysValid" classname="com.projectt48.T7.api.resourcesTest" time="0.424"/>
+  <testcase name="sanitizeFileNameKeepsTheExtension" classname="com.projectt48.T7.api.resourcesTest" time="0.001"/>
+  <testcase name="sanitizeFileNameCutsTheBaseAndNotTheExtension" classname="com.projectt48.T7.api.resourcesTest" time="0.001"/>
+  <testcase name="everyFiveHundredButTheQuotaIsTransient" classname="com.projectt48.T7.api.resourcesTest" time="0.0"/>
+  <testcase name="aCreatedOrReplacedFileIsOkWithItsPath" classname="com.projectt48.T7.api.resourcesTest" time="0.001"/>
+  <testcase name="validSegmentsFollowTheServerRule" classname="com.projectt48.T7.api.resourcesTest" time="0.001"/>
+  <testcase name="userFilePathIsWhatAnUploadWillSend" classname="com.projectt48.T7.api.resourcesTest" time="0.001"/>
+  <testcase name="aDeleteWithoutASessionMeansLoginAgain" classname="com.projectt48.T7.api.resourcesTest" time="0.0"/>
+  <testcase name="theContractCodesMapAsDocumented" classname="com.projectt48.T7.api.resourcesTest" time="0.0"/>
 </testsuite>
